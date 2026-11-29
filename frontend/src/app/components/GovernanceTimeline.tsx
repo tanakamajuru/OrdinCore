@@ -217,6 +217,8 @@ export function GovernanceTimeline() {
       case 'pulse': return `/signals/${sourceId}`;
       case 'action': return `/my-actions?focus=${sourceId}`;
       case 'effectiveness': return `/effectiveness?focus=${sourceId}`;
+      case 'pattern': return `/systemic-patterns?focus=${sourceId}`;
+      case 'learning': return `/learning?focus=${sourceId}`;
       default: return null;
     }
   };
