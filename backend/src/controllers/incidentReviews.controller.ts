@@ -40,6 +40,27 @@ export class IncidentReviewsController {
     }
   }
 
+  // Proposed design ("Case Detail / View completed review"): read-only lookup by immutable
+  // review id, for /incidents/:id/review?reviewId=:reviewId. Verifies the review belongs to the
+  // incident in the URL before returning it, so a reviewId from a different case can't be used
+  // to view evidence for one you're not authorised to see.
+  async getById(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const review = await incidentReviewsService.getById(req.params.reviewId, company_id);
+      if (isOutsideHouseScope(req, review.incident_house_id)) {
+        return res.status(404).json({ success: false, message: 'Incident review not found', errors: [] });
+      }
+      if (review.incident_id !== req.params.id) {
+        return res.status(404).json({ success: false, message: 'This review does not belong to that case.', errors: [] });
+      }
+      return res.json({ success: true, data: review, meta: {} });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load incident review';
+      return res.status(404).json({ success: false, message, errors: [] });
+    }
+  }
+
   async getActive(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;

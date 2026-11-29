@@ -75,7 +75,13 @@ const DRAFT_FIELDS = [
   'timeliness_notes', 'response_evaluation', 'effectiveness_notes', 'effectiveness_evidence_needed',
   'effectiveness_recheck_at', 'external_reference_notes', 'decision_outcome', 'decision_rationale',
   'next_review_at',
+  // Governance Case Management (29 Nov 2026 brief, Case Review PDF §3/§4/§6) — internal
+  // investigation, progress-since-previous-review, and professionals' discussion/meeting
+  // sections that this review-round mechanism did not previously have fields for.
+  'investigation_remit', 'checks_undertaken', 'investigation_findings',
+  'progress_direction', 'person_views', 'meeting_referral_details', 'latest_instructions',
 ];
+const PROGRESS_DIRECTIONS = ['Improving', 'Stable', 'Deteriorating', 'Unclear'];
 
 async function fetchActionsForIncident(incidentId: string, companyId: string) {
   return (await query(
@@ -258,6 +264,9 @@ export const incidentReviewsService = {
     assertEditable(review, actorId, actorRole);
     if (fields.decision_outcome && !OUTCOMES.includes(fields.decision_outcome as DecisionOutcome)) {
       throw new Error('Invalid decision outcome.');
+    }
+    if (fields.progress_direction && !PROGRESS_DIRECTIONS.includes(fields.progress_direction as string)) {
+      throw new Error('Invalid progress direction.');
     }
     const params: unknown[] = [reviewId];
     const sets: string[] = [];

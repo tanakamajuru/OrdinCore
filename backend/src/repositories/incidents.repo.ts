@@ -27,6 +27,22 @@ export interface CreateIncidentDto {
   learning_shared?: boolean;
   linked_risks?: string[];
   linked_escalations?: string[];
+  // Governance Case Management (29 Nov 2026 brief). incidents.* doubles as "the case" record —
+  // see migration 220 for the full rationale.
+  case_type?: string;
+  initial_route?: string;
+  case_scope?: string;
+  affected_person_ids?: string[];
+  scope_confirmed?: boolean;
+  case_lead_id?: string;
+  first_review_date?: string | Date;
+  when_first_known_date?: string | Date;
+  case_management_reason?: string;
+  current_risks_text?: string;
+  what_tried_text?: string;
+  external_outcome_status?: string;
+  external_contact_date?: string | Date;
+  follow_up_owner_id?: string;
 }
 
 // Allocate the next per-(company, year) incident number atomically and format it
@@ -227,9 +243,12 @@ export const incidentsRepo = {
         immediate_action, created_by, assigned_to, persons_involved, follow_up_required,
         la_referral, cqc_notification, police_reference, other_references, is_foreseeable,
         risk_factors, preventive_measures, leadership_commentary, reference, lessons_learned, learning_shared, warning_signals,
-        warning_signals_reason, client_submission_id
+        warning_signals_reason, client_submission_id,
+        case_type, initial_route, case_scope, affected_person_ids, scope_confirmed, case_lead_id, first_review_date,
+        when_first_known_date, case_management_reason, current_risks_text, what_tried_text
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,
+        $29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40)
       ON CONFLICT (company_id, client_submission_id) WHERE client_submission_id IS NOT NULL DO NOTHING
       RETURNING *`,
       [
@@ -240,7 +259,11 @@ export const incidentsRepo = {
         dto.la_referral || null, dto.cqc_notification || null, dto.police_reference || null, dto.other_references || null,
         dto.is_foreseeable || null, dto.risk_factors || null, dto.preventive_measures || null, dto.leadership_commentary || null,
         reference, dto.lessons_learned || null, dto.learning_shared || false,
-        dto.warning_signals || null, dto.warning_signals_reason || null, dto.client_submission_id || null
+        dto.warning_signals || null, dto.warning_signals_reason || null, dto.client_submission_id || null,
+        dto.case_type || 'Serious Incident', dto.initial_route || null, dto.case_scope || 'Person',
+        dto.affected_person_ids || [], dto.scope_confirmed ?? true, dto.case_lead_id || dto.assigned_to || null,
+        dto.first_review_date || null, dto.when_first_known_date || null, dto.case_management_reason || null,
+        dto.current_risks_text || null, dto.what_tried_text || null
       ]
     );
     if (!result.rows[0] && dto.client_submission_id) {
@@ -306,7 +329,12 @@ export const incidentsRepo = {
       // 22 Nov 2026 brief -> Serious Incident workflow: stamped once by incidents.service.ts
       // update() on the first Open -> In Progress transition; anchors the Review Incident
       // guided-work item's default due date (guidedWork.service.ts).
-      'investigation_started_at'
+      'investigation_started_at',
+      // Governance Case Management (29 Nov 2026 brief) — editable case-level fields.
+      'case_type', 'initial_route', 'case_scope', 'affected_person_ids', 'scope_confirmed',
+      'case_lead_id', 'first_review_date', 'when_first_known_date', 'case_management_reason',
+      'current_risks_text', 'what_tried_text', 'external_outcome_status', 'external_contact_date',
+      'follow_up_owner_id'
     ];
     const filteredData: Record<string, unknown> = {};
     for (const key of allowed) {
@@ -382,7 +410,7 @@ export const incidentsRepo = {
 
   async assignIncident(incident_id: string, company_id: string, assigned_to: string) {
     const result = await query(
-      `UPDATE incidents SET assigned_to = $1, updated_at = NOW() WHERE id = $2 AND company_id = $3 RETURNING *`,
+      `UPDATE incidents SET assigned_to = $1, case_lead_id = $1, updated_at = NOW() WHERE id = $2 AND company_id = $3 RETURNING *`,
       [assigned_to, incident_id, company_id]
     );
     return result.rows[0];

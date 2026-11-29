@@ -18,6 +18,8 @@ router.get('/:id/review', requireAuth, requireTenant, reviewReaders, incidentRev
 router.get('/:id/review/case-summary', requireAuth, requireTenant, reviewReaders, incidentReviewsController.getCaseSummary.bind(incidentReviewsController));
 router.get('/:id/review/eligible-reviewers', requireAuth, requireTenant, reviewWriters, incidentReviewsController.listEligibleReviewers.bind(incidentReviewsController));
 router.post('/:id/review/assign', requireAuth, requireTenant, reviewWriters, incidentReviewsController.assign.bind(incidentReviewsController));
+// Proposed design ("Case Detail / View completed review"): /incidents/:id/review?reviewId=:reviewId.
+router.get('/:id/review/:reviewId', requireAuth, requireTenant, reviewReaders, incidentReviewsController.getById.bind(incidentReviewsController));
 
 /**
  * @openapi

@@ -123,6 +123,16 @@ export class IncidentsService {
   }
 
   async create(company_id: string, created_by: string, data: any) {
+    // Governance Case Management (29 Nov 2026 brief, "Open Case" §4): a Complex Ongoing Concern
+    // case must record why it needs case management now — the brief marks this field required (*).
+    if (data.case_type === 'Complex Ongoing Concern' && !String(data.case_management_reason || '').trim()) {
+      throw new Error('Explain why this concern needs case management now.');
+    }
+    // case_lead_id is kept equal to assigned_to (see migration 220's rationale) so both the
+    // existing ownership code and the new "case lead" field on Open Case/Case Detail agree.
+    if (data.case_lead_id && !data.assigned_to) data.assigned_to = data.case_lead_id;
+    if (data.assigned_to && !data.case_lead_id) data.case_lead_id = data.assigned_to;
+
     // C2 correction (21 Oct 2026): "Standardise severity: UI High currently represents Serious
     // while task logic checks serious. Validate server-side." Confirmed: the incidents.severity
     // column's CHECK constraint only ever permits Low/Moderate/High/Critical -- the literal string
@@ -349,6 +359,11 @@ export class IncidentsService {
     if ('leadership_commentary' in data && data.leadership_commentary !== incident.leadership_commentary) {
       data = { ...data, leadership_commentary_by: data.updated_by || incident.created_by, leadership_commentary_at: new Date() };
     }
+
+    // Governance Case Management: case_lead_id and assigned_to must never drift apart (migration
+    // 220's rationale) — a generic PATCH that only sent one of them would otherwise desync them.
+    if ('case_lead_id' in data && !('assigned_to' in data)) data = { ...data, assigned_to: data.case_lead_id };
+    if ('assigned_to' in data && !('case_lead_id' in data)) data = { ...data, case_lead_id: data.assigned_to };
 
     const updated = await incidentsRepo.update(id, company_id, data);
 
