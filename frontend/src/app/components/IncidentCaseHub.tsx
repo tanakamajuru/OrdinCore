@@ -123,7 +123,13 @@ export function IncidentCaseHub() {
     house_id: '', title: '', description: '', severity: 'moderate', occurred_at: defaultOccurredAt(), immediate_action: '', persons_involved: '', location: '', type: '', other_type: '', warning_signals: '', warning_signals_reason: '', source_pulse_id: '',
     la_referral: '', cqc_notification: '', police_reference: '', other_references: '',
     is_foreseeable: '', risk_factors: '', preventive_measures: '', leadership_commentary: '',
-    lessons_learned: '', learning_shared: false
+    lessons_learned: '', learning_shared: false,
+    // Governance Case Management (29 Nov 2026 brief, "Open Case" §1/§4). case_type defaults to
+    // Serious Incident (today's only existing path); choosing Complex Ongoing Concern reveals the
+    // §4 fields below instead of the Serious Incident occurrence fields.
+    case_type: 'Serious Incident', initial_route: '', case_scope: 'Person',
+    first_review_date: '', when_first_known_date: '', case_management_reason: '',
+    current_risks_text: '', what_tried_text: '',
   });
 
   const DRAFT_KEY = `si-draft-${userIdSafe()}`;
@@ -350,6 +356,11 @@ export function IncidentCaseHub() {
     if (!incidentForm.title || !incidentForm.description || !incidentForm.occurred_at) {
       toast.error('Please fill in title, description and date'); return;
     }
+    // Governance Case Management (29 Nov 2026 brief, "Open Case" §4): required for a Complex
+    // Ongoing Concern, mirrored server-side in incidents.service.ts create().
+    if (incidentForm.case_type === 'Complex Ongoing Concern' && !incidentForm.case_management_reason?.trim()) {
+      toast.error('Explain why this concern needs case management now.'); return;
+    }
     // C1 correction: "no individual affected" must be an explicit, recorded confirmation, not just
     // an empty list that could equally mean "forgot to add anyone".
     if (!noIndividualAffected && incidentPersons.length === 0) {
@@ -405,6 +416,14 @@ export function IncidentCaseHub() {
         leadership_commentary: incidentForm.leadership_commentary,
         lessons_learned: incidentForm.lessons_learned,
         learning_shared: !!incidentForm.learning_shared,
+        case_type: incidentForm.case_type,
+        initial_route: incidentForm.initial_route || undefined,
+        case_scope: incidentForm.case_scope,
+        first_review_date: incidentForm.first_review_date || undefined,
+        when_first_known_date: incidentForm.case_type === 'Complex Ongoing Concern' ? (incidentForm.when_first_known_date || undefined) : undefined,
+        case_management_reason: incidentForm.case_type === 'Complex Ongoing Concern' ? incidentForm.case_management_reason : undefined,
+        current_risks_text: incidentForm.case_type === 'Complex Ongoing Concern' ? (incidentForm.current_risks_text || undefined) : undefined,
+        what_tried_text: incidentForm.case_type === 'Complex Ongoing Concern' ? (incidentForm.what_tried_text || undefined) : undefined,
       });
       const ref = (created.data as any)?.data?.reference || (created.data as any)?.reference;
       toast.success(ref ? `Serious incident ${ref} logged` : 'Incident reported successfully');
@@ -415,6 +434,8 @@ export function IncidentCaseHub() {
       setIncidentForm({
         house_id: userHouseId || '', title: '', description: '', severity: 'moderate', occurred_at: defaultOccurredAt(),
         immediate_action: '', persons_involved: '', location: '', type: '', other_type: '', warning_signals: '', warning_signals_reason: '', source_pulse_id: '', linked_risks: [], linked_escalations: [], linked_signals: [], linked_patterns: [],
+        case_type: 'Serious Incident', initial_route: '', case_scope: 'Person', first_review_date: '',
+        when_first_known_date: '', case_management_reason: '', current_risks_text: '', what_tried_text: '',
         la_referral: '', cqc_notification: '', police_reference: '', other_references: '',
         is_foreseeable: '', risk_factors: '', preventive_measures: '', leadership_commentary: '',
         lessons_learned: '', learning_shared: false
@@ -878,6 +899,104 @@ export function IncidentCaseHub() {
                 </div>
 
                 <div className="space-y-6">
+                  {/* Case framing — Governance Case Management (29 Nov 2026 brief, "Open Case" §1). */}
+                  <div className="pb-6 border-b border-border">
+                    <h3 className=" text-primary mb-4 flex items-center gap-2">
+                      <span className="w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs">0</span>
+                      How this case starts
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm text-foreground mb-1">Case type *</label>
+                        <select
+                          value={incidentForm.case_type}
+                          onChange={(e) => setIncidentForm({ ...incidentForm, case_type: e.target.value })}
+                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                        >
+                          <option value="Serious Incident">Serious Incident</option>
+                          <option value="Complex Ongoing Concern">Complex Ongoing Concern</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm text-foreground mb-1">Initial route</label>
+                        <select
+                          value={incidentForm.initial_route}
+                          onChange={(e) => setIncidentForm({ ...incidentForm, initial_route: e.target.value })}
+                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                        >
+                          <option value="">Not yet decided</option>
+                          <option value="Internal investigation">Internal investigation</option>
+                          <option value="Professionals' discussion">Professionals' discussion</option>
+                          <option value="Safeguarding referral">Safeguarding referral</option>
+                          <option value="Other">Other</option>
+                        </select>
+                        <p className="text-[11px] text-muted-foreground mt-1.5 ml-1">An internal investigation can start before a professionals' meeting or safeguarding referral — it does not need to finish first.</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm text-foreground mb-1">Case scope *</label>
+                        <select
+                          value={incidentForm.case_scope}
+                          onChange={(e) => setIncidentForm({ ...incidentForm, case_scope: e.target.value })}
+                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                        >
+                          <option value="Person">Person</option>
+                          <option value="Service">Service</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm text-foreground mb-1">First review date{incidentForm.case_type === 'Complex Ongoing Concern' ? ' *' : ''}</label>
+                        <Input
+                          type="date"
+                          value={incidentForm.first_review_date}
+                          onChange={(e) => setIncidentForm({ ...incidentForm, first_review_date: e.target.value })}
+                          className="border-border bg-background focus:ring-primary rounded-lg"
+                        />
+                      </div>
+                    </div>
+
+                    {incidentForm.case_type === 'Complex Ongoing Concern' && (
+                      <div className="mt-6 space-y-4 bg-muted/20 border border-border rounded-lg p-4">
+                        <p className="text-sm font-semibold text-foreground">Complex Ongoing Concern details</p>
+                        <div>
+                          <label className="block text-sm text-foreground mb-1">When did the concern first become known?</label>
+                          <Input
+                            type="date"
+                            value={incidentForm.when_first_known_date}
+                            onChange={(e) => setIncidentForm({ ...incidentForm, when_first_known_date: e.target.value })}
+                            className="border-border bg-background focus:ring-primary rounded-lg"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-foreground mb-1">Why does this need case management now? *</label>
+                          <textarea
+                            value={incidentForm.case_management_reason}
+                            onChange={(e) => setIncidentForm({ ...incidentForm, case_management_reason: e.target.value })}
+                            rows={2}
+                            className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-foreground mb-1">Current risks and outstanding decisions</label>
+                          <textarea
+                            value={incidentForm.current_risks_text}
+                            onChange={(e) => setIncidentForm({ ...incidentForm, current_risks_text: e.target.value })}
+                            rows={2}
+                            className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-foreground mb-1">What the team tried, what happened and current measures</label>
+                          <textarea
+                            value={incidentForm.what_tried_text}
+                            onChange={(e) => setIncidentForm({ ...incidentForm, what_tried_text: e.target.value })}
+                            rows={2}
+                            className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Incident Summary */}
                   <div className="pb-6">
                     <h3 className=" text-primary mb-4 flex items-center gap-2">
