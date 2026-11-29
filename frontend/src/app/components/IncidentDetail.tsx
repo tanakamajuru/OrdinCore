@@ -38,6 +38,20 @@ interface IncidentDetail {
   learning_shared?: boolean;
   warning_signals?: string;
   warning_signals_reason?: string;
+  reference?: string;
+  case_lead_id?: string;
+  external_outcome_status?: string;
+  external_contact_date?: string;
+  follow_up_owner_id?: string;
+  follow_up_owner_name?: string;
+  open_actions?: number;
+  overdue_actions?: number;
+}
+
+interface ActiveReview {
+  status: string;
+  assigned_to_name: string;
+  due_at?: string;
 }
 
 interface TimelineEvent {
@@ -73,6 +87,7 @@ export function IncidentDetail() {
   const [isRetrying, setIsRetrying] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [activeReview, setActiveReview] = useState<ActiveReview | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -108,6 +123,15 @@ export function IncidentDetail() {
         setAttachments(Array.isArray(attData) ? attData : []);
       } catch (err) {
         setAttachments([]);
+      }
+
+      // Case Detail "at a glance" (29 Nov 2026 brief): review status/owner/next review date.
+      try {
+        const reviewRes = await apiClient.get(`/incidents/${incidentId}/review`);
+        const reviewData = (reviewRes.data as any).data || (reviewRes.data as any);
+        setActiveReview(reviewData?.active || null);
+      } catch (err) {
+        setActiveReview(null);
       }
 
     } catch (error) {
@@ -289,6 +313,53 @@ export function IncidentDetail() {
           <p className="text-muted-foreground">
             {incident.house_name} • Occurred {incident.occurred_at ? new Date(incident.occurred_at).toLocaleDateString('en-GB') : 'N/A'} • Reported by {incident.created_by_name || 'Unknown'}
           </p>
+        </div>
+
+        {/* At a glance (29 Nov 2026 brief, "Case Detail page"): case lead, reviewer, review
+            status, next internal review date and open/overdue action count, with the external
+            outcome status/owner/contact date shown only when applicable and always under its
+            own separate label so it is never confused with the internal review date. */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div className="bg-card border-2 border-border p-4">
+            <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Case lead</p>
+            <p className="text-sm font-medium text-foreground">{incident.assigned_to_name || 'Unassigned'}</p>
+          </div>
+          <div className="bg-card border-2 border-border p-4">
+            <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Reviewer / review status</p>
+            <p className="text-sm font-medium text-foreground">
+              {activeReview ? `${activeReview.assigned_to_name} • ${activeReview.status}` : 'Review unassigned'}
+            </p>
+          </div>
+          <div className="bg-card border-2 border-border p-4">
+            <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Next internal review</p>
+            <p className="text-sm font-medium text-foreground">
+              {activeReview?.due_at ? new Date(activeReview.due_at).toLocaleDateString('en-GB') : 'Not set'}
+            </p>
+          </div>
+          <div className="bg-card border-2 border-border p-4">
+            <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Open / overdue actions</p>
+            <p className="text-sm font-medium text-foreground">
+              {incident.open_actions ?? 0} open{(incident.overdue_actions ?? 0) > 0 ? ` • ${incident.overdue_actions} overdue` : ''}
+            </p>
+          </div>
+          {incident.external_outcome_status && (
+            <>
+              <div className="bg-card border-2 border-border p-4">
+                <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">External outcome status</p>
+                <p className="text-sm font-medium text-foreground">{incident.external_outcome_status}</p>
+              </div>
+              <div className="bg-card border-2 border-border p-4">
+                <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Follow-up owner</p>
+                <p className="text-sm font-medium text-foreground">{incident.follow_up_owner_name || 'Not assigned'}</p>
+              </div>
+              <div className="bg-card border-2 border-border p-4">
+                <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Next external contact</p>
+                <p className="text-sm font-medium text-foreground">
+                  {incident.external_contact_date ? new Date(incident.external_contact_date).toLocaleDateString('en-GB') : 'Not set'}
+                </p>
+              </div>
+            </>
+          )}
         </div>
 
         {needsFollowUpRetry && (

@@ -66,6 +66,7 @@ export const incidentsRepo = {
         u1.first_name || ' ' || u1.last_name AS created_by_name,
         u2.first_name || ' ' || u2.last_name AS assigned_to_name,
         u3.first_name || ' ' || u3.last_name AS leadership_commentary_by_name,
+        u4.first_name || ' ' || u4.last_name AS follow_up_owner_name,
         (ra.id IS NOT NULL) AS ri_acknowledged
       FROM incidents i
       LEFT JOIN incident_categories ic ON ic.id = i.category_id
@@ -73,6 +74,7 @@ export const incidentsRepo = {
       LEFT JOIN users u1 ON u1.id = i.created_by
       LEFT JOIN users u2 ON u2.id = i.assigned_to
       LEFT JOIN users u3 ON u3.id = i.leadership_commentary_by
+      LEFT JOIN users u4 ON u4.id = i.follow_up_owner_id
       LEFT JOIN ri_acknowledgements ra ON ra.incident_id = i.id
       WHERE i.id = $1`;
     if (company_id) { sql += ' AND i.company_id = $2'; params.push(company_id); }
@@ -131,6 +133,19 @@ export const incidentsRepo = {
         [id]
       );
       incident.linked_patterns = patResult.rows;
+
+      // Case Detail "at a glance" (29 Nov 2026 brief): open/overdue counts for this case's
+      // live actions (canonical risk_actions carrying this incident's lineage — see migration 162).
+      const actionCounts = await query(
+        `SELECT COUNT(*) FILTER (WHERE ra.status NOT IN ('Complete','Completed'))::int AS open_actions,
+                COUNT(*) FILTER (WHERE ra.status NOT IN ('Complete','Completed')
+                                   AND ra.due_date IS NOT NULL AND ra.due_date < NOW())::int AS overdue_actions
+           FROM risk_actions ra
+          WHERE ra.company_id = $1 AND ra.incident_id = $2`,
+        [incident.company_id, id]
+      );
+      incident.open_actions = actionCounts.rows[0]?.open_actions ?? 0;
+      incident.overdue_actions = actionCounts.rows[0]?.overdue_actions ?? 0;
     }
 
     return incident;

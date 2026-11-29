@@ -419,6 +419,11 @@ export function IncidentCaseHub() {
         case_type: incidentForm.case_type,
         initial_route: incidentForm.initial_route || undefined,
         case_scope: incidentForm.case_scope,
+        // 29 Nov 2026 brief: "Witnesses and reporters stay in their own roles and do not widen
+        // evidence scope" -- only persons explicitly marked 'affected' scope evidence visibility;
+        // a witness/reporter/alleged/other person is still recorded on persons_involved above but
+        // must not be added here.
+        affected_person_ids: incidentPersons.filter((p) => p.roles.includes('affected') && p.id).map((p) => p.id as string),
         first_review_date: incidentForm.first_review_date || undefined,
         when_first_known_date: incidentForm.case_type === 'Complex Ongoing Concern' ? (incidentForm.when_first_known_date || undefined) : undefined,
         case_management_reason: incidentForm.case_type === 'Complex Ongoing Concern' ? incidentForm.case_management_reason : undefined,
