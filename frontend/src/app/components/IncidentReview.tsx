@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { ArrowLeft, Clock, Shield, AlertTriangle, Download } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +45,13 @@ const DRAFT_KEYS = [
   "effectiveness_recheck_at", "external_reference_notes",
 ] as const;
 
+// Governance Case Management (29 Nov 2026 brief, Case Review PDF §3/§4/§6). Internal investigation,
+// progress-since-previous-review and professionals'-discussion/meeting sections, saved as draft
+// fields on the same incident_reviews round (migration 220).
+const INVESTIGATION_KEYS = ["investigation_remit", "checks_undertaken", "investigation_findings"] as const;
+const FOLLOWUP_KEYS = ["meeting_referral_details", "latest_instructions"] as const;
+const PROGRESS_DIRECTIONS = ["Improving", "Stable", "Deteriorating", "Unclear"] as const;
+
 const FIELD_LABELS: Record<string, string> = {
   facts: "Facts",
   impact: "Impact",
@@ -54,10 +61,17 @@ const FIELD_LABELS: Record<string, string> = {
   timeliness_notes: "Timeliness",
   response_evaluation: "Response",
   effectiveness_notes: "Effectiveness",
+  investigation_remit: "Issue to investigate and questions to answer",
+  checks_undertaken: "Checks undertaken, evidence secured and accounts obtained",
+  investigation_findings: "Investigation findings and unresolved questions",
+  meeting_referral_details: "Meeting or referral details / reference / status",
+  latest_instructions: "Latest instructions, outstanding outcome and interim measures",
 };
 
 export function IncidentReview() {
   const { id: incidentId } = useParams();
+  const [searchParams] = useSearchParams();
+  const reviewIdParam = searchParams.get("reviewId");
   const navigate = useNavigate();
   const { user } = useAuth();
   const userRole = (user?.role || localStorage.getItem("userRole") || "").toUpperCase().replace(/-/g, "_");
@@ -78,6 +92,11 @@ export function IncidentReview() {
   const [assignDue, setAssignDue] = useState("");
 
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [progressDirection, setProgressDirection] = useState("");
+  const [personViews, setPersonViews] = useState("");
+  // Proposed design ("Case Detail / View completed review"): read-only lookup of one immutable
+  // historical round via ?reviewId=:reviewId, instead of the live editable "active" round.
+  const [historicalReview, setHistoricalReview] = useState<any>(null);
   const [isWaiting, setIsWaiting] = useState(false);
   const [waitingReason, setWaitingReason] = useState("");
   const [outcome, setOutcome] = useState("");
@@ -113,12 +132,29 @@ export function IncidentReview() {
           effectiveness_notes: av.active.effectiveness_notes || "", effectiveness_evidence_needed: av.active.effectiveness_evidence_needed || "",
           effectiveness_recheck_at: toDateInput(av.active.effectiveness_recheck_at),
           external_reference_notes: av.active.external_reference_notes || "",
+          investigation_remit: av.active.investigation_remit || "", checks_undertaken: av.active.checks_undertaken || "",
+          investigation_findings: av.active.investigation_findings || "",
+          meeting_referral_details: av.active.meeting_referral_details || "", latest_instructions: av.active.latest_instructions || "",
         });
         setIsWaiting(!!av.active.is_waiting);
         setWaitingReason(av.active.waiting_reason || "");
         setOutcome(av.active.decision_outcome || "");
         setRationale(av.active.decision_rationale || "");
         setNextReviewAt(toDateInput(av.active.next_review_at));
+        setProgressDirection(av.active.progress_direction || "");
+        setPersonViews(av.active.person_views || "");
+      }
+      if (reviewIdParam) {
+        try {
+          const histRes = await apiClient.get(`/incidents/${incidentId}/review/${reviewIdParam}`);
+          setHistoricalReview((histRes.data as any).data);
+        } catch (err) {
+          console.error("Failed to load historical review:", err);
+          toast.error("Could not load that review round.");
+          setHistoricalReview(null);
+        }
+      } else {
+        setHistoricalReview(null);
       }
     } catch (err) {
       console.error("Failed to load incident review:", err);
@@ -128,7 +164,7 @@ export function IncidentReview() {
     }
   };
 
-  useEffect(() => { load(); }, [incidentId]);
+  useEffect(() => { load(); }, [incidentId, reviewIdParam]);
 
   useEffect(() => {
     if (!incidentId) return;
@@ -162,6 +198,8 @@ export function IncidentReview() {
       if (!("decision_outcome" in extra)) body.decision_outcome = outcome || null;
       if (!("decision_rationale" in extra)) body.decision_rationale = rationale || null;
       if (!("next_review_at" in extra)) body.next_review_at = nextReviewAt || null;
+      if (!("progress_direction" in extra)) body.progress_direction = progressDirection || null;
+      if (!("person_views" in extra)) body.person_views = personViews || null;
       const res = await apiClient.patch(`/incident-reviews/${active.id}`, body);
       setActive((res.data as any).data);
       toast.success("Draft saved.");
@@ -367,11 +405,40 @@ export function IncidentReview() {
                     {r.next_review_at ? ` · Next review ${fmtDate(r.next_review_at)}` : ""}
                   </p>
                 </div>
-                <Button variant="outline" onClick={() => downloadPdf(r.id)}>
-                  <Download className="w-4 h-4 mr-1" /> Download review PDF
-                </Button>
+                <div className="flex items-center gap-3">
+                  <button onClick={() => navigate(`/incidents/${incidentId}/review?reviewId=${r.id}`)} className="text-sm text-primary underline">View</button>
+                  <Button variant="outline" onClick={() => downloadPdf(r.id)}>
+                    <Download className="w-4 h-4 mr-1" /> Download review PDF
+                  </Button>
+                </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Read-only historical review round — ?reviewId=:reviewId (proposed design, "Case Detail /
+            View completed review"). Shown instead of the live active-review editing panel. */}
+        {reviewIdParam && (
+          <div className="bg-card border-2 border-border p-6 space-y-3">
+            <h2 className="text-lg text-foreground">Review round {historicalReview?.version ? `${historicalReview.version}` : ""} (read-only)</h2>
+            {!historicalReview ? (
+              <p className="text-sm text-muted-foreground">This review round could not be loaded, or does not belong to this case.</p>
+            ) : (
+              <div className="space-y-3 text-sm">
+                <p className="text-muted-foreground">
+                  Completed {fmtDateTime(historicalReview.completed_at)} by {historicalReview.completed_by_name || "Unknown"}
+                  {" · "}Outcome: <span className="font-medium text-foreground">{historicalReview.decision_outcome}</span>
+                </p>
+                <p><span className="text-muted-foreground">Rationale:</span> {historicalReview.decision_rationale || "—"}</p>
+                {[...DRAFT_KEYS, ...INVESTIGATION_KEYS, ...FOLLOWUP_KEYS].filter((k) => historicalReview[k]).map((k) => (
+                  <p key={k}><span className="text-muted-foreground">{FIELD_LABELS[k] || k}:</span> {historicalReview[k]}</p>
+                ))}
+                {historicalReview.progress_direction && <p><span className="text-muted-foreground">Direction:</span> {historicalReview.progress_direction}</p>}
+                {historicalReview.person_views && <p><span className="text-muted-foreground">Person's views:</span> {historicalReview.person_views}</p>}
+                {historicalReview.next_review_at && <p><span className="text-muted-foreground">Next review:</span> {fmtDate(historicalReview.next_review_at)}</p>}
+              </div>
+            )}
+            <button onClick={() => navigate(`/incidents/${incidentId}/review`)} className="text-sm text-primary underline">Back to review history</button>
           </div>
         )}
 
@@ -427,7 +494,7 @@ export function IncidentReview() {
         </div>
 
         {/* Findings / draft */}
-        {active ? (
+        {reviewIdParam ? null : active ? (
           <div className="bg-card border-2 border-border p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg text-foreground">Review findings {active.status === "Completed" && "(completed — read only)"}</h2>
@@ -473,6 +540,68 @@ export function IncidentReview() {
                 rows={2}
                 className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
               />
+            </div>
+
+            {/* Internal investigation — Case Review PDF §3, if applicable */}
+            <div className="border-t border-border pt-4">
+              <p className="text-sm font-semibold text-foreground mb-2">Internal investigation, if applicable</p>
+              {INVESTIGATION_KEYS.map((key) => (
+                <div key={key} className="mb-3">
+                  <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key]}</label>
+                  <textarea
+                    value={draft[key] || ""}
+                    disabled={!canEditActive}
+                    onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                    rows={2}
+                    className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Progress since previous review — Case Review PDF §4, if applicable */}
+            <div className="border-t border-border pt-4">
+              <p className="text-sm font-semibold text-foreground mb-2">Progress since the previous review, if applicable</p>
+              <div className="mb-3">
+                <label className="block text-xs text-muted-foreground mb-1">What changed? Confirm direction and impact.</label>
+                <select
+                  value={progressDirection}
+                  disabled={!canEditActive}
+                  onChange={(e) => setProgressDirection(e.target.value)}
+                  className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                >
+                  <option value="">Not assessed</option>
+                  {PROGRESS_DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Person's views and desired outcomes, where relevant</label>
+                <textarea
+                  value={personViews}
+                  disabled={!canEditActive}
+                  onChange={(e) => setPersonViews(e.target.value)}
+                  rows={2}
+                  className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            {/* Professionals' discussion / external follow-up — Case Review PDF §6, if applicable */}
+            <div className="border-t border-border pt-4">
+              <p className="text-sm font-semibold text-foreground mb-2">Professionals' discussion or external follow-up, if applicable</p>
+              {FOLLOWUP_KEYS.map((key) => (
+                <div key={key} className="mb-3">
+                  <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key]}</label>
+                  <textarea
+                    value={draft[key] || ""}
+                    disabled={!canEditActive}
+                    onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                    rows={2}
+                    className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                  />
+                </div>
+              ))}
+              <p className="text-[11px] text-muted-foreground">The next external contact date and follow-up owner are tracked on the case itself (Incident Detail), separately from this review's own next review date.</p>
             </div>
 
             {canEditActive && (
