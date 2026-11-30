@@ -599,10 +599,15 @@ export const incidentsRepo = {
       console.log('Governance pulses table query failed:', err);
     }
 
-    // 3.5. Get related weekly reviews
-    try {
+    // 3.5. Get related weekly reviews. A weekly review has no person dimension at all -- it is
+    // always about the whole service -- so when this case is scoped to a named client
+    // (clientIds known), it is pure "whole service" noise exactly like the 30 Nov 2026 field
+    // report described ("I selected only for 1 person JS" but the timeline still showed
+    // service-wide weekly review entries). Only include it for an incident with no identified
+    // client, where house-wide context is the best available scope.
+    if (clientIds.length === 0) try {
       const reviewResult = await query(
-        `SELECT 
+        `SELECT
           'weekly-review' as source_type,
           wr.id as source_id,
           'Weekly Governance Review' as label,
@@ -612,7 +617,7 @@ export const incidentsRepo = {
           wr.week_ending as timestamp,
           false as gap_flag
         FROM weekly_reviews wr
-        WHERE wr.company_id = $1 
+        WHERE wr.company_id = $1
           AND wr.house_id = $2
           AND wr.week_ending >= $3::date - INTERVAL '30 days'
           AND wr.week_ending <= $3::date
@@ -628,6 +633,12 @@ export const incidentsRepo = {
     // completed (with evidence) and effectiveness-reviewed (with outcome) — the action/effectiveness
     // spine the reconstruction must include (doctrine §8.4).
     try {
+      // Same client-scoping fix as risks/escalations/pulses above: a house-wide action whose
+      // underlying risk belongs to a DIFFERENT named client must not appear on this person's
+      // case timeline. An action tied directly to this incident is always included; the
+      // house-wide fallback branch is narrowed to this client (or unattributed risks) once a
+      // client is actually known.
+      const clientScope = clientIds.length > 0 ? `AND (r.service_user_id = ANY($5::uuid[]) OR r.service_user_id IS NULL)` : '';
       const actResult = await query(
         `SELECT ra.id, ra.title, ra.status, ra.created_at, ra.completed_at,
                 ra.completion_evidence, ra.completion_outcome,
@@ -639,9 +650,10 @@ export const incidentsRepo = {
             AND ( ra.incident_id=$2
                OR ( COALESCE(ra.house_id, r.house_id)=$3
                     AND ra.created_at >= $4::timestamp - INTERVAL '30 days'
-                    AND ra.created_at <= $4::timestamp ) )
+                    AND ra.created_at <= $4::timestamp
+                    ${clientScope} ) )
           ORDER BY ra.created_at ASC`,
-        [company_id, incident.id, incident.house_id, incident.occurred_at]
+        [company_id, incident.id, incident.house_id, incident.occurred_at, clientIds]
       );
       for (const a of actResult.rows) {
         timelineEvents.push({ source_type:'action', source_id:a.id, label:'Action Created',
@@ -663,13 +675,15 @@ export const incidentsRepo = {
 
     // 3.7. Risk closure decisions in scope.
     try {
+      const clientScope = clientIds.length > 0 ? `AND (r.service_user_id = ANY($4::uuid[]) OR r.service_user_id IS NULL)` : '';
       const closeResult = await query(
         `SELECT r.id, r.title, r.status, r.resolved_at
            FROM risks r
           WHERE r.company_id=$1 AND r.house_id=$2
             AND LOWER(r.status) IN ('closed','resolved') AND r.resolved_at IS NOT NULL
-            AND r.resolved_at >= $3::timestamp - INTERVAL '30 days' AND r.resolved_at <= $3::timestamp`,
-        [company_id, incident.house_id, incident.occurred_at]
+            AND r.resolved_at >= $3::timestamp - INTERVAL '30 days' AND r.resolved_at <= $3::timestamp
+            ${clientScope}`,
+        [company_id, incident.house_id, incident.occurred_at, clientIds]
       );
       for (const r of closeResult.rows) timelineEvents.push({ source_type:'closure', source_id:r.id,
         label:'Risk Closed', detail:`${r.title} — ${r.status}`, actor:'Registered Manager', actor_role:'Decision',
