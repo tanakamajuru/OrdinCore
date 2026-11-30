@@ -75,12 +75,19 @@ export function DailyOversightBoard() {
   // Arriving from My Work / Guided Work to review a specific signal or monitored concern on a day that
   // is already signed off: open post-sign-off review automatically so the concern is actionable and
   // visible, instead of a locked, empty-looking panel (PDF 1 §1 + "Review monitored concern" deep-link).
+  // 30 Nov 2026 field report: "its only appearing on my work and not on daily oversight and it
+  // is not coming with all the related and correct info" -- this effect only scrolled the RM to
+  // the decision panel when the day was ALREADY signed off; on an ordinary unsigned day (the
+  // common case) arriving via a guided "Review Monitoring" deep-link silently landed at the top
+  // of the page with no visual sign that the monitored signal had in fact been pre-selected into
+  // the decision form below (GovernanceDecisions.tsx's own focusPulseId effect still ran either
+  // way) -- it looked exactly like the deep-link had done nothing.
   useEffect(() => {
-    if (guidedScrolledRef.current || !guidedPulseId || !signedOff || isHistoricalDate) return;
+    if (guidedScrolledRef.current || !guidedPulseId || !data || isHistoricalDate) return;
     guidedScrolledRef.current = true;
-    setPostSignoffReview(true);
+    if (signedOff) setPostSignoffReview(true);
     setTimeout(() => decisionsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
-  }, [guidedPulseId, signedOff, isHistoricalDate]);
+  }, [guidedPulseId, signedOff, isHistoricalDate, data]);
 
   const initHouses = async () => {
     try {
