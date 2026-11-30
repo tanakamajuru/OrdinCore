@@ -436,8 +436,17 @@ export function IncidentCaseHub() {
         current_risks_text: incidentForm.case_type === 'Complex Ongoing Concern' ? (incidentForm.current_risks_text || undefined) : undefined,
         what_tried_text: incidentForm.case_type === 'Complex Ongoing Concern' ? (incidentForm.what_tried_text || undefined) : undefined,
       });
-      const ref = (created.data as any)?.data?.reference || (created.data as any)?.reference;
-      toast.success(ref ? `Serious incident ${ref} logged` : 'Incident reported successfully');
+      const createdData = (created.data as any)?.data || (created.data as any);
+      const ref = createdData?.reference;
+      const createdId = createdData?.id;
+      // 30 Nov 2026 field test: "when I submit it, if I wish to see its progress thats where the
+      // case review pdf comes in -- we need a button to open the case and review it." Submitting
+      // used to just close the modal and drop the reporter back on the list with no direct way
+      // to the case they just opened. The toast action now takes them straight to Case Detail,
+      // where Case Review already lives.
+      toast.success(ref ? `Case ${ref} logged` : 'Case submitted successfully', createdId ? {
+        action: { label: 'Open case', onClick: () => navigate(`/incidents/${createdId}`) },
+      } : undefined);
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       submissionIdRef.current = null; // only clear on confirmed success -- a retry after failure reuses the same id
       setShowCreateModal(false);
@@ -452,7 +461,7 @@ export function IncidentCaseHub() {
         lessons_learned: '', learning_shared: false
       });
       loadIncidents();
-    } catch (err: any) { toast.error(err.response?.data?.message || 'Failed to report incident'); }
+    } catch (err: any) { toast.error(err.response?.data?.message || 'Failed to submit case'); }
     finally { setIsSubmitting(false); }
   };
 
@@ -1052,13 +1061,13 @@ export function IncidentCaseHub() {
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label htmlFor="incident-title" className="block text-sm  text-foreground mb-1">Incident Title *</label>
+                        <label htmlFor="incident-title" className="block text-sm  text-foreground mb-1">Case Title *</label>
                         <Input
                           id="incident-title"
                           value={incidentForm.title}
                           onChange={(e) => setIncidentForm({ ...incidentForm, title: e.target.value })}
                           className="border-border bg-background focus:ring-primary rounded-lg"
-                          placeholder="Brief title for this incident"
+                          placeholder="Brief title for this case"
                         />
                       </div>
                       <div>
@@ -1088,7 +1097,7 @@ export function IncidentCaseHub() {
                         )}
                       </div>
                       <div>
-                        <label htmlFor="incident-date" className="block text-sm  text-foreground mb-1">Incident Date & Time *</label>
+                        <label htmlFor="incident-date" className="block text-sm  text-foreground mb-1">Case Date & Time *</label>
                         <Input
                           id="incident-date"
                           type="datetime-local"
@@ -1098,7 +1107,7 @@ export function IncidentCaseHub() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="incident-type" className="block text-sm  text-foreground mb-1">Incident Type *</label>
+                        <label htmlFor="incident-type" className="block text-sm  text-foreground mb-1">Category *</label>
                         <select
                           id="incident-type"
                           value={incidentForm.type}
@@ -1340,7 +1349,7 @@ export function IncidentCaseHub() {
                                   {patterns.related_signals.length} recent signal(s) for the people involved, recorded before this incident — this incident may be the culmination of a forming pattern.
                                 </p>
                               ) : (
-                                <p className="text-xs text-muted-foreground">No signals recorded for the people involved before this incident.</p>
+                                <p className="text-xs text-muted-foreground">No signals recorded for the people involved before this case.</p>
                               )}
                             </div>
                           )}
@@ -1383,7 +1392,7 @@ export function IncidentCaseHub() {
                             of above it, so the reporter answers with that evidence already in
                             view. It also gets an explicit "Not known yet" option with a free-text
                             reason, instead of forcing a yes/no/partial guess. */}
-                        <label htmlFor="warning-signals" className="block text-sm  text-foreground mb-1">Were warning signals present before this incident? *</label>
+                        <label htmlFor="warning-signals" className="block text-sm  text-foreground mb-1">Were warning signals present before this case? *</label>
                         <select
                           id="warning-signals"
                           value={incidentForm.warning_signals}
@@ -1392,7 +1401,7 @@ export function IncidentCaseHub() {
                         >
                           <option value="">Select...</option>
                           <option value="yes">Yes - risks were identified</option>
-                          <option value="no">No - incident was unexpected</option>
+                          <option value="no">No - case was unexpected</option>
                           <option value="partial">Partial - some indicators present</option>
                           <option value="unknown">Not known yet</option>
                         </select>
@@ -1472,11 +1481,11 @@ export function IncidentCaseHub() {
 
                   {/* Incident Details */}
                   <div className="border-b border-border pb-6">
-                    <h3 className=" text-foreground mb-4">Incident Details</h3>
+                    <h3 className=" text-foreground mb-4">Case Details</h3>
                     <div className="space-y-4">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label htmlFor="incident-description" className="block text-sm text-foreground">Incident Description *</label>
+                          <label htmlFor="incident-description" className="block text-sm text-foreground">Case Description *</label>
                           <button
                             type="button"
                             onClick={generateNarrative}
@@ -1509,7 +1518,7 @@ export function IncidentCaseHub() {
                         <Input
                           value={incidentForm.location}
                           onChange={(e) => setIncidentForm({ ...incidentForm, location: e.target.value })}
-                          placeholder="Location of the incident"
+                          placeholder="Location of the case"
                           className="border-border"
                         />
                       </div>
@@ -1564,7 +1573,7 @@ export function IncidentCaseHub() {
                     <h3 className=" text-foreground mb-4">Leadership Assessment</h3>
                     <div className="space-y-4">
                       <div>
-                        <label htmlFor="is-foreseeable" className="block text-sm  text-foreground mb-1">Was this incident foreseeable?</label>
+                        <label htmlFor="is-foreseeable" className="block text-sm  text-foreground mb-1">Was this case foreseeable?</label>
                         <select 
                           id="is-foreseeable"
                           className="w-full border-2 border-border rounded p-2"
@@ -1582,7 +1591,7 @@ export function IncidentCaseHub() {
                         <textarea
                           id="risk-factors"
                           className="w-full border-2 border-border rounded p-2 h-20 resize-none"
-                          placeholder="Any risk factors that contributed to this incident..."
+                          placeholder="Any risk factors that contributed to this case..."
                           value={incidentForm.risk_factors}
                           onChange={(e) => setIncidentForm({ ...incidentForm, risk_factors: e.target.value })}
                         />
@@ -1592,7 +1601,7 @@ export function IncidentCaseHub() {
                         <textarea
                           id="preventive-measures"
                           className="w-full border-2 border-border rounded p-2 h-20 resize-none"
-                          placeholder="Measures needed to prevent similar incidents..."
+                          placeholder="Measures needed to prevent similar cases..."
                           value={incidentForm.preventive_measures}
                           onChange={(e) => setIncidentForm({ ...incidentForm, preventive_measures: e.target.value })}
                         />
@@ -1602,7 +1611,7 @@ export function IncidentCaseHub() {
                         <textarea
                           id="leadership-commentary"
                           className="w-full border-2 border-border rounded p-2 h-20 resize-none"
-                          placeholder="Leadership perspective on the incident and implications..."
+                          placeholder="Leadership perspective on the case and implications..."
                           value={incidentForm.leadership_commentary}
                           onChange={(e) => setIncidentForm({ ...incidentForm, leadership_commentary: e.target.value })}
                         />
@@ -1629,7 +1638,7 @@ export function IncidentCaseHub() {
                   {patterns?.recommended_actions?.length > 0 && (
                     <div className="pb-6">
                       <h3 className="text-foreground mb-2 font-medium">Recommended follow-up actions</h3>
-                      <p className="text-xs text-muted-foreground mb-3">These will be created automatically as tracked actions on this incident when you submit.</p>
+                      <p className="text-xs text-muted-foreground mb-3">These will be created automatically as tracked actions on this case when you submit.</p>
                       <ul className="space-y-1.5">
                         {patterns.recommended_actions.map((a: string, i: number) => (
                           <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -1679,7 +1688,7 @@ export function IncidentCaseHub() {
                     disabled={isSubmitting}
                     className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1 py-6 rounded-lg  shadow-lg disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Reporting...' : 'Submit Serious Incident'}
+                    {isSubmitting ? 'Submitting...' : 'Submit Case'}
                   </Button>
                 </div>
               </div>
