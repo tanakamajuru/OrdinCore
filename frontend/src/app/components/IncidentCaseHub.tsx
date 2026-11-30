@@ -115,6 +115,12 @@ export function IncidentCaseHub() {
   
   const [riskSearchTerm, setRiskSearchTerm] = useState('');
   const [escalationSearchTerm, setEscalationSearchTerm] = useState('');
+  // 29 Nov 2026 field test: "Governance context should have a date filter" -- the four evidence
+  // pickers (risks, escalations, signals, patterns) had no way to narrow by when a record was
+  // created, so an old or unrelated record stayed mixed in with anything recent. One shared
+  // From/To range, applied to all four lists on top of their existing text search/person filter.
+  const [evidenceDateFrom, setEvidenceDateFrom] = useState('');
+  const [evidenceDateTo, setEvidenceDateTo] = useState('');
 
   const defaultOccurredAt = () => new Date().toISOString().slice(0, 16); // 'YYYY-MM-DDTHH:MM'
 
@@ -585,7 +591,32 @@ export function IncidentCaseHub() {
   // "include relevant unpromoted, dismissed and closed records, shown WITH their status") and is
   // shaped as {id,label} for EvidenceLinkPicker's checkbox-list UI (touch-friendly on iPad; a
   // native <select multiple> needs a Ctrl/Cmd-click gesture that doesn't exist on a touchscreen).
+  // 29 Nov 2026 field test: with Case scope = "Person" and a specific person selected under
+  // People Involved, these pickers still showed every record for the whole service (e.g.
+  // selecting "Patrick" still listed Zara's and Bashit's risks). Person names are the only
+  // identifier these record types carry in their text (risks/escalations/signals/patterns have
+  // no person_id column to join on), so when scope is "Person" and at least one person is
+  // selected, narrow each list to records whose text mentions one of the selected people before
+  // applying the user's own search term on top.
+  const selectedPersonNames = incidentForm.case_scope === 'Person'
+    ? incidentPersons.map((p) => p.name.toLowerCase()).filter(Boolean)
+    : [];
+  const matchesSelectedPerson = (text: string) =>
+    selectedPersonNames.length === 0 || selectedPersonNames.some((name) => text.toLowerCase().includes(name));
+
+  const matchesEvidenceDateRange = (item: any) => {
+    if (!evidenceDateFrom && !evidenceDateTo) return true;
+    const raw = item.created_at || item.occurred_at || item.detected_at || item.entry_date;
+    if (!raw) return true; // never hide a record just because it has no date on it
+    const d = new Date(raw).toISOString().slice(0, 10);
+    if (evidenceDateFrom && d < evidenceDateFrom) return false;
+    if (evidenceDateTo && d > evidenceDateTo) return false;
+    return true;
+  };
+
   const riskPickerItems = allRisks
+    .filter(matchesEvidenceDateRange)
+    .filter((risk: any) => matchesSelectedPerson(risk.title || risk.strategic_theme || risk.risk_domain || ''))
     .filter((risk: any) => (risk.title || risk.strategic_theme || risk.risk_domain || '').toLowerCase().includes(riskSearchTerm.toLowerCase()))
     .map((risk: any) => {
       const base = risk.title || risk.strategic_theme || risk.risk_domain || 'Untitled risk';
@@ -594,6 +625,8 @@ export function IncidentCaseHub() {
     });
 
   const escalationPickerItems = allEscalations
+    .filter(matchesEvidenceDateRange)
+    .filter((esc: any) => matchesSelectedPerson(esc.reason || esc.description || esc.risk_title || ''))
     .filter((esc: any) => (esc.reason || esc.description || esc.risk_title || '').toLowerCase().includes(escalationSearchTerm.toLowerCase()))
     .map((esc: any) => {
       const base = esc.reason || esc.description || esc.risk_title || 'Escalation';
@@ -606,6 +639,8 @@ export function IncidentCaseHub() {
   // original reasons" -- a closed or dismissed record stays linkable, with its own status shown
   // so the reviewer sees it was closed/dismissed rather than that being hidden.
   const signalPickerItems = allSignals
+    .filter(matchesEvidenceDateRange)
+    .filter((s: any) => matchesSelectedPerson(String(s.description || s.concern || s.related_person || '')))
     .filter((s: any) => String(s.description || s.concern || s.related_person || '').toLowerCase().includes(signalSearchTerm.toLowerCase()))
     .map((s: any) => {
       const base = s.description || s.concern || 'Signal';
@@ -613,6 +648,8 @@ export function IncidentCaseHub() {
       return { id: s.id, label: `${base}${statusTag}` };
     });
   const patternPickerItems = allPatterns
+    .filter(matchesEvidenceDateRange)
+    .filter((p: any) => matchesSelectedPerson(String(p.cluster_label || p.risk_domain || '')))
     .filter((p: any) => String(p.cluster_label || p.risk_domain || '').toLowerCase().includes(patternSearchTerm.toLowerCase()))
     .map((p: any) => ({ id: p.id, label: `${p.cluster_label || p.risk_domain || 'Pattern'} [${p.cluster_status || p.status || 'Unknown'}]` }));
 
@@ -1314,6 +1351,27 @@ export function IncidentCaseHub() {
                       Governance Context
                     </h3>
                     <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm text-foreground mb-1">Evidence date from</label>
+                          <Input
+                            type="date"
+                            value={evidenceDateFrom}
+                            onChange={(e) => setEvidenceDateFrom(e.target.value)}
+                            className="border-border bg-background focus:ring-primary rounded-lg"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-foreground mb-1">Evidence date to</label>
+                          <Input
+                            type="date"
+                            value={evidenceDateTo}
+                            onChange={(e) => setEvidenceDateTo(e.target.value)}
+                            className="border-border bg-background focus:ring-primary rounded-lg"
+                          />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground -mt-2 col-span-2">Narrows the risk, escalation, signal and pattern lists below to records created in this date range. Leave blank to see all.</p>
+                      </div>
                       <div>
                         {/* 22 Nov 2026 brief: "Ask about warning signs AFTER history is shown" --
                             this question now sits below the Related History block above instead
