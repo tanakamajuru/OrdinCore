@@ -934,7 +934,7 @@ export function IncidentCaseHub() {
             <div className="fixed inset-0 backdrop-blur-sm bg-primary/50 flex items-center justify-center z-50 p-4">
               <div className="bg-card border-2 border-border shadow-2xl rounded-xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center mb-6 sticky top-0 bg-card pb-4 border-b border-border z-10">
-                  <h2 className="text-2xl  text-foreground">Report Serious Incident</h2>
+                  <h2 className="text-2xl  text-foreground">Case Management</h2>
                   <Button
                     variant="ghost"
                     size="sm"
