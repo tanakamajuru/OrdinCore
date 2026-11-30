@@ -61,6 +61,31 @@ type Facts = {
   material_exceptions?: any[];
 };
 
+// 30 Nov 2026 field test: IncidentCaseHub's "Draft narrative from notes" button calls this same
+// endpoint to expand a reporter's jotted incident notes (what_happened/immediate_action/etc.)
+// into a formal account. factsFrom() below only ever reads d.narrative_facts or d.totals -- an
+// incident payload has neither, so it silently fell through to all-zero facts and produced the
+// generic "there are currently no signals, no open risks..." boilerplate every time, regardless
+// of what the reporter actually typed. Detect that shape up front and handle it on its own path
+// instead of forcing it through the governance-report fact/template machinery below.
+function isIncidentNotesPayload(req: NarrativeRequest): boolean {
+  const d = req.data || {};
+  return !d.narrative_facts && !d.totals && (d.what_happened !== undefined || d.immediate_action !== undefined);
+}
+
+function incidentNarrativeFallback(req: NarrativeRequest): string {
+  const d = req.data || {};
+  const parts: string[] = [];
+  const scope = req.serviceName ? ` at ${req.serviceName}` : '';
+  parts.push(`${d.title || req.reportTitle}${scope}.`);
+  if (d.what_happened) parts.push(String(d.what_happened).trim());
+  if (d.people_involved) parts.push(`People involved: ${d.people_involved}.`);
+  if (d.immediate_action) parts.push(`Immediate action taken: ${d.immediate_action}.`);
+  if (d.warning_signals_present) parts.push(`Warning signals present beforehand: ${d.warning_signals_present}.`);
+  if (d.risk_factors) parts.push(`Risk factors: ${d.risk_factors}.`);
+  return parts.join('\n\n');
+}
+
 function factsFrom(req: NarrativeRequest): Facts {
   const d = req.data || {};
   if (d.narrative_facts) return d.narrative_facts;
@@ -128,8 +153,46 @@ export const narrativeService = {
 
   async generate(req: NarrativeRequest): Promise<{ narrative: string; generated: boolean; model?: string; provenance: NarrativeProvenance }> {
     const apiKey = process.env.NARRATIVE_API_KEY;
-    const facts = factsFrom(req);
     const templateProvenance = (): NarrativeProvenance => ({ source: 'deterministic-template', provider: null, model: null, prompt_version: PROMPT_VERSION, generated_at: new Date().toISOString() });
+
+    if (isIncidentNotesPayload(req)) {
+      if (!apiKey) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
+      const d = req.data || {};
+      const incidentUserContent =
+        `You are expanding a care worker's jotted notes about a specific incident into a formal, factual account in UK English. ` +
+        `Use ONLY the details given below -- do not invent facts, outcomes, causes or people, and do not discuss any other service, signal, risk or escalation counts. ` +
+        `Write it as prose suitable for an incident record.\n\n` +
+        `Title: ${d.title || ''}\n` +
+        (req.serviceName ? `Service: ${req.serviceName}\n` : '') +
+        `Type: ${d.type || ''}\nSeverity: ${d.severity || ''}\n` +
+        `People involved: ${d.people_involved || 'not recorded'}\n` +
+        `Location: ${d.location || 'not recorded'}\n` +
+        `Reporter's notes on what happened: ${d.what_happened || 'not recorded'}\n` +
+        `Immediate action taken: ${d.immediate_action || 'not recorded'}\n` +
+        `Warning signals present beforehand: ${d.warning_signals_present || 'not recorded'}\n` +
+        `Risk factors: ${d.risk_factors || 'not recorded'}`;
+      try {
+        const res = await fetch(DEFAULT_API_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: DEFAULT_MODEL, max_tokens: 500, temperature: 0.2,
+            messages: [{ role: 'user', content: incidentUserContent }],
+          }),
+        });
+        if (!res.ok) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
+        const json: any = await res.json();
+        const text: string = json?.choices?.[0]?.message?.content?.trim() || '';
+        if (!text) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
+        return { narrative: text, generated: true, model: DEFAULT_MODEL,
+          provenance: { source: 'ai', provider: providerOf(DEFAULT_API_URL), model: DEFAULT_MODEL, prompt_version: PROMPT_VERSION, generated_at: new Date().toISOString() } };
+      } catch (err) {
+        logger.error('[narrative] incident draft generation failed', err);
+        return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
+      }
+    }
+
+    const facts = factsFrom(req);
     if (!apiKey) return { narrative: templateFallback(req), generated: false, provenance: templateProvenance() };
 
     const userContent =

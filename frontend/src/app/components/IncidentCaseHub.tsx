@@ -568,10 +568,15 @@ export function IncidentCaseHub() {
   const generateNarrative = async () => {
     setNarrativeBusy(true);
     try {
+      // 30 Nov 2026 field test: this always sent the SIGNED-IN USER's own default house
+      // (userHouseName), not the service actually selected on this form -- an RM/TL assigned to
+      // several services would get a narrative scoped to the wrong one whenever they picked a
+      // service other than their default. Resolve the name from the selected house_id instead.
+      const selectedHouseName = allHouses.find((h: any) => h.id === incidentForm.house_id)?.name || userHouseName || undefined;
       const res = await apiClient.post('/reports/narrative', {
         reportTitle: 'Serious Incident Account',
         periodLabel: incidentForm.occurred_at,
-        serviceName: userHouseName || undefined,
+        serviceName: selectedHouseName,
         data: {
           title: incidentForm.title, type: incidentForm.type, severity: incidentForm.severity,
           what_happened: incidentForm.description, immediate_action: incidentForm.immediate_action,
