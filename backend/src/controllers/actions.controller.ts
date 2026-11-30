@@ -226,11 +226,15 @@ export class ActionsController {
         `SELECT ra.*, r.title as risk_title, u.first_name || ' ' || u.last_name as assigned_by_name,
                 -- The originating signal (for Daily Governance actions that carry no risk) so the
                 -- assignee can open what the action relates to.
-                p.description AS signal_label, p.related_person AS signal_person
+                p.description AS signal_label, p.related_person AS signal_person,
+                -- 30 Nov 2026 field report: "should pull all related info" -- a case-linked
+                -- action (incident_id) had no way back to the case it belongs to.
+                i.reference AS incident_reference, i.title AS incident_title
          FROM risk_actions ra
          LEFT JOIN risks r ON ra.risk_id = r.id
          LEFT JOIN users u ON ra.created_by = u.id
          LEFT JOIN governance_pulses p ON p.id = ra.source_pulse_id
+         LEFT JOIN incidents i ON i.id = ra.incident_id
          WHERE ra.company_id = $1 AND ra.assigned_to = $2
          ORDER BY ra.due_date ASC`,
         [company_id, user_id]
@@ -266,12 +270,16 @@ export class ActionsController {
         `SELECT ra.*, r.title AS risk_title, COALESCE(ra.house_id,r.house_id) AS house_id,
                 au.first_name || ' ' || au.last_name AS assigned_to_name,
                 cb.first_name || ' ' || cb.last_name AS assigned_by_name,
-                h.name AS house_name
+                h.name AS house_name,
+                -- 30 Nov 2026 field report: same case-linkage gap as getMyActions above --
+                -- canonical_action_state_v only started exposing incident_id in migration 222.
+                i.reference AS incident_reference, i.title AS incident_title
            FROM canonical_action_state_v ra
            LEFT JOIN canonical_risk_state_v r ON r.id = ra.risk_id AND r.company_id=ra.company_id
            LEFT JOIN users au ON au.id = ra.assigned_to
            LEFT JOIN users cb ON cb.id = ra.created_by
            LEFT JOIN canonical_house_state_v h ON h.id = COALESCE(ra.house_id,r.house_id)
+           LEFT JOIN incidents i ON i.id = ra.incident_id
           WHERE ra.company_id = $1
             AND ra.is_open${houseClause}
           ORDER BY ra.due_date ASC NULLS LAST`,

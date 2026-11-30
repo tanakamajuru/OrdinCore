@@ -22,6 +22,9 @@ interface AssignedAction {
   source_pulse_id?: string | null;
   signal_label?: string | null;
   signal_person?: string | null;
+  incident_id?: string | null;
+  incident_reference?: string | null;
+  incident_title?: string | null;
 }
 
 export function MyActions() {
@@ -277,6 +280,19 @@ export function MyActions() {
                           <span>Due: {new Date(action.due_date).toLocaleDateString('en-GB')}</span>
                         </div>
                       </div>
+                      {/* 30 Nov 2026 field report: "should pull all related info" -- opening a
+                          case-linked action showed only that one task, with no way back to the
+                          case it belongs to (actions.controller.ts now joins incidents, migration
+                          222 exposed incident_id on the oversight view it was missing from). */}
+                      {action.incident_id && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/incidents/${action.incident_id}`)}
+                          className="text-sm text-primary hover:underline"
+                        >
+                          Case: {action.incident_reference || action.incident_title || 'View case'}
+                        </button>
+                      )}
                     </div>
 
                     <div className="flex flex-col justify-center gap-3">
