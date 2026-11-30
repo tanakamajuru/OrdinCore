@@ -692,7 +692,7 @@ export function IncidentCaseHub() {
           {/* Header */}
           <div className="flex justify-between items-center mb-8">
             <div>
-              <h1 className="text-3xl  text-foreground mb-2">Serious Incidents</h1>
+              <h1 className="text-3xl  text-foreground mb-2">Governance Case Management</h1>
               <p className="text-muted-foreground">
                 {userRole === 'REGISTERED_MANAGER'
                   ? `Serious incident management for ${userHouseName || 'your house'}`

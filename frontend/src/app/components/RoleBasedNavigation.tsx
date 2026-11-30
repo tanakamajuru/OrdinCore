@@ -92,7 +92,7 @@ export function RoleBasedNavigation() {
           // Service Users hidden from the rail for now (route still reachable directly).
           // { path: "/service-users", label: "Service Users", icon: Users },
           { path: "/weekly-review", label: "Weekly Review", icon: FileText },
-          { path: "/incidents", label: "Serious Incidents", icon: Ambulance },
+          { path: "/incidents", label: "Governance Case Management", icon: Ambulance },
           { path: "/reports", label: "Reports", icon: FileDown },
           { path: "/rm5", label: "Governance Overview", icon: Layers },
         ];
@@ -107,7 +107,7 @@ export function RoleBasedNavigation() {
           { path: "/reconstruction", label: "Reconstruction", icon: Layers },
           { path: "/escalation-log", label: "Escalations", icon: Flag, badgeKey: "open" },
           { path: "/governance-compliance", label: "Action Tracker", icon: ClipboardList },
-          { path: "/incidents", label: "Serious Incidents", icon: Ambulance },
+          { path: "/incidents", label: "Governance Case Management", icon: Ambulance },
           { path: "/trends", label: "Trends", icon: BarChart3 },
           { path: "/reports", label: "Reports", icon: FileDown },
         ];
@@ -123,7 +123,7 @@ export function RoleBasedNavigation() {
           { path: "/escalation-log", label: "Escalations", icon: Flag, badgeKey: "open" },
           { path: "/governance-compliance", label: "Action Tracker", icon: ClipboardList },
           { path: "/trends", label: "Trends", icon: BarChart3 },
-          { path: "/incidents", label: "Serious Incidents", icon: Ambulance },
+          { path: "/incidents", label: "Governance Case Management", icon: Ambulance },
           { path: "/reports", label: "Reports", icon: FileDown },
         ];
       case "TEAM_LEADER":

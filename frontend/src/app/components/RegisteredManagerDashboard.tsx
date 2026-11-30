@@ -153,7 +153,7 @@ export function RegisteredManagerDashboard() {
     { icon: TrendingUp, label: "Effectiveness", path: "/effectiveness", tone: "text-violet-600" },
     { icon: Flag, label: "Escalations", path: "/escalation-log", tone: "text-orange-600" },
     { icon: FileText, label: "Weekly Review", path: "/weekly-review", tone: "text-sky-600" },
-    { icon: Ambulance, label: "Serious Incidents", path: "/incidents", tone: "text-rose-600" },
+    { icon: Ambulance, label: "Governance Case Management", path: "/incidents", tone: "text-rose-600" },
     { icon: FileDown, label: "Reports", path: "/reports", tone: "text-slate-600" },
   ];
 
