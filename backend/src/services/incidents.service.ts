@@ -220,6 +220,16 @@ export class IncidentsService {
   async createFollowUpWork(company_id: string, created_by: string, incident: any, data: any) {
     const owner = data.assigned_to || incident.assigned_to || created_by;
     const failures: string[] = [];
+    // 30 Nov 2026 field report: "I dont want to link manually, it should automatically pick all
+    // entered related" -- the required investigation/notification/reconstruction tasks were
+    // created with no risk/escalation lineage at all, so every one showed "Not linked to a risk
+    // or signal" and needed the reviewer to link it by hand even though the reporter had already
+    // selected the relevant risk/escalation/signal on the Open Case form. Carry the first
+    // selected risk and escalation through as this task's own source lineage (a canonical action
+    // row has one risk_id/escalation_id slot each, so the first of each already-chosen record is
+    // used rather than leaving it unlinked).
+    const firstLinkedRiskId = Array.isArray(data.linked_risks) && data.linked_risks.length > 0 ? data.linked_risks[0] : null;
+    const firstLinkedEscalationId = Array.isArray(data.linked_escalations) && data.linked_escalations.length > 0 ? data.linked_escalations[0] : null;
     const fixedTasks = [
       { title: `Immediate Investigation Required: ${incident.title}`,
         description: `Formal investigation required for serious/critical incident. Source: ${data.source_pulse_id ? 'Promoted from signal' : 'Direct report'}`,
@@ -246,6 +256,7 @@ export class IncidentsService {
           companyId: company_id, createdBy: created_by, title: t.title, description: t.description,
           assignedTo: owner, dueDate: t.dueDate, houseId: incident.house_id || null,
           incidentId: incident.id, sourcePulseId: data.source_pulse_id || null,
+          riskId: firstLinkedRiskId, escalationId: firstLinkedEscalationId,
           reviewRequirement: 'COMPLETION_ONLY',
         });
         if (!alreadyExisted) {
