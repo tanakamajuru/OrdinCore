@@ -273,12 +273,21 @@ export function RoleBasedNavigation() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userRole]);
 
+  const [showReviewPrompt, setShowReviewPrompt] = useState(false);
+  const [hideReviewPrompt, setHideReviewPrompt] = useState(false);
+
+  const finishLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
   const handleLogout = async () => {
     const ok = await confirm({ message: "Are you sure you want to logout? Any unsaved changes may be lost.", confirmLabel: "Logout" });
-    if (ok !== null) {
-      logout();
-      navigate("/login");
-    }
+    if (ok === null) return;
+    let skip = false;
+    try { skip = localStorage.getItem("ordin_hide_review_prompt") === "1"; } catch { /* ignore */ }
+    if (skip) { finishLogout(); return; }
+    setShowReviewPrompt(true);
   };
 
   const handleItem = (item: NavItem) => {
@@ -292,6 +301,46 @@ export function RoleBasedNavigation() {
   return (
     <>
     {ConfirmModal}
+    {showReviewPrompt && (
+      <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div className="bg-card border-2 border-border rounded-xl w-full max-w-md p-5 shadow-lg">
+          <h3 className="text-base font-semibold text-foreground mb-2">Got a minute?</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            We'd love to hear how OrdinCore is working for you. Send your thoughts, issues, or ideas to{" "}
+            <span className="font-medium text-foreground">reviews@ordincore.co.uk</span>.
+          </p>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+            <input type="checkbox" checked={hideReviewPrompt} onChange={(e) => setHideReviewPrompt(e.target.checked)} />
+            Don't show this again
+          </label>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                try { if (hideReviewPrompt) localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
+                setShowReviewPrompt(false);
+                finishLogout();
+              }}
+              className="px-3 py-1.5 rounded-lg border border-border text-sm"
+            >
+              Skip
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try { if (hideReviewPrompt) localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
+                window.location.href = "mailto:reviews@ordincore.co.uk?subject=OrdinCore%20feedback";
+                setShowReviewPrompt(false);
+                finishLogout();
+              }}
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary text-primary-foreground"
+            >
+              Send feedback
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     {/* Global Back — returns to the previously opened page/register. Shown on desktop where
         the sidebar is present; sits in the top padding every page leaves above its content. */}
     <button
