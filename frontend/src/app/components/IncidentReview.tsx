@@ -68,8 +68,12 @@ const FIELD_LABELS: Record<string, string> = {
   latest_instructions: "Latest instructions, outstanding outcome and interim measures",
 };
 
-export function IncidentReview() {
-  const { id: incidentId } = useParams();
+// 2 Dec 2026: Case Management spec asks to open and review a case "from the same screen" rather
+// than a click-through to a separate route. IncidentDetail.tsx now embeds this panel inline;
+// the standalone /incidents/:id/review route (used by My Work links, review PDFs' back-link, and
+// deep links with ?reviewId=) stays working via the thin IncidentReview wrapper below, which
+// renders this same panel with the page chrome (nav + back link) around it.
+export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: string; embedded?: boolean }) {
   const [searchParams] = useSearchParams();
   const reviewIdParam = searchParams.get("reviewId");
   const navigate = useNavigate();
@@ -286,7 +290,9 @@ export function IncidentReview() {
   };
 
   if (loading) {
-    return (
+    return embedded ? (
+      <p className="text-sm text-muted-foreground">Loading review…</p>
+    ) : (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
@@ -297,7 +303,9 @@ export function IncidentReview() {
   }
 
   if (!caseSummary) {
-    return (
+    return embedded ? (
+      <p className="text-sm text-muted-foreground">Review could not be loaded.</p>
+    ) : (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <h2 className="text-xl text-foreground">Incident not found</h2>
       </div>
@@ -306,25 +314,27 @@ export function IncidentReview() {
 
   const incident = caseSummary.incident;
 
-  return (
-    <div className="min-h-screen bg-background">
-      <RoleBasedNavigation />
-      <div className="p-6 w-full pt-20 max-w-5xl mx-auto space-y-6">
-        <button
-          onClick={() => navigate(`/incidents/${incidentId}`)}
-          className="flex items-center gap-2 text-foreground hover:text-muted-foreground transition-colors underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Incident
-        </button>
+  const content = (
+    <div className="space-y-6">
+        {!embedded && (
+          <>
+            <button
+              onClick={() => navigate(`/incidents/${incidentId}`)}
+              className="flex items-center gap-2 text-foreground hover:text-muted-foreground transition-colors underline"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Incident
+            </button>
 
-        <div>
-          <h1 className="text-2xl text-foreground flex items-center gap-2">
-            <Shield className="w-6 h-6" /> Serious Incident Review
-          </h1>
-          <p className="text-muted-foreground">
-            {incident.reference ? `${incident.reference} — ` : ""}{incident.title} · {incident.house_name} · {incident.severity} severity
-          </p>
-        </div>
+            <div>
+              <h1 className="text-2xl text-foreground flex items-center gap-2">
+                <Shield className="w-6 h-6" /> Serious Incident Review
+              </h1>
+              <p className="text-muted-foreground">
+                {incident.reference ? `${incident.reference} — ` : ""}{incident.title} · {incident.house_name} · {incident.severity} severity
+              </p>
+            </div>
+          </>
+        )}
 
         {/* Assignment panel */}
         <div className="bg-card border-2 border-border p-6 space-y-3">
@@ -710,7 +720,22 @@ export function IncidentReview() {
             <p className="text-sm text-muted-foreground flex items-center gap-2"><Clock className="w-4 h-4" /> Assign a reviewer above to begin the serious incident review.</p>
           </div>
         )}
-      </div>
     </div>
   );
+
+  if (embedded) return content;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <RoleBasedNavigation />
+      <div className="p-6 w-full pt-20 max-w-5xl mx-auto">{content}</div>
+    </div>
+  );
+}
+
+// Standalone page wrapper for the /incidents/:id/review route (My Work links, review PDF
+// back-links, ?reviewId= deep links) -- renders the same panel IncidentDetail now embeds inline.
+export function IncidentReview() {
+  const { id: incidentId } = useParams();
+  return <IncidentReviewPanel incidentId={incidentId} />;
 }

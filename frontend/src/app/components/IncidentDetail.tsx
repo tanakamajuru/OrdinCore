@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "./ui/button";
 import apiClient from "@/services/apiClient";
+import { IncidentReviewPanel } from "./IncidentReview";
 
 interface IncidentDetail {
   id: string;
@@ -85,6 +86,7 @@ export function IncidentDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [showReview, setShowReview] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [activeReview, setActiveReview] = useState<ActiveReview | null>(null);
@@ -385,17 +387,29 @@ export function IncidentDetail() {
             incident's review permanently unreachable. Matches incidentReviews.service.ts's
             OPEN_INCIDENT_STATUSES: only Closed excludes it. */}
         {['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'].includes(userRole) && ['Open', 'In Progress', 'Resolved'].includes(incident.status) && (
-          <div className="bg-card border-2 border-border p-4 mb-6 rounded-lg flex flex-wrap gap-4 items-center justify-between">
-            <div>
-              <h3 className="text-base text-foreground flex items-center gap-2">
-                <Shield className="w-5 h-5" />
-                Serious Incident Review
-              </h3>
-              <p className="text-sm text-muted-foreground">Assign a reviewer, capture findings and record a decision.</p>
+          <div className="bg-card border-2 border-border p-4 mb-6 rounded-lg">
+            <div className="flex flex-wrap gap-4 items-center justify-between">
+              <div>
+                <h3 className="text-base text-foreground flex items-center gap-2">
+                  <Shield className="w-5 h-5" />
+                  Case Review &amp; Decision
+                </h3>
+                <p className="text-sm text-muted-foreground">Assign a reviewer, capture findings and record a decision — same case record.</p>
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={() => setShowReview((s) => !s)} variant="outline">
+                  {showReview ? "Hide review" : "Review this case"}
+                </Button>
+                <Button onClick={() => navigate(`/incidents/${id}/review`)} variant="ghost">
+                  Open full page
+                </Button>
+              </div>
             </div>
-            <Button onClick={() => navigate(`/incidents/${id}/review`)} variant="outline">
-              Open Review
-            </Button>
+            {showReview && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <IncidentReviewPanel incidentId={id} embedded />
+              </div>
+            )}
           </div>
         )}
 
