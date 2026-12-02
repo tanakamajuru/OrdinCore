@@ -99,6 +99,10 @@ export function GovernanceDecisions({
   const [historyType, setHistoryType] = useState<string>("All");
   const [historyFrom, setHistoryFrom] = useState("");
   const [historyTo, setHistoryTo] = useState("");
+  // Scope decision history to the currently selected signal (set automatically on a guided
+  // deep-link, below) so the RM reviewing one monitored signal sees ITS history by default, not
+  // every other signal's decisions for the service mixed in underneath it.
+  const [historyPulseOnly, setHistoryPulseOnly] = useState(false);
   const HISTORY_TYPES = ["All", "Monitoring", "Closed", "Open", "In Progress", "Completed", "Superseded"] as const;
   // Queue tab — New signals vs Monitoring due, so monitored signals returning for review are a
   // visible group of their own (Daily Oversight layout), not buried in a single dropdown.
@@ -256,6 +260,14 @@ export function GovernanceDecisions({
     if (!target) return;
     setForm((f:any) => ({ ...f, source:`signal:${target.id}`, severity:isSeverity(target.severity) ? String(target.severity) : "" }));
     setSrcOpen(false);
+    // 2 Dec 2026 field report ("not coming with all the related and correct info"): the decision
+    // history accordion below defaults to collapsed, and even opened it mixes in every other
+    // signal's decisions for the service -- so an RM landing here specifically to review ONE
+    // monitored signal's history saw what looked like a blank/irrelevant section. Arriving via this
+    // deep link means reviewing exactly that signal's own history, so open it pre-scoped to it.
+    setHistoryOpen(true);
+    setHistoryPulseOnly(true);
+    setHistoryType("All");
   }, [focusPulseId, signals, readOnly]);
 
   const [existingEscalation, setExistingEscalation] = useState<any>(null);
@@ -424,6 +436,9 @@ export function GovernanceDecisions({
   };
 
   const previousHasItems = previousList.length > 0;
+  const selectedSignal = useMemo(() => signals.find((s: any) => `signal:${s.id}` === form.source), [signals, form.source]);
+  // A returning monitoring review (the selected signal is in the Monitoring state) vs a first review.
+  const returningReview = !!selectedSignal && String(selectedSignal.review_status) === "Monitoring";
   // Full decision history for this service — preserved and reviewable even after the signal has
   // left the live queue (brief: "Decision history / Closed signals"). Bug fix (6 Nov 2026,
   // user-reported): this used to filter to Close/Close Signal only, so Monitor, Create Action,
@@ -438,6 +453,7 @@ export function GovernanceDecisions({
   // data, so it's matched on decision as well as decision_status for safety.
   const filteredHistory = useMemo(() => {
     return closedHistory.filter((d: any) => {
+      if (historyPulseOnly && selectedSignal && d.pulse_entry_id !== selectedSignal.id) return false;
       if (historyType !== "All") {
         const status = String(d.decision_status || "");
         const isClosedDecision = ["Close", "Close Signal"].includes(d.decision);
@@ -451,10 +467,7 @@ export function GovernanceDecisions({
       }
       return true;
     });
-  }, [closedHistory, historyType, historyFrom, historyTo]);
-  const selectedSignal = useMemo(() => signals.find((s: any) => `signal:${s.id}` === form.source), [signals, form.source]);
-  // A returning monitoring review (the selected signal is in the Monitoring state) vs a first review.
-  const returningReview = !!selectedSignal && String(selectedSignal.review_status) === "Monitoring";
+  }, [closedHistory, historyType, historyFrom, historyTo, historyPulseOnly, selectedSignal]);
 
   // Existing-escalation check (brief: "find linked open escalations by stable source
   // relationships... if one exists, prominently offer View/update existing escalation" — the
@@ -973,6 +986,14 @@ export function GovernanceDecisions({
           </button>
           {historyOpen && (
             <div className="mt-3 space-y-3">
+              {historyPulseOnly && selectedSignal && (
+                <div className="flex items-center justify-between rounded-lg bg-primary/5 border border-primary/20 px-3 py-2 text-xs">
+                  <span className="text-foreground">Showing history for this signal only.</span>
+                  <button type="button" onClick={() => setHistoryPulseOnly(false)} className="font-medium text-primary hover:underline">
+                    Show all signals for this service
+                  </button>
+                </div>
+              )}
               <div className="flex flex-wrap items-end gap-2">
                 <div>
                   <label className="text-[11px] text-muted-foreground block">Status</label>
