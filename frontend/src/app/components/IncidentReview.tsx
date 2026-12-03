@@ -277,12 +277,19 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
     } finally { setBusy(false); }
   };
 
-  const downloadPdf = async (reviewId: string) => {
+  const downloadPdf = async (reviewId: string, version?: number) => {
     try {
       const res = await apiClient.get(`/incident-reviews/${reviewId}/pdf`, { responseType: "blob" });
       const url = URL.createObjectURL(res.data as Blob);
+      // 3 Dec 2026 field report: the filename was just a truncated review UUID, meaningless once
+      // downloaded alongside other PDFs -- use the case reference (e.g. SI-2026-0004) instead, the
+      // same identifier shown everywhere else in the app for this case.
+      const reference = caseSummary?.incident?.reference || reviewId;
+      const safeRef = String(reference).replace(/[^a-zA-Z0-9_-]/g, "_");
       const a = document.createElement("a");
-      a.href = url; a.download = `Serious_Incident_Review_${reviewId}.pdf`; a.click();
+      a.href = url;
+      a.download = `${safeRef}_Review${version ? `_v${version}` : ""}.pdf`;
+      a.click();
       URL.revokeObjectURL(url);
     } catch {
       toast.error("Could not download the review PDF.");
@@ -417,7 +424,7 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
                 </div>
                 <div className="flex items-center gap-3">
                   <button onClick={() => navigate(`/incidents/${incidentId}/review?reviewId=${r.id}`)} className="text-sm text-primary underline">View</button>
-                  <Button variant="outline" onClick={() => downloadPdf(r.id)}>
+                  <Button variant="outline" onClick={() => downloadPdf(r.id, r.version)}>
                     <Download className="w-4 h-4 mr-1" /> Download review PDF
                   </Button>
                 </div>
