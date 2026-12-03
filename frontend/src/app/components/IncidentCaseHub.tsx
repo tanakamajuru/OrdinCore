@@ -23,6 +23,7 @@ interface IncidentCase {
   linkedRisks: number;
   linkedEscalations: number;
   externalRefs: string[];
+  affectedPersonNames: string[];
 }
 
 // 22 Nov 2026 brief (Serious Incident workflow, Step 1): the link pickers (risk/escalation/
@@ -197,6 +198,14 @@ export function IncidentCaseHub() {
   const [personDropdownOpen, setPersonDropdownOpen] = useState(false);
   const [personDraftType, setPersonDraftType] = useState<IncidentPersonType>('client');
   const [personDraftRoles, setPersonDraftRoles] = useState<IncidentPersonRole[]>([]);
+  // 3 Dec 2026 field report: directory names aren't always the person's everyday name (nicknames
+  // in parentheses, surname initials -- e.g. "Pactrick (Luckreckja) C"), so typing what you'd
+  // actually call someone and clicking "Add person" without picking the dropdown suggestion
+  // silently added them with no directory id. Evidence then couldn't be scoped to that person and
+  // the governance timeline/evidence pickers fell back to the whole service. Only set when a
+  // dropdown suggestion is actually clicked; Client/Staff now require this before they can be
+  // added, so a name can no longer be added looking matched when it silently isn't.
+  const [personDraftMatchId, setPersonDraftMatchId] = useState<string | undefined>(undefined);
   const ROLE_LABEL: Record<IncidentPersonRole, string> = {
     affected: 'Affected person', witness: 'Witness', alleged: 'Person alleged to have caused harm',
     reporter: 'Reporter', other: 'Other',
@@ -349,7 +358,13 @@ export function IncidentCaseHub() {
         createdBy: inc.created_by_name || '',
         linkedRisks: (inc.linked_risks && Array.isArray(inc.linked_risks)) ? inc.linked_risks.length : 0,
         linkedEscalations: (inc.linked_escalations && Array.isArray(inc.linked_escalations)) ? inc.linked_escalations.length : 0,
-        externalRefs: inc.external_refs || []
+        externalRefs: inc.external_refs || [],
+        // Which patient/service user this case is about -- the card otherwise only showed the
+        // house, so two cases for the same service were indistinguishable at a glance.
+        affectedPersonNames: (Array.isArray(inc.persons_involved) ? inc.persons_involved : [])
+          .filter((p: any) => typeof p === 'object' && p && (!Array.isArray(p.roles) || p.roles.length === 0 || p.roles.includes('affected')))
+          .map((p: any) => p.name)
+          .filter(Boolean),
       }));
       setIncidents(mapped);
     } catch (err) {
@@ -807,7 +822,7 @@ export function IncidentCaseHub() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => navigate(`/incidents/${incident.id}/timeline`)}
+                          onClick={() => navigate(`/incidents/${incident.id}`)}
                           className="h-6 px-2 text-[10px] border-primary text-primary hover:bg-primary/10"
                         >
                           CLICK TO VIEW PROGRESS
@@ -816,6 +831,12 @@ export function IncidentCaseHub() {
 
                       {incident.description && (
                         <p className="text-muted-foreground text-sm mb-3 line-clamp-2">{incident.description}</p>
+                      )}
+
+                      {incident.affectedPersonNames.length > 0 && (
+                        <div className="text-sm font-medium text-foreground mb-2">
+                          {incident.affectedPersonNames.join(", ")}
+                        </div>
                       )}
 
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -1185,7 +1206,14 @@ export function IncidentCaseHub() {
                           <ul className="space-y-1.5 mb-2">
                             {incidentPersons.map((p, i) => (
                               <li key={i} className="flex items-center justify-between gap-2 text-xs bg-muted/50 border border-border rounded-lg px-2.5 py-1.5">
-                                <span><strong>{p.name}</strong> · {p.type} · {p.roles.map((r) => ROLE_LABEL[r]).join(', ') || 'no role set'}{p.id ? ' · directory match' : ''}</span>
+                                <span>
+                                  <strong>{p.name}</strong> · {p.type} · {p.roles.map((r) => ROLE_LABEL[r]).join(', ') || 'no role set'}
+                                  {p.id
+                                    ? ' · directory match'
+                                    : (p.type === 'client' || p.type === 'staff') && (
+                                        <span className="text-amber-700"> · no directory match — evidence won't be scoped to this person</span>
+                                      )}
+                                </span>
                                 <button type="button" onClick={() => setIncidentPersons(incidentPersons.filter((_, idx) => idx !== i))} className="text-muted-foreground hover:text-destructive shrink-0">Remove</button>
                               </li>
                             ))}
@@ -1204,7 +1232,7 @@ export function IncidentCaseHub() {
                               ever moves, which fixes this deterministically rather than racing a timeout
                               against an unpredictable next tap. */}
                           <div className="flex flex-wrap gap-3 items-center">
-                            <select value={personDraftType} onChange={(e) => { setPersonDraftType(e.target.value as IncidentPersonType); setPersonDropdownOpen(true); }} className="h-9 px-2 rounded-md border border-border bg-background text-xs">
+                            <select value={personDraftType} onChange={(e) => { setPersonDraftType(e.target.value as IncidentPersonType); setPersonDropdownOpen(true); setPersonDraftMatchId(undefined); setPersonDraftName(''); }} className="h-9 px-2 rounded-md border border-border bg-background text-xs">
                               <option value="client">Client</option>
                               <option value="staff">Staff</option>
                               <option value="external">External</option>
@@ -1221,10 +1249,10 @@ export function IncidentCaseHub() {
                           <div>
                             <input
                               value={personDraftName}
-                              onChange={(e) => { setPersonDraftName(e.target.value); setPersonDropdownOpen(true); }}
+                              onChange={(e) => { setPersonDraftName(e.target.value); setPersonDropdownOpen(true); setPersonDraftMatchId(undefined); }}
                               onFocus={() => setPersonDropdownOpen(true)}
                               onBlur={() => setTimeout(() => setPersonDropdownOpen(false), 150)}
-                              placeholder="Search the directory, or type a name (external/unknown person)"
+                              placeholder={personDraftType === 'client' || personDraftType === 'staff' ? 'Search the directory and select a name below' : 'Type a name (external/unknown person)'}
                               className="w-full h-9 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                             />
                             {/* 25 Nov 2026 field report: this list is INSIDE the "Report Serious Incident"
@@ -1260,7 +1288,7 @@ export function IncidentCaseHub() {
                                       key={i}
                                       type="button"
                                       onMouseDown={(e) => e.preventDefault()}
-                                      onClick={() => { setPersonDraftName(p.name); setPersonDraftType(p.kind === 'Staff' ? 'staff' : 'client'); setPersonDropdownOpen(false); }}
+                                      onClick={() => { setPersonDraftName(p.name); setPersonDraftType(p.kind === 'Staff' ? 'staff' : 'client'); setPersonDraftMatchId(p.id); setPersonDropdownOpen(false); }}
                                       className="w-full text-left flex items-center justify-between gap-2 px-3 py-3 min-h-[44px] text-sm hover:bg-muted/50 active:bg-muted"
                                     >
                                       <span className="text-foreground">{p.name}</span>
@@ -1269,7 +1297,7 @@ export function IncidentCaseHub() {
                                   ))}
                                 </div>
                               ) : (
-                                <p className="text-[11px] text-muted-foreground mt-1">No directory match — this will be added as an external/unknown person.</p>
+                                <p className="text-[11px] text-muted-foreground mt-1">No directory match for "{personDraftName.trim()}" — check the spelling, or switch to External/Unknown if this person genuinely isn't in the directory.</p>
                               );
                             })()}
                           </div>
@@ -1277,16 +1305,23 @@ export function IncidentCaseHub() {
                             onClick={() => {
                               if (!personDraftName.trim()) { toast.error('Enter a name.'); return; }
                               if (!personDraftRoles.length) { toast.error('Select at least one role.'); return; }
+                              // 3 Dec 2026 field report: directory names aren't always what an RM would
+                              // type from memory (nicknames in parentheses, surname initials -- e.g.
+                              // "Pactrick (Luckreckja) C"), so free-typing a name and clicking Add
+                              // without picking the dropdown suggestion silently added the person with
+                              // no directory id. Evidence then couldn't be scoped to them and the
+                              // governance timeline/evidence pickers fell back to the whole service.
+                              // Client/Staff must now be picked from the dropdown; only External/
+                              // Unknown (genuinely not in the directory) still accept free text.
+                              if ((personDraftType === 'client' || personDraftType === 'staff') && !personDraftMatchId) {
+                                toast.error('Select this person from the directory list below (or switch to External/Unknown if they are not in the directory).');
+                                return;
+                              }
                               const typedName = personDraftName.trim();
-                              // 22 Nov 2026 brief: if this name resolves to a directory entry, carry its
-                              // stable id through so related-history/evidence matching can use it instead
-                              // of name-text equality. An external/unknown person (no record) still adds
-                              // fine -- id is simply left undefined, never blocking the add.
-                              const match = people.find((p) => p.name.trim().toLowerCase() === typedName.toLowerCase());
                               setIncidentPersons([...incidentPersons, {
-                                id: match?.id, name: typedName, type: personDraftType, roles: personDraftRoles,
+                                id: personDraftMatchId, name: typedName, type: personDraftType, roles: personDraftRoles,
                               }]);
-                              setPersonDraftName(''); setPersonDraftType('client'); setPersonDraftRoles([]);
+                              setPersonDraftName(''); setPersonDraftType('client'); setPersonDraftRoles([]); setPersonDraftMatchId(undefined);
                             }}>
                             Add person
                           </Button>

@@ -275,6 +275,8 @@ export function RoleBasedNavigation() {
 
   const [showReviewPrompt, setShowReviewPrompt] = useState(false);
   const [hideReviewPrompt, setHideReviewPrompt] = useState(false);
+  const [feedbackText, setFeedbackText] = useState("");
+  const [sendingFeedback, setSendingFeedback] = useState(false);
 
   const finishLogout = () => {
     logout();
@@ -305,10 +307,20 @@ export function RoleBasedNavigation() {
       <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
         <div className="bg-card border-2 border-border rounded-xl w-full max-w-md p-5 shadow-lg">
           <h3 className="text-base font-semibold text-foreground mb-2">Got a minute?</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            We'd love to hear how OrdinCore is working for you. Send your thoughts, issues, or ideas to{" "}
-            <span className="font-medium text-foreground">reviews@ordincore.co.uk</span>.
+          <p className="text-sm text-muted-foreground mb-3">
+            We'd love to hear how OrdinCore is working for you — thoughts, issues, or ideas.
           </p>
+          {/* 3 Dec 2026 field report: a mailto: redirect was disruptive (opened/switched to a mail
+              app the user may not use day-to-day) and unreliable to confirm as "handled" -- submit
+              it from the app instead, straight to the team's inbox via the backend. */}
+          <textarea
+            autoFocus
+            value={feedbackText}
+            onChange={(e) => setFeedbackText(e.target.value)}
+            rows={4}
+            placeholder="What's working, what's not, what would help..."
+            className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm mb-3 resize-none"
+          />
           <label className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
             <input type="checkbox" checked={hideReviewPrompt} onChange={(e) => setHideReviewPrompt(e.target.checked)} />
             Don't show this again
@@ -316,26 +328,40 @@ export function RoleBasedNavigation() {
           <div className="flex justify-end gap-2">
             <button
               type="button"
+              disabled={sendingFeedback}
               onClick={() => {
                 try { if (hideReviewPrompt) localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
                 setShowReviewPrompt(false);
+                setFeedbackText("");
                 finishLogout();
               }}
-              className="px-3 py-1.5 rounded-lg border border-border text-sm"
+              className="px-3 py-1.5 rounded-lg border border-border text-sm disabled:opacity-50"
             >
               Skip
             </button>
             <button
               type="button"
-              onClick={() => {
-                try { if (hideReviewPrompt) localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
-                window.location.href = "mailto:reviews@ordincore.co.uk?subject=OrdinCore%20feedback";
+              disabled={sendingFeedback || !feedbackText.trim()}
+              onClick={async () => {
+                setSendingFeedback(true);
+                try {
+                  await apiClient.post("/feedback", { message: feedbackText.trim() });
+                  toast.success("Thanks — feedback sent.");
+                } catch {
+                  toast.error("Could not send feedback — please try again later.");
+                }
+                // Sending feedback once is itself a reason not to ask again every time, regardless
+                // of whether the checkbox was ticked (field report: it kept reappearing after the
+                // user had already responded).
+                try { localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
+                setSendingFeedback(false);
                 setShowReviewPrompt(false);
+                setFeedbackText("");
                 finishLogout();
               }}
-              className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary text-primary-foreground"
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary text-primary-foreground disabled:opacity-50"
             >
-              Send feedback
+              {sendingFeedback ? "Sending…" : "Send feedback"}
             </button>
           </div>
         </div>

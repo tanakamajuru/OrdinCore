@@ -35,6 +35,7 @@ interface IncidentDetail {
   location: string;
   updated_at: string;
   leadership_commentary?: string;
+  persons_involved?: (string | { name: string; type: string; roles?: string[] })[];
   leadership_commentary_by_name?: string;
   leadership_commentary_at?: string;
 }
@@ -298,6 +299,19 @@ export function GovernanceTimeline() {
             <p className="text-muted-foreground">Chronological oversight trail for {incident.title}</p>
           </div>
         </div>
+
+        {/* 3 Dec 2026 field report: the header only ever showed the service, so two cases for the
+            same house were indistinguishable -- the RM had to open the case itself to see who it
+            was about. */}
+        {(() => {
+          const names = (Array.isArray(incident.persons_involved) ? incident.persons_involved : [])
+            .filter((p: any) => typeof p === 'object' && p && (!Array.isArray(p.roles) || p.roles.length === 0 || p.roles.includes('affected')))
+            .map((p: any) => p.name)
+            .filter(Boolean);
+          return names.length > 0 ? (
+            <div className="mb-4 text-sm font-medium text-foreground">{names.join(", ")}</div>
+          ) : null;
+        })()}
 
         {/* Incident Summary */}
         <Card className="border-2 border-border mb-6">
