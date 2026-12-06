@@ -17,6 +17,7 @@
 | Staff accounts & audit/security logs | Security & accountability | **[e.g. 12 months for security logs; account life + [X]]** |
 | Refresh tokens | Session security | Auto‑expire (30 d) + revoked on logout/reset |
 | Password‑reset tokens | Single‑use, time‑limited | 1 hour |
+| Pilot feedback responses and participation log (`pilot_feedback_responses`, `pilot_feedback_events`) — Ordin Core is controller | Product evaluation during a pilot (legitimate interests) | 12 months after the pilot's last week — **automatic deletion** (`pilot_programmes.delete_responses_after`, purged by `pilotFeedback.service` `purgeExpired`) |
 
 ## Deletion & account closure
 - **Provider offboarding:** on termination, return or securely delete the tenant's data (DPA §10) and

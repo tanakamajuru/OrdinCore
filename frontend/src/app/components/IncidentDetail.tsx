@@ -414,7 +414,10 @@ export function IncidentDetail() {
         )}
 
         {/* Governance Moderation Actions */}
-        {['REGISTERED_MANAGER', 'RI', 'DIRECTOR', 'ADMIN'].includes(userRole) && incident.status !== 'closed' && (
+        {/* 5 Dec 2026 fix list #1: the role is RESPONSIBLE_INDIVIDUAL (never "RI"), and the saved status is
+            "Closed" — compare case-insensitively. Status buttons below are shown only to roles the server
+            accepts on PATCH /incidents/:id (RM/TL); RI/Director sign off via /ri-governance instead. */}
+        {['REGISTERED_MANAGER', 'RESPONSIBLE_INDIVIDUAL', 'DIRECTOR'].includes(userRole) && String(incident.status || '').toLowerCase() !== 'closed' && (
           <div className="bg-primary/5 border-2 border-primary/20 p-6 mb-6 rounded-lg flex flex-wrap gap-4 items-center justify-between">
             <div>
               <h3 className="text-lg  text-foreground flex items-center gap-2">
@@ -424,7 +427,7 @@ export function IncidentDetail() {
               <p className="text-sm text-muted-foreground ">Update the incident status following investigation</p>
             </div>
             <div className="flex gap-3">
-              {incident.status === 'Open' && (
+              {userRole === 'REGISTERED_MANAGER' && incident.status === 'Open' && (
                 <Button 
                   onClick={() => updateStatus('In Progress')}
                   disabled={isUpdating}
@@ -433,7 +436,7 @@ export function IncidentDetail() {
                   {isUpdating ? 'Updating...' : 'Start Investigation'}
                 </Button>
               )}
-              {incident.status !== 'Resolved' && incident.status !== 'Closed' && (
+              {userRole === 'REGISTERED_MANAGER' && incident.status !== 'Resolved' && incident.status !== 'Closed' && (
                 <Button 
                   onClick={() => updateStatus('Resolved')}
                   disabled={isUpdating}
@@ -443,7 +446,8 @@ export function IncidentDetail() {
                   {isUpdating ? 'Updating...' : 'Mark as Resolved'}
                 </Button>
               )}
-              {['RESPONSIBLE_INDIVIDUAL', 'RI', 'DIRECTOR', 'ADMIN'].includes(userRole) && (
+              {/* Server only accepts RM/TL status changes, and a Resolved case is locked (cannot be moved to Closed). */}
+              {userRole === 'REGISTERED_MANAGER' && incident.status !== 'Resolved' && incident.status !== 'Closed' && (
                 <Button 
                   onClick={() => updateStatus('Closed')}
                   disabled={isUpdating}
@@ -453,7 +457,7 @@ export function IncidentDetail() {
                   {isUpdating ? 'Updating...' : 'Close & Archive Case'}
                 </Button>
               )}
-              {['RESPONSIBLE_INDIVIDUAL', 'RI', 'DIRECTOR'].includes(userRole) && (
+              {['RESPONSIBLE_INDIVIDUAL', 'DIRECTOR'].includes(userRole) && (
                 <Button 
                   onClick={async () => {
                     try {

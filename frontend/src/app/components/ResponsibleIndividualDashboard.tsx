@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isOpenEscalation } from "@/lib/governanceStatus";
 import { useCanonicalEvidenceSummary } from '@/hooks/useCanonicalEvidenceSummary';
 import { CanonicalEvidenceStrip } from './canonical/CanonicalEvidenceStrip';
+import { PilotFeedbackCard } from "./PilotFeedbackCard";
 
 const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? [];
 const asArray = (v: any): any[] => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
@@ -308,6 +309,7 @@ export function ResponsibleIndividualDashboard() {
       <RoleBasedNavigation />
       <div className="px-6 pt-20"><CanonicalEvidenceStrip summary={evidenceSummary} compact /></div>
       <div className="p-6 max-w-[1500px]">
+        <PilotFeedbackCard />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Responsible Individual Dashboard</h1>

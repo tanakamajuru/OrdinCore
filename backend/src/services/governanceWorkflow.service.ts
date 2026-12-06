@@ -103,6 +103,149 @@ export const governanceWorkflowService = {
     return result.rows[0];
   },
 
+  // 5 Dec 2026 request — "who is picking up the task / who is it assigned to?": the live monitoring
+  // owner of a signal, every hand-over so far, who the caller may hand it to, and whether the caller
+  // may reassign it. Read by the signal page so any colleague can see who holds the task now.
+  async monitoringOwner(company_id: string, pulse_id: string, user_id: string, user_role: string) {
+    const active = (await query(
+      `SELECT gr.id, gr.decision_owner_id, gr.due_at, gp.house_id,
+              NULLIF(TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')),'') AS owner_name, u.role AS owner_role
+         FROM governance_reviews gr
+         JOIN governance_pulses gp ON gp.id = gr.pulse_entry_id
+         LEFT JOIN users u ON u.id = gr.decision_owner_id
+        WHERE gr.company_id = $1 AND gr.pulse_entry_id = $2
+          AND gr.decision = 'Monitor' AND gr.decision_status = 'Monitoring'
+          AND gp.review_status NOT IN ('Closed','Linked')
+        ORDER BY gr.created_at DESC LIMIT 1`,
+      [company_id, pulse_id]
+    )).rows[0];
+    if (!active) return { active: false };
+
+    const changes = (await query(
+      `SELECT c.id, c.reason, c.created_at,
+              NULLIF(TRIM(COALESCE(f.first_name,'') || ' ' || COALESCE(f.last_name,'')),'') AS from_name,
+              NULLIF(TRIM(COALESCE(t.first_name,'') || ' ' || COALESCE(t.last_name,'')),'') AS to_name,
+              NULLIF(TRIM(COALESCE(b.first_name,'') || ' ' || COALESCE(b.last_name,'')),'') AS changed_by_name
+         FROM monitoring_owner_changes c
+         LEFT JOIN users f ON f.id = c.from_owner_id
+         LEFT JOIN users t ON t.id = c.to_owner_id
+         LEFT JOIN users b ON b.id = c.changed_by
+        WHERE c.company_id = $1 AND c.governance_review_id = $2
+        ORDER BY c.created_at`,
+      [company_id, active.id]
+    )).rows;
+
+    const can_reassign = await this.canReassignMonitoring(user_id, user_role, active.house_id);
+    const eligible_owners = can_reassign ? await this.eligibleMonitoringOwners(company_id, active.house_id) : [];
+    return {
+      active: true, governance_review_id: active.id, due_at: active.due_at,
+      owner_id: active.decision_owner_id, owner_name: active.owner_name, owner_role: active.owner_role,
+      is_me: String(active.decision_owner_id) === String(user_id),
+      changes, can_reassign, eligible_owners,
+    };
+  },
+
+  // Who may hand a live monitoring task over: RM/Admin oversight, or a Team Leader assigned to the
+  // signal's service (so a colleague can pick up for someone who is off — the same "authorised
+  // colleague" rule addMonitoringUpdate already uses).
+  async canReassignMonitoring(user_id: string, user_role: string, house_id: string | null) {
+    const role = String(user_role || '').toUpperCase().replace(/-/g, '_');
+    if (['REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN'].includes(role)) return true;
+    if (role !== 'TEAM_LEADER' || !house_id) return false;
+    const r = await query(`SELECT 1 FROM user_houses WHERE user_id = $1 AND house_id = $2 LIMIT 1`, [user_id, house_id]);
+    return !!r.rows[0];
+  },
+
+  // Valid new owners mirror the Monitor decision rule (governanceDecisions: TL or RM): active Team
+  // Leaders assigned to this service, plus the company's active Registered Managers.
+  async eligibleMonitoringOwners(company_id: string, house_id: string | null) {
+    const r = await query(
+      `SELECT u.id, NULLIF(TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')),'') AS name, u.role
+         FROM users u
+        WHERE u.company_id = $1 AND u.status = 'active'
+          AND (u.role = 'REGISTERED_MANAGER'
+               OR (u.role = 'TEAM_LEADER' AND EXISTS (SELECT 1 FROM user_houses uh WHERE uh.user_id = u.id AND uh.house_id = $2)))
+        ORDER BY u.role DESC, u.first_name, u.last_name`,
+      [company_id, house_id]
+    );
+    return r.rows;
+  },
+
+  async reassignMonitoringOwner(company_id: string, pulse_id: string, user_id: string, user_role: string, data: { owner_id?: string; reason?: string }) {
+    const newOwner = String(data.owner_id || '').trim();
+    const reason = String(data.reason || '').trim();
+    if (!newOwner) throw new Error('Choose who is taking over this monitoring task.');
+    if (reason.length < 5) throw new Error('Say briefly why the task is being handed over (e.g. "Kuda on leave until 12 Dec").');
+
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+      const active = (await client.query(
+        `SELECT gr.id, gr.decision_owner_id, gp.house_id
+           FROM governance_reviews gr
+           JOIN governance_pulses gp ON gp.id = gr.pulse_entry_id
+          WHERE gr.company_id = $1 AND gr.pulse_entry_id = $2
+            AND gr.decision = 'Monitor' AND gr.decision_status = 'Monitoring'
+            AND gp.review_status NOT IN ('Closed','Linked')
+          ORDER BY gr.created_at DESC LIMIT 1
+          FOR UPDATE OF gr`,
+        [company_id, pulse_id]
+      )).rows[0];
+      if (!active) throw new Error('This signal is not under an active monitoring decision — there is no task to hand over.');
+      if (!(await this.canReassignMonitoring(user_id, user_role, active.house_id))) {
+        const e: any = new Error('Only the Registered Manager or a Team Leader assigned to this service can hand over this task.');
+        e.statusCode = 403; throw e;
+      }
+      if (String(active.decision_owner_id) === newOwner) throw new Error('That person already holds this monitoring task.');
+      const eligible = await this.eligibleMonitoringOwners(company_id, active.house_id);
+      if (!eligible.some((u: any) => String(u.id) === newOwner)) {
+        throw new Error('The new owner must be an active Team Leader for this service or a Registered Manager.');
+      }
+
+      await client.query(`UPDATE governance_reviews SET decision_owner_id = $1 WHERE id = $2`, [newOwner, active.id]);
+      const change = (await client.query(
+        `INSERT INTO monitoring_owner_changes (company_id, governance_review_id, pulse_entry_id, from_owner_id, to_owner_id, changed_by, reason)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [company_id, active.id, pulse_id, active.decision_owner_id || null, newOwner, user_id, reason]
+      )).rows[0];
+      await client.query(
+        `INSERT INTO audit_logs (id, company_id, user_id, action, resource, resource_id, new_values)
+         VALUES (gen_random_uuid(), $1, $2, 'MONITORING_OWNER_REASSIGNED', 'governance_review', $3, $4)`,
+        [company_id, user_id, active.id, JSON.stringify({ pulse_id, from: active.decision_owner_id, to: newOwner, reason })]
+      );
+      await client.query('COMMIT');
+
+      // Tell the new owner (and the previous one, so nobody is left wondering who has it).
+      try {
+        const { notificationsService } = await import('./notifications.service');
+        const selfPickup = newOwner === user_id;
+        if (!selfPickup) {
+          await notificationsService.create({
+            company_id, user_id: newOwner, type: 'monitoring_reassigned',
+            title: 'Monitoring task handed to you',
+            body: `You are now the monitoring owner for this signal. Reason: ${reason}`,
+            link: `/signals/${pulse_id}`, metadata: { pulse_id, governance_review_id: active.id },
+          });
+        }
+        if (active.decision_owner_id && String(active.decision_owner_id) !== String(user_id)) {
+          await notificationsService.create({
+            company_id, user_id: active.decision_owner_id, type: 'monitoring_reassigned',
+            title: 'Monitoring task handed over',
+            body: `A monitoring task you held has been handed to a colleague. Reason: ${reason}`,
+            link: `/signals/${pulse_id}`, metadata: { pulse_id, governance_review_id: active.id },
+          });
+        }
+      } catch { /* notification is best-effort; the hand-over itself is committed */ }
+
+      return change;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
   // Full monitoring update history for a signal's active and prior monitoring decisions.
   async monitoringHistory(company_id: string, pulse_id: string) {
     const rows = await query(

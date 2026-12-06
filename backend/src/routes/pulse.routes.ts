@@ -111,6 +111,10 @@ router.post('/:id/validity', requireAuth, requireTenant, requireRole('REGISTERED
 // on the signal they were asked to monitor; RM/Admin/SuperAdmin oversight can also add one.
 router.post('/:id/monitoring-update', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN'), pulseController.addMonitoringUpdate.bind(pulseController));
 router.get('/:id/monitoring-history', requireAuth, requireTenant, pulseController.monitoringHistory.bind(pulseController));
+// 5 Dec 2026: monitoring hand-over. Anyone in the tenant can SEE who holds the task; handing it over
+// is RM/Admin or a Team Leader assigned to the signal's service (enforced in the service layer).
+router.get('/:id/monitoring-owner', requireAuth, requireTenant, pulseController.monitoringOwner.bind(pulseController));
+router.patch('/:id/monitoring-owner', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN'), pulseController.reassignMonitoringOwner.bind(pulseController));
 
 // Alias for singular /pulse to reuse existing /pulses logic
 router.get('/pulse', requireAuth, requireTenant, pulseController.getPulses.bind(pulseController));

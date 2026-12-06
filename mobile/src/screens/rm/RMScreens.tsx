@@ -8,6 +8,7 @@ import { useApi } from '@/api/useApi';
 import { radius } from '@/theme/tokens';
 import { Screen, Row, Chip, Avatar, Text, Button, Field, Loading, ErrorNote } from '@/components/ui';
 import { OutstandingBanner } from '@/components/OutstandingBanner';
+import { PilotFeedbackCard } from '@/components/PilotFeedbackCard';
 import { BoardHeader, Metrics, SectionTitle, StatusList, Checklist, DetailCard, PercentDonut, BoardButton, BoardItem, Tone } from '@/components/board';
 import { isOpenEscalation as isOpen } from '@/api/governanceStatus';
 
@@ -56,6 +57,7 @@ export function RMDashboardScreen() {
   return (
     <Screen refreshing={mw.loading} onRefresh={refetch}>
       <BoardHeader title={`${greet}${user?.first_name ? `, ${user.first_name}` : ''}`} subtitle={`Registered Manager · ${today()}`} />
+      <PilotFeedbackCard />
       <OutstandingBanner onPress={() => nav.navigate('RMMyActions')} />
       <SectionTitle>Needs your attention</SectionTitle>
       <StatusList items={attention} empty="You're all caught up — nothing needs your decision." />

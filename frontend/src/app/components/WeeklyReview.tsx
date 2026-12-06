@@ -208,6 +208,8 @@ export function WeeklyReview() {
       const activeId = id && id !== "new" ? id : null;
       if (activeId) {
         const rv = (await apiClient.get(`/weekly-reviews/${activeId}`)).data?.data;
+        // Fix list #15: an empty response used to throw on rv.id and show "hit a snag".
+        if (!rv || typeof rv !== "object") throw new Error("This weekly review could not be loaded.");
         setReviewId(rv.id);
         setForm(rv.content || {});
         setStatus(rv.status || "Draft");
@@ -361,7 +363,8 @@ export function WeeklyReview() {
   const loadAcks = async (rid: string) => {
     try {
       const res = await apiClient.get(`/weekly-reviews/${rid}/acknowledgements`);
-      setAcks(res.data?.data || null);
+      const ak = res.data?.data;
+      setAcks(ak && typeof ak === "object" ? { ...ak, roster: Array.isArray(ak.roster) ? ak.roster : [] } : null);
     } catch { /* roster optional */ }
   };
 
@@ -420,7 +423,8 @@ export function WeeklyReview() {
     try {
       const res = await apiClient.get(`/weekly-reviews/house/${houseId}`);
       const rid = (id && id !== "new") ? id : reviewId;
-      setPriorWeeks((res.data?.data || []).filter((r: any) => r.id !== rid));
+      const prior = res.data?.data;
+      setPriorWeeks((Array.isArray(prior) ? prior : []).filter((r: any) => r && r.id !== rid));
     } catch { /* archive optional */ }
   };
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router";
-import { Plus, Search, Calendar, MapPin, AlertTriangle, Filter, X, Ambulance } from "lucide-react";
+import { Plus, Search, Calendar, MapPin, AlertTriangle, X, Ambulance } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Card, CardContent } from "./ui/card";
@@ -17,7 +17,7 @@ interface IncidentCase {
   description: string;
   incidentDate: string;
   incidentType: string;
-  status: "under-review" | "closed" | "archived";
+  status: string; // saved statuses: Open | In Progress | Resolved | Closed
   createdAt: string;
   createdBy: string;
   linkedRisks: number;
@@ -484,7 +484,8 @@ export function IncidentCaseHub() {
   const getFilteredIncidents = () => {
     let filtered = incidents;
     if (houseFilter !== 'All') filtered = filtered.filter(i => i.houseName === houseFilter);
-    if (statusFilter !== 'All') filtered = filtered.filter(i => i.status === statusFilter);
+    // Fix list #2: compare against the real saved statuses (Open/In Progress/Resolved/Closed), case-insensitively.
+    if (statusFilter !== 'All') filtered = filtered.filter(i => String(i.status || '').toLowerCase() === statusFilter.toLowerCase());
     if (searchTerm) filtered = filtered.filter(i =>
       i.houseName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       i.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -688,7 +689,9 @@ export function IncidentCaseHub() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
-  const canCreateIncident = ['REGISTERED_MANAGER', 'RESPONSIBLE_INDIVIDUAL', 'DIRECTOR', 'ADMIN', 'TEAM_LEADER'].includes(userRole);
+  // Fix list #4: match the server (POST /incidents accepts REGISTERED_MANAGER and TEAM_LEADER only) —
+  // RI/Director/Admin previously saw the button, filled in the form and had the save refused.
+  const canCreateIncident = ['REGISTERED_MANAGER', 'TEAM_LEADER'].includes(userRole);
   const houses = ['All', ...allHouses.map(h => h.name)];
 
   if (isLoading) return (
@@ -698,7 +701,8 @@ export function IncidentCaseHub() {
   );
 
   const getStatusColor = (status: string) => {
-    switch (status) {
+    switch (String(status || '').toLowerCase().replace(/\s+/g, '_')) {
+      case "in_progress": return "bg-primary text-primary-foreground";
       case "under_review": return "bg-primary text-primary-foreground";
       case "resolved": return "bg-success text-success-foreground";
       case "closed": return "bg-muted text-muted-foreground";
@@ -769,14 +773,11 @@ export function IncidentCaseHub() {
                     className="px-3 py-2 border-2 border-border rounded bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="All">All Statuses</option>
-                    <option value="under-review">Under Review</option>
-                    <option value="closed">Closed</option>
-                    <option value="archived">Archived</option>
+                    <option value="Open">Open</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Closed">Closed</option>
                   </select>
-                  <Button variant="outline" className="border-border text-foreground hover:bg-muted">
-                    <Filter className="w-4 h-4 mr-2" />
-                    More Filters
-                  </Button>
                 </div>
               </CardContent>
             </Card>

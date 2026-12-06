@@ -1,0 +1,262 @@
+{
+  "version": "v1",
+  "weeks": 6,
+  "intro": "Tell us how Ordin Core worked for you this week. This takes about 3 minutes. Please leave out names and identifiable care information. Your answers are linked to your account so we can follow trends, and are seen only by the Ordin Core pilot team — see our privacy policy at ordincore.co.uk/privacy.",
+  "optionSets": {
+    "YES_PARTLY_NO": ["Yes", "Partly", "No", "Didn't come up this week"],
+    "KEEP_USING_MID": ["Yes", "Yes, if changes are made", "No", "Too early to say"],
+    "KEEP_USING_END": ["Yes", "Yes, if changes are made", "No", "Too early to decide"],
+    "EASE_COMPARE": ["Much harder", "Harder", "About the same", "Easier", "Much easier", "Too early to judge"],
+    "CQC_CONFIDENCE": ["Yes", "Partly", "No", "Not sure yet"]
+  },
+  "core": [
+    {
+      "id": "core_ease",
+      "prompt": "How easy was it to do your work in Ordin Core this week?",
+      "type": "single",
+      "options": ["Very difficult", "Difficult", "Neither", "Easy", "Very easy", "I didn't use Ordin Core this week"],
+      "endSurveyWhen": ["I didn't use Ordin Core this week"],
+      "followUp": {
+        "when": ["I didn't use Ordin Core this week"],
+        "prompt": "Why not?",
+        "type": "single",
+        "options": ["No relevant work", "Access problem", "Need training or guidance", "Used another process", "Other"]
+      }
+    },
+    {
+      "id": "core_double_recording",
+      "prompt": "Did you also record any of this week's work somewhere else (paper, spreadsheet, email or another system)?",
+      "type": "single",
+      "options": ["No, all in Ordin Core", "Yes, some of it", "Yes, most of it"],
+      "followUp": {
+        "when": ["Yes, some of it", "Yes, most of it"],
+        "prompt": "Why?",
+        "type": "single",
+        "options": ["Another process still requires it", "Didn't trust it would save", "Quicker elsewhere", "Didn't know how in Ordin Core", "Other"]
+      }
+    },
+    {
+      "id": "core_time",
+      "prompt": "Compared with your usual way of working, how long did your Ordin Core work take this week?",
+      "type": "single",
+      "options": ["Much longer", "A bit longer", "About the same", "A bit quicker", "Much quicker", "Can't tell yet"]
+    },
+    {
+      "id": "core_problems",
+      "prompt": "Did anything go wrong this week? (tick all that apply)",
+      "type": "multi",
+      "options": ["No problems", "Error or crash", "Slow to load", "Information wrong or missing", "Couldn't find something", "Login or access problem"],
+      "exclusive": ["No problems"],
+      "flagWhen": ["Error or crash", "Information wrong or missing"],
+      "followUp": {
+        "whenAnyExcept": ["No problems"],
+        "prompt": "Which screen?",
+        "type": "text"
+      }
+    }
+  ],
+  "closing": {
+    "id": "closing_fix_one_thing",
+    "prompt": "If we could fix one thing before next week, what would it be?",
+    "type": "text",
+    "optional": true
+  },
+  "roles": {
+    "TEAM_LEADER": {
+      "week6Closing": "One example of Ordin Core helping you spot or follow up something (optional, no names).",
+      "weeks": {
+        "1": {
+          "title": "Getting started",
+          "questions": [
+            { "id": "tl_w1_my_work_visible", "prompt": "At the start of your shift, could you see in My Work what needed doing?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Where did you look first?", "type": "text" } },
+            { "id": "tl_w1_record_concern", "prompt": "Could you record a concern (signal) for the right service and person without help?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which step was hard?", "type": "text" } }
+          ]
+        },
+        "2": {
+          "title": "Actions and handover",
+          "questions": [
+            { "id": "tl_w2_actions_mine", "prompt": "Could you tell which actions were yours and when they were due?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was missing?", "type": "text" } },
+            { "id": "tl_w2_left_to_do", "prompt": "After updating an action, could you see what was still left to do?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which step was unclear?", "type": "text" } }
+          ]
+        },
+        "3": {
+          "title": "Repeat concerns and urgent concerns",
+          "questions": [
+            { "id": "tl_w3_earlier_record", "prompt": "When a concern came up again, could you find the earlier record?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What history was missing?", "type": "text" } },
+            { "id": "tl_w3_urgent_received", "prompt": "After raising an urgent concern, could you see that a manager had received it?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What confirmation did you expect?", "type": "text" } },
+            { "id": "mid_pilot_keep_using", "prompt": "Mid-pilot check: If the pilot ended today, would you want to keep using Ordin Core?", "options": "KEEP_USING_MID", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would need to change?", "type": "text" } }
+          ]
+        },
+        "4": {
+          "title": "Team Brief",
+          "questions": [
+            { "id": "tl_w4_brief_priorities", "prompt": "Did the latest Team Brief make your team's priorities clear?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which priority was unclear?", "type": "text" } },
+            { "id": "tl_w4_find_actions", "prompt": "Could you find the actions in the brief or My Work that applied to you?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was hard to follow up?", "type": "text" } }
+          ]
+        },
+        "5": {
+          "title": "Evidence and learning",
+          "questions": [
+            { "id": "tl_w5_record_change", "prompt": "After finishing an action, could you record what changed as a result?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was hard to record?", "type": "text" } },
+            { "id": "tl_w5_learning_clear", "prompt": "From a learning point shared with the team, was it clear what staff should do differently?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which part needed explaining?", "type": "text" } }
+          ]
+        },
+        "6": {
+          "title": "Pilot outcome",
+          "questions": [
+            { "id": "tl_w6_ease_compare", "prompt": "Compared with your old way of working, how easy is it to record concerns and follow them up?", "options": "EASE_COMPARE" },
+            { "id": "end_keep_using", "prompt": "Would you keep using Ordin Core after the pilot?", "options": "KEEP_USING_END", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would need to change?", "type": "text" } },
+            { "id": "tl_w6_new_tl_needs", "prompt": "What would a new team leader need before using it? (tick all)", "type": "multi", "options": ["Nothing extra", "Short demo", "Hands-on session", "Written guide", "Someone to shadow"], "exclusive": ["Nothing extra"] }
+          ]
+        }
+      }
+    },
+    "REGISTERED_MANAGER": {
+      "week6Closing": "One example of Ordin Core changing what you spotted, decided or followed up (optional, no names).",
+      "weeks": {
+        "1": {
+          "title": "Getting started",
+          "questions": [
+            { "id": "rm_w1_areas_used", "prompt": "Which areas did you use this week? (tick all)", "type": "multi", "options": ["Daily Oversight", "My Work", "Risk Register", "Escalations", "Weekly Review", "Team Brief", "Other"] },
+            { "id": "rm_w1_dashboard_first", "prompt": "When you opened the RM dashboard, could you tell what needed your attention first?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What did you expect to see?", "type": "text" } }
+          ]
+        },
+        "2": {
+          "title": "Daily Oversight and ownership",
+          "questions": [
+            { "id": "rm_w2_next_clear", "prompt": "After deciding on a signal, was it clear what would happen next?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which decision, and what was unclear?", "type": "text" } },
+            { "id": "rm_w2_monitoring_returned", "prompt": "Did signals you put under monitoring come back for review when you expected?", "options": ["All did", "Some did", "None did", "None were due"], "followUp": { "when": ["Some did", "None did"], "prompt": "Where did you expect to see them?", "type": "text" } }
+          ]
+        },
+        "3": {
+          "title": "Patterns, risks and escalations",
+          "questions": [
+            { "id": "rm_w3_escalation_owner_due", "prompt": "After escalating a concern, could you see who owns the next decision and when it is due?", "options": ["Both", "Owner only", "Due date only", "Neither", "Didn't escalate"] },
+            { "id": "rm_w3_pattern_signals", "prompt": "When you reviewed a pattern, could you see which signals made it up?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was missing?", "type": "text" } },
+            { "id": "mid_pilot_keep_using", "prompt": "Mid-pilot check: If the pilot ended today, would you want to keep using Ordin Core?", "options": "KEEP_USING_MID", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would need to change?", "type": "text" } }
+          ]
+        },
+        "4": {
+          "title": "Weekly Review and Team Brief",
+          "questions": [
+            { "id": "rm_w4_weekly_review_status", "prompt": "What happened with your Weekly Review?", "options": ["Done on time", "Done late", "Started, still open", "Due, not started", "Not due yet"], "followUp": { "when": ["Done late", "Started, still open", "Due, not started"], "prompt": "What held it up?", "type": "text" } },
+            { "id": "rm_w4_review_pulled_through", "prompt": "Did the Weekly Review pull through the Daily Oversight information you needed?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was missing or wrong?", "type": "text" } }
+          ]
+        },
+        "5": {
+          "title": "Did actions work?",
+          "questions": [
+            { "id": "rm_w5_enough_evidence", "prompt": "When you reviewed an action, did you have enough evidence to judge whether it worked?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What evidence did you need?", "type": "text" } },
+            { "id": "rm_w5_follow_case", "prompt": "Could you follow one case from first concern to latest decision, action and outcome?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Where did the record become hard to follow?", "type": "text" } }
+          ]
+        },
+        "6": {
+          "title": "Pilot outcome",
+          "questions": [
+            { "id": "rm_w6_ease_compare", "prompt": "Compared with your old process, how easy is it to see what still needs your attention?", "options": "EASE_COMPARE" },
+            { "id": "end_cqc_confidence", "prompt": "Would you be confident showing Ordin Core records to a CQC inspector as evidence of oversight?", "options": "CQC_CONFIDENCE", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would make you confident?", "type": "text" } },
+            { "id": "end_keep_using", "prompt": "Would you keep using Ordin Core for routine oversight after the pilot?", "options": "KEEP_USING_END", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What change, support or evidence would you need?", "type": "text" } }
+          ]
+        }
+      }
+    },
+    "DIRECTOR": {
+      "week6Closing": "One example of Ordin Core changing what you spotted, decided or followed up (optional, no names).",
+      "weeks": {
+        "1": {
+          "title": "Getting started",
+          "questions": [
+            { "id": "dir_w1_services_visible", "prompt": "Could you see all the pilot services you are responsible for on your dashboard?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which service was missing?", "type": "text" } },
+            { "id": "dir_w1_attention_first", "prompt": "Could you tell which service or issue needed your attention first?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What context was missing?", "type": "text" } }
+          ]
+        },
+        "2": {
+          "title": "Across services",
+          "questions": [
+            { "id": "dir_w2_reviews_submitted", "prompt": "Could you see which services had submitted their review and where evidence was missing?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What status did you expect to see?", "type": "text" } },
+            { "id": "dir_w2_open_service_record", "prompt": "When you needed more detail, could you open the service's own record?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which screen or link?", "type": "text" } }
+          ]
+        },
+        "3": {
+          "title": "Escalations and decisions",
+          "questions": [
+            { "id": "dir_w3_why_escalated", "prompt": "Could you tell why an escalation had come to you?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What evidence was missing?", "type": "text" } },
+            { "id": "dir_w3_next_step_owner", "prompt": "After recording your decision, could you see who owns the next step and by when?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was unclear?", "type": "text" } },
+            { "id": "mid_pilot_keep_using", "prompt": "Mid-pilot check: If the pilot ended today, would you want to keep using Ordin Core?", "options": "KEEP_USING_MID", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would need to change?", "type": "text" } }
+          ]
+        },
+        "4": {
+          "title": "Weekly service reviews",
+          "questions": [
+            { "id": "dir_w4_reviews_completed", "prompt": "Could you see which services had completed their Weekly Review?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which status was unclear?", "type": "text" } },
+            { "id": "dir_w4_trace_priority", "prompt": "Could you trace one priority from a service summary back to the decision or action behind it?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Where was the link missing?", "type": "text" } }
+          ]
+        },
+        "5": {
+          "title": "Risk trends and effectiveness",
+          "questions": [
+            { "id": "dir_w5_trends_building", "prompt": "From the Trends screen, could you tell whether open risks were building up in a service?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What measure or breakdown did you need?", "type": "text" } },
+            { "id": "dir_w5_actions_evidence", "prompt": "Could you tell which completed actions had evidence that they worked?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What evidence was missing?", "type": "text" } }
+          ]
+        },
+        "6": {
+          "title": "Pilot outcome and rollout",
+          "questions": [
+            { "id": "dir_w6_ease_compare", "prompt": "Compared with your old process, how easy is it to oversee services and make escalation decisions?", "options": "EASE_COMPARE" },
+            { "id": "end_keep_using", "prompt": "Would you keep using Ordin Core after the pilot?", "options": "KEEP_USING_END", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would need to change?", "type": "text" } },
+            { "id": "dir_w6_rollout_needs", "prompt": "Before rolling out to all services, what must be in place? (tick all)", "type": "multi", "options": ["Fixes to reported problems", "More staff training", "Board or CQC-ready reports", "More weeks of data", "Nothing, ready now"], "exclusive": ["Nothing, ready now"] }
+          ]
+        }
+      }
+    },
+    "RESPONSIBLE_INDIVIDUAL": {
+      "week6Closing": "One example of Ordin Core changing what you spotted, decided or followed up (optional, no names).",
+      "weeks": {
+        "1": {
+          "title": "Getting started",
+          "questions": [
+            { "id": "ri_w1_assurance_view", "prompt": "Could you see which services are in your assurance view?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which service or scope was unclear?", "type": "text" } },
+            { "id": "ri_w1_items_waiting", "prompt": "Could you find the items waiting for your review or sign-off?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Where did you expect to see them?", "type": "text" } }
+          ]
+        },
+        "2": {
+          "title": "Visibility and accountability",
+          "questions": [
+            { "id": "ri_w2_followup_owner", "prompt": "Could you see who owns follow-up on each unresolved issue?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What ownership detail was missing?", "type": "text" } },
+            { "id": "ri_w2_overdue_review", "prompt": "Could you spot any service with a missing or overdue review?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which review status was unclear?", "type": "text" } }
+          ]
+        },
+        "3": {
+          "title": "Escalations and handback",
+          "questions": [
+            { "id": "ri_w3_why_escalated", "prompt": "Could you see why an escalation reached you, including the Director's review?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What was missing from the decision history?", "type": "text" } },
+            { "id": "ri_w3_handback_visible", "prompt": "After handing an item back, could you still find it and see who has it now?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Where did you expect it to stay visible?", "type": "text" } },
+            { "id": "mid_pilot_keep_using", "prompt": "Mid-pilot check: If the pilot ended today, would you want to keep using Ordin Core?", "options": "KEEP_USING_MID", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would need to change?", "type": "text" } }
+          ]
+        },
+        "4": {
+          "title": "Weekly assurance and sign-off",
+          "questions": [
+            { "id": "ri_w4_review_outcomes", "prompt": "Could you see each pilot service's Weekly Review outcome on the RI dashboard?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Which service or outcome was hard to find?", "type": "text" } },
+            { "id": "ri_w4_record_signoff", "prompt": "Could you record your assurance decision or sign-off when needed?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What stopped you or was unclear?", "type": "text" } }
+          ]
+        },
+        "5": {
+          "title": "Evidence of improvement",
+          "questions": [
+            { "id": "ri_w5_action_checked", "prompt": "Before giving assurance, could you see whether an action had been checked to show it worked?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "What evidence was missing?", "type": "text" } },
+            { "id": "ri_w5_follow_case", "prompt": "Could you follow one case from first concern through leadership decisions to the latest outcome?", "options": "YES_PARTLY_NO", "followUp": { "when": ["Partly", "No"], "prompt": "Where did the trail break?", "type": "text" } }
+          ]
+        },
+        "6": {
+          "title": "Pilot outcome and readiness",
+          "questions": [
+            { "id": "ri_w6_ease_compare", "prompt": "Compared with your old process, how easy is it to manage assurance, sign-off and handback?", "options": "EASE_COMPARE" },
+            { "id": "end_cqc_confidence", "prompt": "Would you be confident showing Ordin Core records to a CQC inspector as evidence of provider-level oversight?", "options": "CQC_CONFIDENCE", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What would make you confident?", "type": "text" } },
+            { "id": "end_keep_using", "prompt": "Would you keep using Ordin Core after the pilot?", "options": "KEEP_USING_END", "followUp": { "whenAnyExcept": ["Yes"], "prompt": "What change, support or evidence would you need?", "type": "text" } }
+          ]
+        }
+      }
+    }
+  }
+}

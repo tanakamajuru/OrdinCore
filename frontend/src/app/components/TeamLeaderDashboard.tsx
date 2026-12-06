@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { io, type Socket } from "socket.io-client";
 import { apiClient } from "@/services/api";
+import { PilotFeedbackCard } from "./PilotFeedbackCard";
 
 const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? [];
 const asArray = (v: any): any[] => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
@@ -187,6 +188,7 @@ export function TeamLeaderDashboard() {
       <RoleBasedNavigation />
       <div className="p-6 max-w-[1500px]">
         {/* Chapter 2 — the day's Team Brief from the RM's Daily Governance Review. */}
+        <PilotFeedbackCard />
         <TeamBriefBanner />
         {/* Header */}
         <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4 mb-6">
@@ -384,9 +386,11 @@ export function TeamLeaderDashboard() {
                 escalations and Record Signal — only genuinely new entry points remain here. */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: "Team Signals", icon: Layers, onClick: () => navigate("/governance-dashboard") },
+                // Fix list #8: /governance-dashboard is an RM screen that bounces Team Leaders — use My Signals (as in the TL menu).
+                { label: "Team Signals", icon: Layers, onClick: () => navigate("/pulse-history") },
                 { label: "Weekly Review", icon: FileText, onClick: () => navigate("/weekly-review") },
-                { label: "Help & Guides", icon: HelpCircle, onClick: () => toast.info("Help & Guides are coming soon.") },
+                // Fix list #12: the Help page exists (/help) — link to it instead of a "coming soon" toast.
+                { label: "Help & Guides", icon: HelpCircle, onClick: () => navigate("/help") },
               ].map(q => (
                 <button key={q.label} onClick={q.onClick} className="flex flex-col items-center gap-2 p-3 rounded-lg border border-border hover:bg-muted text-xs text-center">
                   <span className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center"><q.icon className="w-4 h-4" /></span>

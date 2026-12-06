@@ -24,6 +24,7 @@ import { ValidateReviewScreen } from '@/screens/director/ValidateReviewScreen';
 import { ProviderSignoffScreen } from '@/screens/ri/ProviderSignoffScreen';
 import { ProfileScreen } from '@/screens/shared/ProfileScreen';
 import { MyWorkScreen } from '@/screens/shared/MyWorkScreen';
+import { PilotFeedbackScreen } from '@/screens/shared/PilotFeedbackScreen';
 import { RiskDetailScreen } from '@/screens/shared/RiskDetailScreen';
 import { ReportDetailScreen } from '@/screens/shared/ReportDetailScreen';
 import { RateEffectivenessScreen } from '@/screens/rm/RateEffectivenessScreen';
@@ -337,6 +338,7 @@ export function RootNavigator() {
       <Stack.Screen name="PdfViewer" component={PdfViewerScreen} options={{ title: 'Report' }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
       <Stack.Screen name="MyWork" component={MyWorkScreen} options={{ title: 'My Work' }} />
+      <Stack.Screen name="PilotFeedback" component={PilotFeedbackScreen} options={{ title: 'Pilot feedback' }} />
       <Stack.Screen name="RateEffectiveness" component={RateEffectivenessScreen} options={{ title: 'Rate effectiveness' }} />
       <Stack.Screen name="ActionDetail" component={ActionDetailScreen} options={{ title: 'Action' }} />
       <Stack.Screen name="EscalationDetail" component={EscalationDetailScreen} options={{ title: 'Escalation' }} />

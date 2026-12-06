@@ -195,8 +195,23 @@ function StatCard({ icon: Icon, tint, label, value, onClick }: { icon: any; tint
     </Comp>
   );
 }
-function OverviewSection({ data, go, reload }: { data: Overview | null; go: (s: Section) => void; reload: () => void }) {
-  if (!data) return null;
+// Fix list #15: never assume the overview payload is complete — a partial/empty response used to
+// throw (e.g. data.stats.active_users on undefined) and drop the whole screen into "hit a snag".
+function normaliseOverview(raw: any): Overview {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const n = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  return {
+    company: String(r.company || ""),
+    stats: { active_users: n(r.stats?.active_users), services: n(r.stats?.services), access_reviews_due: n(r.stats?.access_reviews_due), security_alerts: n(r.stats?.security_alerts) },
+    attention: { access_reviews_due: n(r.attention?.access_reviews_due), inactive_assigned: n(r.attention?.inactive_assigned), failed_login_alerts: n(r.attention?.failed_login_alerts), accounts_without_mfa: n(r.attention?.accounts_without_mfa) },
+    assignments: Array.isArray(r.assignments) ? r.assignments : [],
+    activity: Array.isArray(r.activity) ? r.activity : [],
+    security: { mfa_required: !!r.security?.mfa_required, session_timeout_minutes: n(r.security?.session_timeout_minutes), exports_restricted: !!r.security?.exports_restricted },
+  };
+}
+function OverviewSection({ data: rawData, go, reload }: { data: Overview | null; go: (s: Section) => void; reload: () => void }) {
+  if (!rawData) return null;
+  const data = normaliseOverview(rawData);
   const a = data.attention;
   return (
     <div className="space-y-5">

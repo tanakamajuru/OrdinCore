@@ -181,9 +181,27 @@ export function ReconstructionReport() {
     window.print();
   };
 
+  // Fix list #9: this used to show "exported successfully" without producing any file. It now
+  // downloads the loaded governance timeline as CSV (opens in Excel), entirely client-side.
   const exportTimeline = () => {
-    // In real implementation, this would export timeline data
-    alert("Timeline data exported successfully!");
+    if (!timelineEvents.length) { alert("There are no timeline events to export."); return; }
+    const esc = (v: unknown) => {
+      let t = v == null ? "" : String(v);
+      if (/^[=+\-@]/.test(t)) t = `'${t}`; // avoid spreadsheet formula injection
+      return `"${t.replace(/"/g, '""')}"`;
+    };
+    const header = ["Date/time", "Source", "Event", "Detail", "Recorded by", "Role", "Gap flagged"];
+    const rows = timelineEvents.map(e => [
+      e.timestamp ? new Date(e.timestamp).toLocaleString("en-GB") : "", e.sourceType, e.label, e.detail,
+      e.actor, e.actorRole, e.gapFlag ? "Yes" : "",
+    ]);
+    const csv = String.fromCharCode(0xFEFF) + [header, ...rows].map(r => r.map(esc).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `incident-timeline-${incident?.id || incidentId || "export"}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const getComplianceStatus = (metric: string) => {

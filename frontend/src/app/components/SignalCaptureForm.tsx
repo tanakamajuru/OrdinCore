@@ -169,11 +169,13 @@ export function SignalCaptureForm() {
   // required (§3 "Record clearly"); signal_label (an adverse-signal library pick) and
   // immediate action (nothing to act on) are not meaningful for a positive observation and are
   // not required for it.
+  // Fix list #11: the hint says "minimum 10" — enforce it on the trimmed text (was: non-empty only).
+  const descriptionOk = form.description.trim().length >= 10;
   const isValid = isPositive
-    ? !!form.service_id && !!form.governance_domain && !!form.description.trim()
+    ? !!form.service_id && !!form.governance_domain && descriptionOk
     : !!form.service_id && !!form.governance_domain && !!form.signal_label && !!form.severity
       && (!isOtherSignal || !!form.suggested_signal_label.trim())
-      && !!form.description.trim() && !!form.immediate_action.trim();
+      && descriptionOk && !!form.immediate_action.trim();
 
   const handleSubmit = async () => {
     if (!isValid) {

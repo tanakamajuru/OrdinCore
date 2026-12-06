@@ -221,6 +221,29 @@ export class PulseController {
         }
     }
 
+    // 5 Dec 2026: who holds a signal's live monitoring task, its hand-over history, and hand-over.
+    async monitoringOwner(req: Request, res: Response) {
+        try {
+            const company_id = requireCompany(req);
+            const { governanceWorkflowService } = await import('../services/governanceWorkflow.service');
+            const data = await governanceWorkflowService.monitoringOwner(company_id, req.params.id, req.user!.user_id, req.user!.role);
+            res.json({ success: true, data });
+        } catch (err: any) {
+            res.status(err.statusCode ?? 400).json({ success: false, message: err.message });
+        }
+    }
+
+    async reassignMonitoringOwner(req: Request, res: Response) {
+        try {
+            const company_id = requireCompany(req);
+            const { governanceWorkflowService } = await import('../services/governanceWorkflow.service');
+            const data = await governanceWorkflowService.reassignMonitoringOwner(company_id, req.params.id, req.user!.user_id, req.user!.role, req.body || {});
+            res.json({ success: true, data });
+        } catch (err: any) {
+            res.status(err.statusCode ?? 400).json({ success: false, message: err.message });
+        }
+    }
+
     async monitoringHistory(req: Request, res: Response) {
         try {
             const { id } = req.params;

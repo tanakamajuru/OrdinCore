@@ -12,7 +12,7 @@ type Priority='URGENT'|'DUE'|'NORMAL';
 type State='NEEDS_YOU'|'WAITING'|'COMPLETE';
 type GuidedWorkItem={
   id:string; state:State; priority:Priority; taskType:string; title:string; summary:string; reason:string;
-  dueAt?:string|null; completedAt?:string|null; completedByName?:string|null; ownerName?:string|null; serviceName?:string|null; canonicalEntityType:string; canonicalEntityId:string;
+  dueAt?:string|null; completedAt?:string|null; completedByName?:string|null; ownerName?:string|null; followUp?:{status:'DONE'|'PENDING';label:string}|null; serviceName?:string|null; canonicalEntityType:string; canonicalEntityId:string;
   category?:'ASSIGNED'|'DECISION'; route:string; actionLabel:string; whyAmISeeingThis:string;
 };
 type QueueData={needsYou:GuidedWorkItem[];waiting:GuidedWorkItem[];completedToday:GuidedWorkItem[];counts:{needsYou:number;waiting:number;completedToday:number};next?:GuidedWorkItem|null;degraded?:boolean;degradedSources?:string[]};
@@ -81,6 +81,7 @@ export function MyWork(){
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2"><span className={`text-xs font-bold ${priorityText[item.priority]}`}>{item.priority}</span>{stage&&<span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stageLabelClass[stage]}`}>{stage}</span>}{item.serviceName&&<span className="text-xs text-muted-foreground">• {item.serviceName}</span>}{item.id===nextId&&tab==='NEEDS_YOU'&&<span className="rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-semibold">Next</span>}</div>
             <h2 className="font-semibold text-foreground mt-1">{item.title}</h2><p className="text-sm text-muted-foreground mt-1">{item.summary}</p>
+            {item.followUp&&<div className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${item.followUp.status==='DONE'?'border-emerald-300 bg-emerald-50 text-emerald-800':'border-red-300 bg-red-50 text-red-800'}`}>{item.followUp.status==='DONE'?<CheckCircle2 size={14}/>:<Clock3 size={14}/>}{item.followUp.label}</div>}
             {item.completedAt?<div className="text-xs text-muted-foreground mt-2">Completed: {fmt(item.completedAt)}{item.completedByName?` · by ${item.completedByName}`:' · Completed by: Not recorded'}</div>
               :item.dueAt&&<div className="text-xs text-muted-foreground mt-2">{item.taskType==='EVALUATION_FAILED'?'Raised':'Due/review'}: {fmt(item.dueAt)}</div>}
             {expanded===item.id&&<div className="mt-3 rounded-lg bg-background/70 border border-border p-3 text-sm"><div className="font-semibold">Why am I seeing this?</div><div className="text-muted-foreground mt-1">{item.whyAmISeeingThis}</div><div className="font-semibold mt-3">What happens next?</div><div className="text-muted-foreground mt-1">Open the existing canonical screen and complete the normal Ordin Core function there.</div></div>}

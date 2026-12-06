@@ -9,6 +9,7 @@ import { OutstandingActionsBanner } from "./OutstandingActionsBanner";
 import { DecisionsDueBanner } from "./DecisionsDueBanner";
 import { toast } from "sonner";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
+import { PilotFeedbackCard } from "./PilotFeedbackCard";
 
 /* Stage 4: the RM 5-screen interface (pipeline spine), wired to the live /api/rm BFF and
    the existing detail/promote/weekly/reports screens for actions. Parallel route (/rm5) —
@@ -270,6 +271,9 @@ export function Rm5Interface({ initialScreen = "today" }: { initialScreen?: "tod
         </div>
 
         {loading && <div className="flex justify-center py-16"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}
+
+        {/* Pilot weekly feedback (renders nothing unless a survey is due for this user). */}
+        <PilotFeedbackCard />
 
         {!loading && screen === "today" && (
           <div>

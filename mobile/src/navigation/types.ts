@@ -65,6 +65,7 @@ export type RootStackParams = {
   PdfViewer: { uri: string; title?: string };
   Profile: undefined;
   MyWork: undefined;
+  PilotFeedback: { survey: any; week: number };
   TLDailyGovernance: undefined;
   RateEffectiveness: { action: { id: string; risk_id?: string; title: string; [k: string]: any } };
   ActionDetail: { action: any };

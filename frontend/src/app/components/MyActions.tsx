@@ -163,8 +163,9 @@ export function MyActions() {
       return;
     }
 
-    if (!rationale) {
-      toast.error("Rationale is required.");
+    // Fix list #11: the label promises "Min 10 chars" — enforce it (previously one letter was accepted).
+    if (rationale.trim().length < 10) {
+      toast.error("The governance rationale must be at least 10 characters.");
       return;
     }
 

@@ -162,7 +162,7 @@ export function RiskRegister() {
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20">
         <div className="mb-5">
-          <h1 className="text-3xl text-foreground font-semibold">Risk Register</h1>
+          <h1 className="text-3xl text-foreground font-semibold">Oversight Register</h1>{/* Fix list #13: match the menu name (doctrine: Governance Oversight Register). */}
           <p className="text-muted-foreground mt-1">What leadership is actively overseeing — emerging concerns, active and strategic risks, and closed items. Promote an emerging concern to a risk to act on it.</p>
         </div>
 

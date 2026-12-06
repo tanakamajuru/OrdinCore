@@ -14,7 +14,13 @@ export function OrgStructureAdmin() {
   const load = async () => {
     try {
       const res = await apiClient.get("/org-structure");
-      setData(res.data?.data ?? res.data ?? { services: [], regions: [], houses: [] });
+      // Fix list #15: a partial payload (e.g. no `regions`) used to crash on `.map` — default each list.
+      const raw: any = res.data?.data ?? res.data ?? {};
+      setData({
+        services: Array.isArray(raw?.services) ? raw.services : [],
+        regions: Array.isArray(raw?.regions) ? raw.regions : [],
+        houses: Array.isArray(raw?.houses) ? raw.houses : [],
+      });
     } catch { toast.error("Failed to load structure"); }
     finally { setLoading(false); }
   };

@@ -182,7 +182,8 @@ export function ServiceReviewRollup() {
                     ) : null}
                   </div>
                 )}
-                {rollup.sites?.some((s: any) => s.published) && (
+                {/* Fix list #5: POST /weekly-reviews/:id/remind accepts RM/Director/Admin only — hide for the RI. */}
+                {role !== "RESPONSIBLE_INDIVIDUAL" && rollup.sites?.some((s: any) => s.published) && (
                   <div className="mt-3 pt-3 border-t border-border/50">
                     <p className="text-[11px] text-muted-foreground mb-1">Chase unread on published sites:</p>
                     <div className="flex flex-wrap gap-2">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { AlertCircle, ChevronRight, RefreshCw, Search, Shield, AlertTriangle, Users, FileText, Bell, PlusCircle, ClipboardList, Layers, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, ChevronRight, RefreshCw, Search, Shield, Users, FileText, Bell, PlusCircle, ClipboardList, Layers, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
@@ -614,9 +614,9 @@ export function DailyOversightBoard() {
         <div className="bg-card border-2 border-border rounded-xl p-5">
           <h3 className="text-sm font-semibold text-foreground mb-4">What to do today</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-            <TodoCard Icon={Search} label="Review Risk Register" tone="text-emerald-600" onClick={() => navigate("/risk-register")} />
+            {/* Fix list #14: there were two identical "Review Risk Register" tiles — one kept, renamed to the menu's name. */}
+            <TodoCard Icon={Search} label="Review Oversight Register" tone="text-emerald-600" onClick={() => navigate("/risk-register")} />
             <TodoCard Icon={Shield} label="Review Systematic Strategic Oversight" tone="text-violet-600" onClick={() => navigate("/risk-register?tab=strategic")} />
-            <TodoCard Icon={AlertTriangle} label="Review Risk Register" tone="text-orange-600" onClick={() => navigate("/risk-register")} />
             <TodoCard Icon={Users} label="Review Escalations" tone="text-blue-600" onClick={() => navigate("/escalation-log")} />
             <TodoCard Icon={FileText} label="Publish / Update Weekly Review" tone="text-teal-600" onClick={() => navigate("/weekly-review")} />
             <TodoCard Icon={PlusCircle} label="Record New Signal" tone="text-slate-600" onClick={() => navigate("/governance-pulse")} />

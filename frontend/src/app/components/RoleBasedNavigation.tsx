@@ -66,6 +66,7 @@ export function RoleBasedNavigation() {
           { path: "/super-admin/users", label: "Users", icon: Users },
           { path: "/governance-config", label: "Governance Config", icon: ClipboardList },
           { path: "/super-admin/settings", label: "System Settings", icon: Settings },
+          { path: "/super-admin/pilot-feedback", label: "Pilot Feedback", icon: ClipboardList },
         ];
       case "ADMIN":
         // Provider administration is the Organisation Admin workspace (/admin). Legacy admin-*
@@ -84,7 +85,7 @@ export function RoleBasedNavigation() {
         return [
           { path: "/my-work", label: "My Work", icon: CheckCircle2 },
           { path: "/governance-dashboard", label: "Daily Oversight", icon: ShieldCheck },
-          { path: "/risk-register", label: "Risk Register", icon: AlertTriangle },
+          { path: "/risk-register", label: "Oversight Register", icon: AlertTriangle },
           { path: "/risk-register?tab=strategic", label: "Strategic Oversight", icon: TrendingUp },
           // Strategic oversight of escalations, surfaced directly in the rail (was deep-link only).
           { path: "/escalation-log", label: "Escalations", icon: Flag, badgeKey: "open" },
@@ -416,7 +417,20 @@ export function RoleBasedNavigation() {
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = location.pathname === item.path;
+          // Fix list #13: the highlight ignored the query string, so "/risk-register?tab=strategic"
+          // never lit up and the plain "/risk-register" item stayed lit on the strategic tab. An item
+          // with a query matches only when every one of its params matches; a plain item yields to a
+          // sibling with the same path whose query matches the current URL.
+          const isActive = (() => {
+            const [p, q] = item.path.split("?");
+            if (location.pathname !== p) return false;
+            const cur = new URLSearchParams(location.search);
+            if (q) return Array.from(new URLSearchParams(q).entries()).every(([k, v]) => cur.get(k) === v);
+            return !navItems.some((o) => {
+              const [op, oq] = o.path.split("?");
+              return o !== item && op === p && !!oq && Array.from(new URLSearchParams(oq).entries()).every(([k, v]) => cur.get(k) === v);
+            });
+          })();
           const badgeCount = item.badgeKey === "open" ? openEscalations : item.badgeKey === "actions" ? pendingActions : item.badgeKey === "weekly" ? unviewedReviews : item.badgeKey === "briefs" ? unackBriefs : 0;
           const showBadge = !!item.badgeKey && badgeCount > 0;
           const badgeTone = item.badgeKey === "actions" || item.badgeKey === "weekly" || item.badgeKey === "briefs" ? "bg-amber-500" : "bg-red-500";

@@ -13,6 +13,7 @@ type GWItem = {
   canonicalEntityType: string; canonicalEntityId: string;
   concernRiskId?: string | null; serviceName?: string;
   actionLabel?: string; whyAmISeeingThis?: string; route?: string;
+  followUp?: { status: 'DONE' | 'PENDING'; label: string } | null;
 };
 type GWResponse = {
   needsYou: GWItem[]; waiting: GWItem[]; completedToday: GWItem[];
@@ -24,7 +25,7 @@ const PAGE = 20;
 
 const ICON: Record<string, string> = {
   ASSIGNED_ACTION: 'check-square', WAITING_ACTION: 'clock', COMPLETED_ACTION: 'check-circle',
-  SIGNAL_DECISION: 'bell', MONITORING_REVIEW: 'eye', WEEKLY_ACK: 'book-open',
+  SIGNAL_DECISION: 'bell', MONITORING_REVIEW: 'eye', MONITORING_WAIT: 'eye', WEEKLY_ACK: 'book-open',
   WEEKLY_GOVERNANCE: 'file-text', WEEKLY_VALIDATION: 'check-circle', RM_RISK_REVIEW: 'shield',
   ESCALATION_REVIEW: 'alert-circle', PATTERN_REVIEW: 'git-branch', CROSS_SERVICE_PATTERN: 'git-branch',
   EFFECTIVENESS_REVIEW: 'trending-up', STRATEGIC_RISK_REVIEW: 'shield', ASSURANCE_EXCEPTION: 'shield',
@@ -99,7 +100,11 @@ export function MyWorkScreen() {
         icon={(ICON[it.taskType] || 'clipboard') as any}
         iconColor={toneColor(it.priority)}
         title={it.title}
-        meta={it.serviceName ? `${it.serviceName} · ${it.whyAmISeeingThis || ''}` : (it.whyAmISeeingThis || it.summary || '')}
+        /* Allocated-work status first ("Task not yet completed — awaiting Kuda…" / "Completed by
+           Kuda…") so the RM sees it without opening the signal. */
+        meta={[it.followUp ? `${it.followUp.status === 'DONE' ? '✓' : '⏳'} ${it.followUp.label}` : null,
+               it.serviceName ? `${it.serviceName} · ${it.whyAmISeeingThis || ''}` : (it.whyAmISeeingThis || it.summary || '')]
+               .filter(Boolean).join('\n')}
         right={<Text size={13} color={c.accent}>{it.actionLabel || 'Open'}</Text>}
         onPress={routeFor(role || '', it)}
       />

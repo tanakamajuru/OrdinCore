@@ -60,6 +60,7 @@ providers** on shared infrastructure, and includes **photo/voice evidence**. Thi
 | R5 | Data loss (no tested backup/restore) | Med | High |
 | R6 | Excessive retention / no deletion routine | Med | Med |
 | R7 | Re‑identification via free‑text over‑collection | Med | Med |
+| R8 | Pilot feedback survey (added 6 Dec 2026): staff opinions linked to named accounts; care details or names typed into free‑text answers; individual answers exposed to the employer | Low | Low–Med |
 
 ## 6. Measures to reduce risk
 | # | Measure | Status |
@@ -71,6 +72,7 @@ providers** on shared infrastructure, and includes **photo/voice evidence**. Thi
 | R5 | Encrypted automated backups + tested restore | See [backup-and-restore.md](../operations/backup-and-restore.md) |
 | R6 | Retention schedule + secure deletion routine | See [data-retention-and-deletion.md](./data-retention-and-deletion.md) |
 | R7 | Field‑level guidance, character limits, review of free‑text prompts | **[PLAN]** |
+| R8 | Ordin Core is controller (legitimate interests); optional, participants only; intro and every text box warn against names/care details; free text capped at 500 characters; individual answers visible only to the OrdinCore pilot team (inbox is `SUPER_ADMIN`‑only), providers receive summaries; participants told answers are linked to their account; automatic deletion 12 months after the pilot ends; privacy policy updated (`mobile/store/privacy-policy.html`, website `/privacy/` to match) | ✅ Built — **website `/privacy/` page to be updated** |
 
 ## 7. Outcome / sign‑off
 - Residual risk after measures: **[LOW / MEDIUM — controller to assess]**.

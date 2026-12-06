@@ -92,6 +92,11 @@ export function SignalDetail() {
   const [savingPerson, setSavingPerson] = useState(false);
   const [serviceUsers, setServiceUsers] = useState<any[]>([]);
   const [monitoringHistory, setMonitoringHistory] = useState<any[]>([]);
+  // 5 Dec 2026: who holds the live monitoring task, hand-over history and hand-over control.
+  const [monitorOwner, setMonitorOwner] = useState<any>(null);
+  const [handoverTo, setHandoverTo] = useState("");
+  const [handoverReason, setHandoverReason] = useState("");
+  const [handoverBusy, setHandoverBusy] = useState(false);
   const [monitoringNote, setMonitoringNote] = useState("");
   const [monitoringUrgent, setMonitoringUrgent] = useState(false);
   const [monitoringUrgentReason, setMonitoringUrgentReason] = useState("");
@@ -250,7 +255,32 @@ export function SignalDetail() {
   // Signal Monitoring correction (16 Oct 2026): the monitoring owner (usually a TL) records a
   // factual update here — this is evidence, not a governance decision, and never changes the
   // decision, closes the signal or creates an action. An urgent flag surfaces the RM immediately.
+  const loadMonitoringOwner = async (signalId: string) => {
+    try {
+      const res: any = await apiClient.get(`/pulses/${signalId}/monitoring-owner`);
+      const d = res?.data?.data ?? res?.data ?? null;
+      setMonitorOwner(d && typeof d === "object" && "active" in d ? d : null);
+    } catch { setMonitorOwner(null); }
+  };
+
+  const saveHandover = async (toUserId: string) => {
+    if (!signal || !toUserId) { toast.error("Choose who is taking over."); return; }
+    if (handoverReason.trim().length < 5) { toast.error("Say briefly why the task is being handed over."); return; }
+    setHandoverBusy(true);
+    try {
+      await apiClient.patch(`/pulses/${signal.id}/monitoring-owner`, { owner_id: toUserId, reason: handoverReason.trim() });
+      toast.success("Monitoring task handed over — the new owner now has it in My Work.");
+      setHandoverTo(""); setHandoverReason("");
+      loadMonitoringOwner(signal.id);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e?.message || "Failed to hand over the task");
+    } finally {
+      setHandoverBusy(false);
+    }
+  };
+
   const loadMonitoringHistory = async (signalId: string) => {
+    loadMonitoringOwner(signalId);
     try {
       const res: any = await apiClient.get(`/pulses/${signalId}/monitoring-history`);
       const list = res?.data?.data ?? res?.data ?? [];
@@ -883,6 +913,45 @@ export function SignalDetail() {
               <div className="mt-8 border-t border-border pt-6">
                 <h3 className="text-lg font-semibold text-purple-700 mb-1">Monitoring Update</h3>
                 <p className="text-xs text-muted-foreground mb-4">Record what you have observed while monitoring this signal. This is factual evidence — it does not close the signal or change the governance decision. The Registered Manager reviews this at the scheduled review point, or immediately if you flag it urgent.</p>
+                {/* 5 Dec 2026: anyone opening the signal can see who holds the task now and every hand-over. */}
+                {monitorOwner?.active && (
+                  <div className="rounded-lg border border-purple-200 bg-purple-50/60 p-3 mb-4 text-sm">
+                    <div className="text-foreground">
+                      <span className="text-xs uppercase tracking-wide text-muted-foreground">Monitoring owner</span>{' '}
+                      <strong>{monitorOwner.owner_name || 'Not named'}</strong>{monitorOwner.is_me ? ' (you)' : ''}
+                      {monitorOwner.due_at && <span className="text-muted-foreground"> · review due {new Date(monitorOwner.due_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>}
+                    </div>
+                    {Array.isArray(monitorOwner.changes) && monitorOwner.changes.length > 0 && (
+                      <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                        {monitorOwner.changes.map((c: any) => (
+                          <li key={c.id}>
+                            Handed from {c.from_name || 'unassigned'} to <span className="text-foreground">{c.to_name || 'unknown'}</span> by {c.changed_by_name || 'unknown'} · {new Date(c.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} — {c.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {monitorOwner.can_reassign && (
+                      <div className="mt-3 pt-3 border-t border-purple-200 space-y-2">
+                        <div className="text-xs font-semibold text-purple-800">Owner not available? Hand over or pick up this task</div>
+                        <input type="text" value={handoverReason} onChange={(e) => setHandoverReason(e.target.value)}
+                          placeholder="Reason (required), e.g. Kuda on leave until 12 Dec"
+                          className="w-full p-2 border border-border rounded bg-background text-sm" />
+                        <div className="flex flex-wrap gap-2">
+                          {!monitorOwner.is_me && Array.isArray(monitorOwner.eligible_owners) && monitorOwner.eligible_owners.some((u: any) => String(u.id) === String(user?.id)) && (
+                            <button type="button" disabled={handoverBusy} onClick={() => saveHandover(String(user?.id))} className="px-3 py-1.5 rounded bg-purple-700 text-white text-sm disabled:opacity-50">Pick up — assign to me</button>
+                          )}
+                          <select value={handoverTo} onChange={(e) => setHandoverTo(e.target.value)} className="p-2 border border-border rounded bg-background text-sm">
+                            <option value="">Hand over to…</option>
+                            {(monitorOwner.eligible_owners || []).filter((u: any) => String(u.id) !== String(monitorOwner.owner_id)).map((u: any) => (
+                              <option key={u.id} value={u.id}>{u.name || 'Unnamed'} ({String(u.role || '').replace(/_/g, ' ').toLowerCase()})</option>
+                            ))}
+                          </select>
+                          <button type="button" disabled={handoverBusy || !handoverTo} onClick={() => saveHandover(handoverTo)} className="px-3 py-1.5 rounded border border-purple-300 text-purple-800 text-sm hover:bg-purple-100 disabled:opacity-50">{handoverBusy ? 'Saving…' : 'Hand over'}</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {monitoringHistory.length > 0 && (
                   <div className="space-y-2 mb-4">
                     {monitoringHistory.map((u) => (

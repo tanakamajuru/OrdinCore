@@ -21,6 +21,10 @@ export type GuidedWorkItem = {
   completedAt?: string | null;
   completedByName?: string | null;
   ownerName?: string | null;
+  // Allocated-work follow-up (5 Dec 2026 request): when the RM's decision returns at its review
+  // date, show whether the person the work was allocated to has done their part — e.g.
+  // "Awaiting Kuda Moyo — no monitoring update recorded yet" vs "Completed by Kuda Moyo".
+  followUp?: { status: 'DONE' | 'PENDING'; label: string } | null;
   serviceName?: string | null;
   canonicalEntityType: EntityType;
   canonicalEntityId: string;
@@ -383,16 +387,61 @@ export const guidedWorkService = {
       // Same closed-signal guard as the TL queue above (RM Decisions Due fix, 19 Oct 2026): a closed
       // or linked signal must never resurface as a monitoring review due, even if a stale Monitor
       // row's decision_status still reads Monitoring.
-      const monitoring = await safeRows(`
-        SELECT gr.id, gr.pulse_entry_id, gr.service_id, gr.what_is_happening, gr.due_at, gr.rm_attention, h.name AS service_name
+      // 5 Dec 2026 request: when a Monitor decision allocated to a Team Leader returns at its
+      // review date, the RM must see whether that person actually did the work — "awaiting Kuda
+      // to complete" vs "completed by Kuda" — instead of a bare "Review monitored concern".
+      // "Done" = the named owner recorded at least one monitoring update in THIS cycle
+      // (signal_monitoring_updates is keyed to the governance_reviews row, so a previous cycle's
+      // updates never count). Not-yet-due cycles are fetched too so they can sit in Waiting with
+      // the owner's name, rather than being invisible to the RM until the review date.
+      const monitoringAll = await safeRows(`
+        SELECT gr.id, gr.pulse_entry_id, gr.service_id, gr.what_is_happening, gr.due_at, gr.rm_attention,
+               gr.decision_owner_id, h.name AS service_name,
+               NULLIF(TRIM(COALESCE(ou.first_name,'') || ' ' || COALESCE(ou.last_name,'')),'') AS owner_name,
+               upd.owner_updates, upd.last_owner_update_at, upd.any_updates,
+               NULLIF(TRIM(COALESCE(lu.first_name,'') || ' ' || COALESCE(lu.last_name,'')),'') AS last_author_name
           FROM governance_reviews gr
           LEFT JOIN houses h ON h.id=gr.service_id
           LEFT JOIN governance_pulses gp ON gp.id=gr.pulse_entry_id
+          LEFT JOIN users ou ON ou.id=gr.decision_owner_id
+          LEFT JOIN LATERAL (
+            SELECT COUNT(*) FILTER (WHERE smu.author_id = gr.decision_owner_id)::int AS owner_updates,
+                   MAX(smu.created_at) FILTER (WHERE smu.author_id = gr.decision_owner_id) AS last_owner_update_at,
+                   COUNT(*)::int AS any_updates,
+                   (ARRAY_AGG(smu.author_id ORDER BY smu.created_at DESC))[1] AS last_author_id
+              FROM signal_monitoring_updates smu
+             WHERE smu.company_id=gr.company_id AND smu.governance_review_id=gr.id
+          ) upd ON TRUE
+          LEFT JOIN users lu ON lu.id=upd.last_author_id
          WHERE gr.company_id=$1 AND gr.decision='Monitor' AND gr.decision_status='Monitoring'
            AND gr.service_id=ANY($2::uuid[])
-           AND (gr.due_at <= NOW() OR gr.rm_attention)
            AND (gp.id IS NULL OR gp.review_status NOT IN ('Closed','Linked'))
          ORDER BY gr.rm_attention DESC, gr.due_at`, [companyId, houses]);
+      const monitoringFollowUp = (m: any): GuidedWorkItem['followUp'] => {
+        const owner = m.owner_name || 'the monitoring owner';
+        if ((m.owner_updates || 0) > 0) {
+          return { status: 'DONE', label: `Completed by ${owner} — monitoring update recorded ${dueDateLabel(m.last_owner_update_at)}` };
+        }
+        if ((m.any_updates || 0) > 0) {
+          // Someone else covered it (e.g. the owner was off) — still evidence, but name who.
+          return { status: 'DONE', label: `Monitoring update recorded by ${m.last_author_name || 'another colleague'} (owner: ${owner})` };
+        }
+        return { status: 'PENDING', label: `Task not yet completed — awaiting ${owner} to record a monitoring update` };
+      };
+      const monitoring = monitoringAll.filter((m: any) => m.rm_attention || (m.due_at && new Date(m.due_at).getTime() <= Date.now()));
+      for (const m of monitoringAll) {
+        if (monitoring.includes(m)) continue;
+        // Not yet due and no urgent flag: being managed by the named owner.
+        if (String(m.decision_owner_id) === String(userId)) continue; // RM's own monitoring: nothing to wait on
+        const followUp = monitoringFollowUp(m);
+        waiting.push({ id:`monitor:${m.id}`, role, state:'WAITING', priority:'NORMAL', taskType:'MONITORING_WAIT',
+          title:`Being monitored${m.owner_name ? ` by ${m.owner_name}` : ''}`, summary:m.what_is_happening || 'Signal under monitoring',
+          reason:`Allocated to ${m.owner_name || 'a monitoring owner'}; returns to you for review on ${dueDateLabel(m.due_at)}.`,
+          dueAt:m.due_at, serviceName:m.service_name, ownerName:m.owner_name, followUp,
+          canonicalEntityType:'signal', canonicalEntityId:m.pulse_entry_id || m.id,
+          route:m.pulse_entry_id ? `/signals/${m.pulse_entry_id}` : `/governance-dashboard`,
+          actionLabel:'View', whyAmISeeingThis:`You allocated monitoring of this signal to ${m.owner_name || 'a Team Leader'}. It moves to Decisions Due on its review date.` });
+      }
       for (const m of monitoring) needsYou.push({
         id:`monitor:${m.id}`, role, state:'NEEDS_YOU', priority: m.rm_attention ? 'URGENT' : 'DUE', taskType:'MONITORING_REVIEW',
         title: m.rm_attention ? 'Urgent: monitored signal needs you' : 'Review monitored concern',
@@ -407,6 +456,7 @@ export const guidedWorkService = {
         // belongs in My Work; the ordinary due-date review stays a Decision.
         category: m.rm_attention ? 'ASSIGNED' : 'DECISION',
         dueAt:m.due_at, serviceName:m.service_name,
+        ownerName:m.owner_name, followUp: monitoringFollowUp(m),
         canonicalEntityType:'signal', canonicalEntityId:m.pulse_entry_id || m.id, requiredAction:'RM_MONITORING_REVIEW',
         completionCondition:'A new canonical RM decision is persisted for the monitored signal at its due review point.',
         route:m.pulse_entry_id ? `/governance-dashboard?pulseId=${m.pulse_entry_id}&houseId=${m.service_id}&guided=1&gw=monitor:${m.id}` : `/governance-dashboard?guided=1&gw=monitor:${m.id}`,

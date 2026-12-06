@@ -8,6 +8,7 @@ import { useApi } from '@/api/useApi';
 import { radius } from '@/theme/tokens';
 import { Screen, Row, Avatar, Text, Button, Loading } from '@/components/ui';
 import { OutstandingBanner } from '@/components/OutstandingBanner';
+import { PilotFeedbackCard } from '@/components/PilotFeedbackCard';
 import { BoardHeader, Metrics, SectionTitle, StatusList, Checklist, PercentDonut, BoardButton, BoardItem, Tone } from '@/components/board';
 import { isOpenEscalation as isOpen } from '@/api/governanceStatus';
 
@@ -56,6 +57,7 @@ export function RIProviderAssuranceScreen() {
   return (
     <Screen refreshing={s.loading} onRefresh={refetch}>
       <BoardHeader title="Provider Assurance" subtitle="Assurance by exception" />
+      <PilotFeedbackCard />
       <OutstandingBanner />
       <StatusList items={[{ title: 'Assurance position', value: state, tone: stateTone(state) as any }]} />
       <Checklist items={[

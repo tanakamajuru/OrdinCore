@@ -102,7 +102,10 @@ export function EscalationLog() {
   const [duplicateTaskWarning, setDuplicateTaskWarning] = useState<any>(null);
   // Filters (incl. the From/To date range) open by default so the date range is visible, not hidden.
   const [showFilters, setShowFilters] = useState(true);
-  const [reviewDecision, setReviewDecision] = useState<"monitor" | "action" | "escalate" | "close" | "">("");
+  const [reviewDecision, setReviewDecision] = useState<"monitor" | "action" | "escalate" | "close" | "return" | "">("");
+  // Fix list #10: RI "return to Registered Manager" (POST /escalations/:id/return-to-rm existed with no UI).
+  const [returnRm, setReturnRm] = useState("");
+  const [returnInstructions, setReturnInstructions] = useState("");
   // Escalation Screen Doctrine: one canonical record, role-separated controls. The Team Leader
   // contributes evidence; the Registered Manager owns the governance decision.
   const activeRole = String(localStorage.getItem("userRole") || (JSON.parse(localStorage.getItem("user") || "{}")?.role) || "").toUpperCase().replace(/-/g, "_");
@@ -304,6 +307,24 @@ export function EscalationLog() {
     } catch (err: any) {
       // Surface the real reason (e.g. the record is locked/resolved) instead of a generic message.
       toast.error(err?.response?.data?.message || err?.message || 'Failed to update progress');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleReturnToRm = async () => {
+    if (!selectedEscalation || !returnRm) return;
+    setIsSubmitting(true);
+    try {
+      await apiClient.post(`/escalations/${selectedEscalation.id}/return-to-rm`, {
+        assigned_to: returnRm, reason: resolutionNotes, instructions: returnInstructions || undefined,
+      });
+      toast.success('Returned to the Registered Manager with a fresh response deadline');
+      setResolutionNotes(""); setReturnRm(""); setReturnInstructions(""); setReviewDecision("");
+      setSelectedEscalation(null);
+      loadEscalations();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to return to the Registered Manager');
     } finally {
       setIsSubmitting(false);
     }
@@ -647,7 +668,7 @@ export function EscalationLog() {
             ); }) : (
               <div className="text-center py-20 bg-muted/30 border-2 border-dashed border-border">
                 <CheckCircle2 className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg  text-muted-foreground">{filter === 'all' ? 'All clear! No escalations.' : `Nothing in "${filter === 'needs' ? 'Needs action' : filter === 'progress' ? 'In progress' : 'Resolved'}".`}</h3>
+                <h3 className="text-lg  text-muted-foreground">{/* Fix list #7: one message per tab, using the tab's own label (unknown tabs no longer fall back to "Resolved"). */}{({ all: 'All clear! No escalations.', open: 'All clear! No open escalations.', needs: 'Nothing needs attention right now.', progress: 'Nothing is being managed right now.', resolved: 'No closed escalations yet.' } as Record<string, string>)[filter] || 'Nothing to show.'}</h3>
               </div>
             )}
 
@@ -884,6 +905,8 @@ export function EscalationLog() {
                               ["action", "Create or allocate an action"],
                               ["escalate", "Escalate further"],
                               ["close", "Start closure review"],
+                              // Server allows return-to-rm for RI/Admin only.
+                              ...(["RESPONSIBLE_INDIVIDUAL", "ADMIN", "SUPER_ADMIN"].includes(activeRole) ? [["return", "Return to Registered Manager"]] : []),
                             ].map(([value, label]) => <button key={value} type="button" onClick={() => setReviewDecision(value as any)}
                               className={`rounded-lg border-2 px-3 py-2 text-sm text-left ${reviewDecision === value ? 'border-primary bg-primary/10 text-primary font-semibold' : 'border-border hover:bg-muted'}`}>
                               {label}
@@ -904,6 +927,7 @@ export function EscalationLog() {
                             : reviewDecision === 'action' ? 'Why is this action needed?'
                             : reviewDecision === 'escalate' ? 'Why is further escalation needed?'
                             : reviewDecision === 'close' ? 'What evidence supports closure?'
+                            : reviewDecision === 'return' ? 'Why are you returning this to the Registered Manager?'
                             : 'Document your oversight, progress, or the reason for your decision...'
                           }
                           className={`w-full h-28 bg-input-background border-2 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-foreground resize-none transition-colors ${
@@ -973,6 +997,31 @@ export function EscalationLog() {
                             className="flex-1 px-4 py-2 rounded-lg border-2 border-destructive/40 text-destructive hover:bg-destructive/5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             <ShieldAlert className="w-4 h-4" /> Escalate further
+                          </button>
+                        </div>}
+                        {reviewDecision === 'return' && <div className="space-y-3">
+                          <div>
+                            <label className="text-[11px] text-muted-foreground block mb-1">Registered Manager {!returnRm && <span className="text-amber-600">· required</span>}</label>
+                            <select value={returnRm} onChange={(e) => setReturnRm(e.target.value)}
+                              className={`w-full p-2.5 border-2 rounded-lg bg-background text-sm ${!returnRm ? 'border-amber-400' : 'border-border'}`}>
+                              <option value="">Who should review it?</option>
+                              {assignees.filter((u: any) => String(u.role || '').toUpperCase() === 'REGISTERED_MANAGER').map((u: any) =>
+                                <option key={u.id} value={u.id}>{u.name || `${u.first_name || ''} ${u.last_name || ''}`.trim()}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[11px] text-muted-foreground block mb-1">What should they review? (optional)</label>
+                            <input type="text" value={returnInstructions} onChange={(e) => setReturnInstructions(e.target.value)}
+                              placeholder="e.g. confirm the GP review happened and update the risk rating"
+                              className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+                          </div>
+                          <button
+                            onClick={() => { if (requireNote() && returnRm) handleReturnToRm(); }}
+                            disabled={isSubmitting}
+                            title={!resolutionNotes ? "Add a reason for the return" : !returnRm ? "Choose the Registered Manager" : "Return to the Registered Manager with a fresh response deadline"}
+                            className={`w-full px-4 py-2 rounded-lg border-2 border-primary/40 text-primary hover:bg-primary/5 text-sm flex items-center justify-center gap-2 disabled:opacity-50 ${!resolutionNotes || !returnRm ? 'opacity-60' : ''}`}
+                          >
+                            Return to Registered Manager
                           </button>
                         </div>}
                         {reviewDecision === 'close' && <button

@@ -12,6 +12,7 @@ import { apiClient } from "@/services/api";
 import { isOpenEscalation } from "@/lib/governanceStatus";
 import { useCanonicalEvidenceSummary } from '@/hooks/useCanonicalEvidenceSummary';
 import { CanonicalEvidenceStrip } from './canonical/CanonicalEvidenceStrip';
+import { PilotFeedbackCard } from "./PilotFeedbackCard";
 
 const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? [];
 const asArray = (v: any): any[] => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
@@ -208,7 +209,7 @@ export function DirectorDashboard() {
   const [escStats, setEscStats] = useState<any>({});
   const [actions, setActions] = useState<any[]>([]);
   const [effectivenessSummary, setEffectivenessSummary] = useState<any>({});
-  const [, setEffPending] = useState<any[]>([]);
+  const [effPending, setEffPending] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [heatmap, setHeatmap] = useState<any[]>([]);
   const [escPage, setEscPage] = useState(1);
@@ -305,6 +306,10 @@ export function DirectorDashboard() {
   const rmEscOpen = reportMetrics?.escalations_open ?? openEsc.length;
   const rmEscOverdue = reportMetrics?.escalations_overdue ?? overdueEsc;
   const rmActionsOpen = reportMetrics?.actions_open ?? actionsDue.length;
+  // Fix list #6: this tile was fed the overdue-ESCALATIONS count, so it always mirrored the
+  // Escalations card. It now counts effectiveness reviews past their due date (review_overdue from
+  // GET /actions/effectiveness/pending) — the same "Overdue reviews" meaning as the per-service panel.
+  const overdueReviews = effPending.filter((a: any) => a?.review_overdue === true).length;
 
   const themeCount: Record<string, number> = {};
   openRisks.forEach(r => { const t = themeOf(r); if (t) themeCount[t] = (themeCount[t] || 0) + 1; });
@@ -343,6 +348,7 @@ export function DirectorDashboard() {
       <RoleBasedNavigation />
       <div className="px-6 pt-20"><CanonicalEvidenceStrip summary={evidenceSummary} compact /></div>
       <div className="p-6 max-w-[1500px]">
+        <PilotFeedbackCard />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Director Dashboard</h1>
@@ -358,8 +364,8 @@ export function DirectorDashboard() {
             footer={<><span className="text-red-600">↑ {rising}</span><span className="text-amber-600">→ {stable}</span><span className="text-emerald-600">↓ {improving}</span></>} />
           <StatCard icon={Flag} tone="bg-orange-100 text-orange-600" label="Escalations Open" value={rmEscOpen}
             footer={<><span className="text-red-600">● {rmEscOverdue} Overdue</span><span className="text-emerald-600">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
-          <StatCard icon={Clock} tone="bg-amber-100 text-amber-600" label="Overdue Reviews" value={rmEscOverdue}
-            footer={<span className="text-muted-foreground">need attention</span>} />
+          <StatCard icon={Clock} tone="bg-amber-100 text-amber-600" label="Overdue Reviews" value={overdueReviews}
+            footer={<span className="text-muted-foreground">effectiveness reviews past due</span>} />
           <StatCard icon={ClipboardCheck} tone="bg-blue-100 text-blue-600" label="Actions Due" value={rmActionsOpen}
             footer={<span className="text-muted-foreground">across services</span>} />
           <StatCard icon={TrendingUp} tone="bg-emerald-100 text-emerald-600" label="Action Effectiveness" value={`${effPct}%`}

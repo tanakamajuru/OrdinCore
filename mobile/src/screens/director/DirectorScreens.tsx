@@ -8,6 +8,7 @@ import { useApi } from '@/api/useApi';
 import { radius } from '@/theme/tokens';
 import { Screen, Row, Avatar, Text, Button, Loading } from '@/components/ui';
 import { OutstandingBanner } from '@/components/OutstandingBanner';
+import { PilotFeedbackCard } from '@/components/PilotFeedbackCard';
 import { BoardHeader, Metrics, SectionTitle, StatusList, Checklist, PercentDonut, BoardButton, BoardItem, Tone } from '@/components/board';
 import { MultiLineChart } from '@/components/MultiLineChart';
 import { isOpenEscalation as isOpen } from '@/api/governanceStatus';
@@ -47,6 +48,7 @@ export function DirectorOverviewScreen() {
   return (
     <Screen refreshing={gh.loading} onRefresh={() => { gh.refetch(); mw.refetch(); }}>
       <BoardHeader title="Governance Position" subtitle={`All services · Today, ${today()}`} />
+      <PilotFeedbackCard />
       <OutstandingBanner onPress={() => nav.navigate('MyWork')} />
       <StatusList items={[{ title: 'Governance position', value: position, tone: posTone }]} />
       <Text size={11.5} muted>This is the organisation-wide position across all services{health != null ? ` (governance health ${Math.round(health)})` : ''} — separate from your personal tasks below. The reasons sit in the evidence: open Reviews and Trends.</Text>
