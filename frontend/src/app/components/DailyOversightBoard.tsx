@@ -566,10 +566,10 @@ export function DailyOversightBoard() {
                           <td className="pr-2 whitespace-nowrap">{a.assigned_to_name ? <span className="text-foreground">{a.assigned_to_name}</span> : <span className="text-red-600 font-medium">Unassigned</span>}</td>
                           <td className="pr-2 text-muted-foreground">{person}</td>
                           <td className="pr-2 text-muted-foreground whitespace-nowrap">{ageDays == null ? "—" : ageDays === 0 ? "Today" : `${ageDays}d`}</td>
-                          <td className={due === "Overdue" || due === "Today" ? "text-red-600 font-medium whitespace-nowrap" : "text-muted-foreground whitespace-nowrap"}>{due}</td>
-                          <td className="pr-1 text-right">
+                          <td className={due === "Overdue" || due === "Today" ? "pr-4 text-red-600 font-medium whitespace-nowrap" : "pr-4 text-muted-foreground whitespace-nowrap"}>{due}</td>
+                          <td className="pl-2 text-right">
                             {a.assigned_to ? (
-                              <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-[11px] text-primary hover:underline whitespace-nowrap">Remind</button>
+                              <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-[11px] font-medium text-primary border border-primary/40 rounded-full px-2.5 py-1 hover:bg-primary/10 whitespace-nowrap">Remind</button>
                             ) : null}
                           </td>
                         </tr>
