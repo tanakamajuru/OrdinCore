@@ -638,7 +638,13 @@ export const incidentsRepo = {
       // case timeline. An action tied directly to this incident is always included; the
       // house-wide fallback branch is narrowed to this client (or unattributed risks) once a
       // client is actually known.
-      const clientScope = clientIds.length > 0 ? `AND (r.service_user_id = ANY($5::uuid[]) OR r.service_user_id IS NULL)` : '';
+      // Bug fix (7 Dec 2026, user-reported: Patrick's incident timeline showed ZJ's actions):
+      // risk_actions carries its OWN service_user_id (migration 113/114, backfilled from the
+      // linked risk but independently settable) -- this only ever checked the LEFT JOINed
+      // risk's column, so a standalone action with no risk_id (r.service_user_id always NULL
+      // via the join) always passed as "unattributed" even when ra.service_user_id correctly
+      // named a different resident.
+      const clientScope = clientIds.length > 0 ? `AND (COALESCE(ra.service_user_id, r.service_user_id) = ANY($5::uuid[]) OR COALESCE(ra.service_user_id, r.service_user_id) IS NULL)` : '';
       const actResult = await query(
         `SELECT ra.id, ra.title, ra.status, ra.created_at, ra.completed_at,
                 ra.completion_evidence, ra.completion_outcome,

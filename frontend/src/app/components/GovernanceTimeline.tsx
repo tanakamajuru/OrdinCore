@@ -309,7 +309,7 @@ export function GovernanceTimeline() {
             .map((p: any) => p.name)
             .filter(Boolean);
           return names.length > 0 ? (
-            <div className="mb-4 text-sm font-medium text-foreground">{names.join(", ")}</div>
+            <div className="mb-4 text-xl font-bold text-foreground">{names.join(", ")}</div>
           ) : null;
         })()}
 
