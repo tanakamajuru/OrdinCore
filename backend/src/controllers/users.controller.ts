@@ -131,7 +131,7 @@ export class UsersController {
         return res.status(403).json({ success: false, message: 'Company Admin cannot grant platform access.', errors: [] });
       }
       const company_id = req.user?.role === 'SUPER_ADMIN' ? null : req.user!.company_id!;
-      const user = await usersService.update(req.params.id, company_id!, { ...req.body, house_ids: req.body.house_ids });
+      const user = await usersService.update(req.params.id, company_id!, { ...req.body }, req.user!.user_id);
       return res.json({ success: true, data: user });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to update user';

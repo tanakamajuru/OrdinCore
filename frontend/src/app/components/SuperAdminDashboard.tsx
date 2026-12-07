@@ -262,7 +262,7 @@ export default function SuperAdminDashboard() {
       setSelectedCompany(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to suspend organisation");
+      toast.error(err.message || "Failed to suspend organisation");
     }
   };
 
@@ -279,7 +279,7 @@ export default function SuperAdminDashboard() {
       setSelectedCompany(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to archive organisation");
+      toast.error(err.message || "Failed to archive organisation");
     }
   };
 
@@ -291,7 +291,7 @@ export default function SuperAdminDashboard() {
       setSelectedCompany(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to unsuspend organisation");
+      toast.error(err.message || "Failed to unsuspend organisation");
     }
   };
 
@@ -303,7 +303,7 @@ export default function SuperAdminDashboard() {
       setSelectedCompany(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to unarchive organisation");
+      toast.error(err.message || "Failed to unarchive organisation");
     }
   };
 

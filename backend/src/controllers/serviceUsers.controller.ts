@@ -33,7 +33,8 @@ export class ServiceUsersController {
 
       const result = await query(
         `SELECT su.id, su.first_name, su.last_name, su.display_name, su.is_active,
-                su.house_id, h.name AS house_name, COALESCE(su.vulnerability, 3) AS vulnerability
+                su.house_id, h.name AS house_name, COALESCE(su.vulnerability, 3) AS vulnerability,
+                su.deactivated_at, su.deactivation_reason
            FROM service_users su
            JOIN houses h ON h.id = su.house_id
           WHERE ${conditions.join(' AND ')}

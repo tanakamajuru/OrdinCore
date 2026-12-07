@@ -6,7 +6,7 @@ import {
   Home, Users, Building2, UsersRound, SlidersHorizontal, ShieldCheck, Database, HelpCircle,
   Shield, Lock, Calendar, AlertTriangle, ChevronRight, UserPlus, ArrowLeftRight, KeyRound,
   RefreshCw, CheckCircle2, UserX, FileDown, ArrowRight, X, Plus, Search, Mail, ExternalLink,
-  CreditCard, Menu, LogOut,
+  CreditCard, Menu, LogOut, MoreHorizontal, Printer, UserCheck,
 } from "lucide-react";
 import apiClient from "@/services/apiClient";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
@@ -41,25 +41,36 @@ const errMsg = (e: any, fb: string) => e?.response?.data?.message || fb;
 /* ---------- shared UI ---------- */
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: any }) {
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-card border border-border rounded-xl w-full max-w-md shadow-xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-[#001038]/45 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" className="bg-card border border-border rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-          <h3 className="font-semibold text-foreground">{title}</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={18} /></button>
+          <h3 className="text-base font-bold text-foreground tracking-tight">{title}</h3>
+          <button onClick={onClose} aria-label="Close" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"><X size={18} /></button>
         </div>
         <div className="p-5 space-y-3 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
 }
-const inputCls = "w-full rounded-lg border-2 border-border bg-background p-2 text-sm";
+const inputCls = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:bg-muted disabled:text-muted-foreground";
+const btnP = "inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3.5 py-2 text-sm font-semibold shadow-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed";
+const thRow = "text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border";
+const rowCls = "border-b border-border/60 hover:bg-muted/40 transition-colors";
+function ModalActions({ onCancel, onOk, okLabel, cancelLabel = "Cancel", busy, danger }: { onCancel: () => void; onOk: () => void; okLabel: string; cancelLabel?: string; busy?: boolean; danger?: boolean }) {
+  return (
+    <div className="flex justify-end gap-2 pt-3">
+      <button onClick={onCancel} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">{cancelLabel}</button>
+      <button onClick={onOk} disabled={busy} className={`px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${danger ? "bg-red-600 text-white hover:bg-red-700" : "bg-primary text-primary-foreground hover:brightness-110"}`}>{okLabel}</button>
+    </div>
+  );
+}
 function Field({ label, children }: { label: string; children: any }) {
   return <label className="block"><span className="text-xs font-medium text-muted-foreground">{label}</span><div className="mt-1">{children}</div></label>;
 }
 function Panel({ title, children, right }: { title: string; children: any; right?: any }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-foreground">{title}</h2>{right}</div>
+    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,16,56,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h2 className="text-lg font-bold text-foreground tracking-tight">{title}</h2>{right}</div>
       {children}
     </div>
   );
@@ -124,16 +135,16 @@ export default function OrganisationAdmin() {
       {ConfirmModal}
       {/* Mobile drawer backdrop */}
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setNavOpen(false)} />}
-      <aside className={`w-64 shrink-0 min-h-screen flex flex-col text-[#D9E8F3] fixed lg:static inset-y-0 left-0 z-40 transform transition-transform duration-200 lg:translate-x-0 ${navOpen ? "translate-x-0" : "-translate-x-full"}`} style={{ background: "linear-gradient(180deg,#0D2944,#081B2E)" }}>
+      <aside className={`w-64 shrink-0 min-h-screen flex flex-col text-[#D9E8F3] fixed lg:static inset-y-0 left-0 z-40 transform transition-transform duration-200 lg:translate-x-0 ${navOpen ? "translate-x-0" : "-translate-x-full"}`} style={{ background: "#001038" }}>
         <div className="px-5 py-5 flex items-center gap-2.5 border-b border-white/10">
-          <div className="w-9 h-9 rounded-lg bg-primary/90 flex items-center justify-center"><Shield size={18} className="text-white" /></div>
+          <div className="w-9 h-9 rounded-lg bg-[#005CF8] flex items-center justify-center"><Shield size={18} className="text-white" /></div>
           <div className="flex-1"><div className="font-bold tracking-tight text-white leading-none">ORDIN <span className="font-light">CORE</span></div><div className="text-[10px] text-sky-200/70 mt-0.5">Safer care. Stronger organisations.</div></div>
           <button onClick={() => setNavOpen(false)} className="lg:hidden text-sky-100/80 p-1" aria-label="Close menu"><X size={20} /></button>
         </div>
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {NAV.map(n => (
             <button key={n.key} onClick={() => { setSection(n.key); setNavOpen(false); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${section === n.key ? "bg-primary text-white shadow-[inset_3px_0_0_#71C4EE]" : "text-sky-100/80 hover:bg-white/8 hover:text-white"}`}>
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${section === n.key ? "bg-[#005CF8] text-white shadow-sm" : "text-[#B4C3E3] hover:bg-[#0A1D4D] hover:text-white"}`}>
               <n.icon size={18} strokeWidth={1.8} /> {n.label}
             </button>
           ))}
@@ -146,7 +157,7 @@ export default function OrganisationAdmin() {
         <div className="px-5 py-4 text-[11px] text-sky-200/50 leading-snug border-t border-white/10">Good governance<br />brighter tomorrows.</div>
       </aside>
 
-      <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 max-w-[1200px]">
+      <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 max-w-[1280px] mx-auto">
         {/* Mobile top bar with menu toggle */}
         <div className="lg:hidden flex items-center gap-3 mb-4 -mt-1">
           <button onClick={() => setNavOpen(true)} className="p-2 -ml-2 rounded-lg hover:bg-muted text-foreground" aria-label="Open menu"><Menu size={22} /></button>
@@ -170,7 +181,7 @@ export default function OrganisationAdmin() {
 
         {loading && section === "overview" ? <Spinner />
           : section === "overview" ? <OverviewSection data={data} go={setSection} reload={load} />
-          : section === "people" ? <PeopleSection />
+          : section === "people" ? <PeopleSection go={setSection} />
           : section === "services" ? <ServicesSection />
           : section === "serviceusers" ? <ServiceUsersSection />
           : section === "governance" ? <GovernanceSection navigate={navigate} />
@@ -188,7 +199,7 @@ export default function OrganisationAdmin() {
 function StatCard({ icon: Icon, tint, label, value, onClick }: { icon: any; tint: string; label: string; value: number; onClick?: () => void }) {
   const Comp: any = onClick ? "button" : "div";
   return (
-    <Comp onClick={onClick} className={`rounded-xl border border-border bg-card p-5 flex items-center gap-4 text-left w-full ${onClick ? "hover:border-primary/40 hover:shadow-sm transition-colors cursor-pointer" : ""}`}>
+    <Comp onClick={onClick} className={`rounded-2xl border border-border bg-card p-5 flex items-center gap-4 text-left w-full ${onClick ? "hover:border-primary/40 hover:shadow-sm transition-colors cursor-pointer" : ""}`}>
       <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${tint}`}><Icon size={22} /></div>
       <div className="flex-1"><div className="text-sm text-muted-foreground">{label}</div><div className="text-3xl font-bold text-foreground leading-tight">{value}</div></div>
       {onClick && <ChevronRight size={18} className="text-muted-foreground shrink-0" />}
@@ -282,63 +293,126 @@ function QuickAction({ icon: Icon, label, onClick }: { icon: any; label: string;
 }
 
 /* ---------- People & Access ---------- */
-function PeopleSection() {
+/* Job title → interface. Fixed titles always use the same interface; flexible titles let the
+   organisation choose any interface except Admin. One interface per email address. */
+const JOB_TITLES = [
+  "Director", "Responsible Individual", "Registered Manager", "Team Leader", "Support Worker", "Admin",
+  "Senior Support Worker", "Care Coordinator",
+  "General Manager", "Compliance Manager", "Governance Administrator", "Learning & Development Manager", "Senior Team Care Coordinator",
+];
+const FIXED_INTERFACE: Record<string, string> = {
+  "Director": "DIRECTOR", "Responsible Individual": "RESPONSIBLE_INDIVIDUAL", "Registered Manager": "REGISTERED_MANAGER",
+  "Team Leader": "TEAM_LEADER", "Support Worker": "SUPPORT_WORKER", "Admin": "ADMIN",
+  "Senior Support Worker": "TEAM_LEADER", "Care Coordinator": "TEAM_LEADER",
+};
+const FLEX_DEFAULT: Record<string, string> = {
+  "General Manager": "DIRECTOR", "Compliance Manager": "REGISTERED_MANAGER", "Governance Administrator": "REGISTERED_MANAGER",
+  "Learning & Development Manager": "REGISTERED_MANAGER", "Senior Team Care Coordinator": "REGISTERED_MANAGER",
+};
+const FLEX_INTERFACES = ROLES.filter(r => r !== "ADMIN");
+const isFixedTitle = (t: string) => Object.prototype.hasOwnProperty.call(FIXED_INTERFACE, t);
+const titleOf = (u: any) => (u.job_title && String(u.job_title).trim()) || roleLabel(u.role);
+const statusOf = (u: any) => String(u.status || (u.is_active ? "active" : "inactive")).toLowerCase();
+const fmtDay = (d?: string | null) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const addYears = (d: Date, n: number) => { const x = new Date(d); x.setFullYear(x.getFullYear() + n); return x; };
+const escapeHtml = (s: any) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+/** Print a simple read-only record in a new window (no data leaves the browser). */
+function printRecord(title: string, fields: [string, any][], footer: string) {
+  const w = window.open("", "_blank", "width=820,height=900");
+  if (!w) { toast.error("Allow pop-ups to print."); return; }
+  w.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;color:#001038;padding:32px}h1{font-size:20px;margin:0 0 16px}table{border-collapse:collapse;width:100%}td{border-top:1px solid #DCE4F0;padding:8px 6px;font-size:13px;vertical-align:top}td:first-child{color:#4F5D7A;width:34%;font-weight:600}p{font-size:11px;color:#4F5D7A;margin-top:20px}</style></head><body><h1>${escapeHtml(title)}</h1><table>${fields.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join("")}</table><p>${escapeHtml(footer)}</p></body></html>`);
+  w.document.close(); w.focus(); w.print();
+}
+
+function PeopleSection({ go }: { go?: (s: Section) => void }) {
   const [list, setList] = useState<any[]>([]);
   const [houses, setHouses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [view, setView] = useState<"active" | "archived">("active");
+  const [menu, setMenu] = useState<string | null>(null);
   const [invite, setInvite] = useState(false);
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", role: "SUPPORT_WORKER", password: "" });
+  const blankForm = { first_name: "", last_name: "", email: "", job_title: "Director", role: "DIRECTOR", password: "" };
+  const [form, setForm] = useState(blankForm);
   const [inviteHouses, setInviteHouses] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [editServicesFor, setEditServicesFor] = useState<any | null>(null);
   const [editHouses, setEditHouses] = useState<string[]>([]);
+  const [originalHouses, setOriginalHouses] = useState<string[]>([]);
   const [savingServices, setSavingServices] = useState(false);
+  const [moveFor, setMoveFor] = useState<any | null>(null);
+  const [moveHouses, setMoveHouses] = useState<any[]>([]);
+  const [mvFrom, setMvFrom] = useState("");
+  const [mvDest, setMvDest] = useState("");
+  const [mvWhy, setMvWhy] = useState("");
+  const [mvStep, setMvStep] = useState<1 | 2>(1);
+  const [historyFor, setHistoryFor] = useState<any | null>(null);
+  const [history, setHistory] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [archiveFor, setArchiveFor] = useState<any | null>(null);
+  const [retentionYears, setRetentionYears] = useState(5);
 
   const load = async () => {
     setLoading(true);
     try { const [u, h] = await Promise.all([apiClient.get("/users?limit=500"), apiClient.get("/houses?limit=500")]); setList(rows(u)); setHouses(rows(h)); }
     catch { toast.error("Failed to load users."); } finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    apiClient.get("/company-admin/retention").then((r: any) => { const y = Number(r?.data?.data?.retention_years ?? r?.data?.retention_years); if (y) setRetentionYears(y); }).catch(() => undefined);
+  }, []);
 
-  const filtered = list.filter(u => { const s = q.toLowerCase(); return !s || fullName(u).toLowerCase().includes(s) || (u.email || "").toLowerCase().includes(s) || roleLabel(u.role).toLowerCase().includes(s); });
+  const archivedCount = list.filter(u => statusOf(u) === "archived").length;
+  const inView = list.filter(u => view === "archived" ? statusOf(u) === "archived" : statusOf(u) !== "archived");
+  const filtered = inView.filter(u => { const s = q.toLowerCase(); return !s || `${fullName(u)} ${u.email || ""} ${titleOf(u)} ${roleLabel(u.role)}`.toLowerCase().includes(s); });
   const toggleIn = (arr: string[], id: string) => arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id];
+  const activeHouses = houses.filter(h => h.is_active !== false && h.status !== "closed");
+  const houseName = (id: string) => houses.find(h => h.id === id)?.name || "—";
 
+  const formFixed = isFixedTitle(form.job_title);
+  const setInviteTitle = (t: string) => setForm(f => ({ ...f, job_title: t, role: isFixedTitle(t) ? FIXED_INTERFACE[t] : (FLEX_DEFAULT[t] || "REGISTERED_MANAGER") }));
   const submitInvite = async () => {
-    if (!form.first_name || !form.last_name || !form.email) { toast.error("Name and email are required."); return; }
+    if (!(form.first_name.trim() || form.last_name.trim()) || !form.email.trim()) { toast.error("Name and email are required."); return; }
+    if (list.some(u => String(u.email || "").toLowerCase() === form.email.trim().toLowerCase())) { toast.error("This email address already has an account. Each email address has one interface."); return; }
     if (form.password.length < 8) { toast.error("Set a temporary password of at least 8 characters."); return; }
     setBusy(true);
-    try { await apiClient.post("/users", { ...form, house_ids: inviteHouses }); toast.success("Account created. Share the temporary password securely with the user — no email invitation is sent."); setInvite(false); setForm({ first_name: "", last_name: "", email: "", role: "SUPPORT_WORKER", password: "" }); setInviteHouses([]); load(); }
-    catch (e: any) { toast.error(errMsg(e, "Failed to invite user.")); } finally { setBusy(false); }
+    try {
+      await apiClient.post("/users", { ...form, email: form.email.trim(), house_ids: inviteHouses });
+      toast.success("Account created. Share the temporary password securely with the user — no email invitation is sent.");
+      setInvite(false); setForm(blankForm); setInviteHouses([]); setView("active"); load();
+    }
+    catch (e: any) { const m = errMsg(e, "Failed to invite user."); toast.error(/already in use/i.test(m) ? "This email address already has an account. Each email address has one interface." : m); } finally { setBusy(false); }
   };
   const toggleStatus = async (u: any) => {
-    const active = String(u.status || (u.is_active ? "active" : "inactive")).toLowerCase() === "active";
+    setMenu(null);
+    const active = statusOf(u) === "active";
     try { await apiClient.patch(`/users/${u.id}/${active ? "suspend" : "activate"}`, {}); toast.success(active ? "User suspended." : "User activated."); load(); }
     catch (e: any) { toast.error(errMsg(e, "Failed to update user.")); }
   };
-  const changeRole = async (u: any, role: string) => {
+  const changeInterface = async (u: any, role: string) => {
     try { await apiClient.patch(`/users/${u.id}`, { role }); toast.success("Role updated."); load(); }
     catch (e: any) { toast.error(errMsg(e, "Failed to update role.")); }
   };
+  const changeTitle = async (u: any, job_title: string) => {
+    const patch: any = { job_title };
+    if (isFixedTitle(job_title)) patch.role = FIXED_INTERFACE[job_title];
+    else if (String(u.role).toUpperCase() === "ADMIN") patch.role = FLEX_DEFAULT[job_title] || "REGISTERED_MANAGER";
+    try { await apiClient.patch(`/users/${u.id}`, patch); toast.success("Role updated."); load(); }
+    catch (e: any) { toast.error(errMsg(e, "Failed to update role.")); }
+  };
+
   const [loadingCurrentHouses, setLoadingCurrentHouses] = useState(false);
   const [loadHousesFailed, setLoadHousesFailed] = useState(false);
   const openEditServices = async (u: any) => {
-    setEditServicesFor(u); setEditHouses([]); setLoadingCurrentHouses(true); setLoadHousesFailed(false);
-    // Field report 19 Oct 2026: the modal always opened with every box unchecked, even when the
-    // user already had a service assigned — saving then looked like it did nothing, because
-    // reopening showed the same empty state regardless of whether the save actually worked.
-    // Prefill from the user's ACTUAL current assignment instead of assuming none.
+    setMenu(null);
+    setEditServicesFor(u); setEditHouses([]); setOriginalHouses([]); setLoadingCurrentHouses(true); setLoadHousesFailed(false);
+    // Prefill from the user's ACTUAL current assignment; a failed load blocks saving so real
+    // allocations are never wiped by mistake (field report 19 Oct 2026).
     try {
       const r: any = await apiClient.get(`/users/${u.id}/houses`);
       const current = rows(r).map((h: any) => h.id).filter(Boolean);
-      setEditHouses(current);
-    } catch {
-      // Safe handover fix (Admin setup, 19 Oct 2026): a failed load must BLOCK saving, not fall
-      // back to an empty list — proceeding here would silently wipe every real allocation this
-      // person has, mistaken for "the admin chose to remove everything."
-      setLoadHousesFailed(true);
-    }
+      setEditHouses(current); setOriginalHouses(current);
+    } catch { setLoadHousesFailed(true); }
     finally { setLoadingCurrentHouses(false); }
   };
   const saveServices = async () => {
@@ -352,44 +426,131 @@ function PeopleSection() {
     catch (e: any) { toast.error(errMsg(e, "Failed to update services.")); } finally { setSavingServices(false); }
   };
 
+  const openMove = async (u: any) => {
+    setMenu(null);
+    setMoveFor(u); setMvDest(""); setMvWhy(""); setMvStep(1); setMoveHouses([]); setMvFrom("");
+    try { const r: any = await apiClient.get(`/users/${u.id}/houses`); const hs = rows(r); setMoveHouses(hs); setMvFrom(hs[0]?.id || ""); } catch { /* no current service */ }
+  };
+  const reviewMove = () => {
+    if (!mvDest) { toast.error("Choose a destination service."); return; }
+    if (!mvWhy.trim()) { toast.error("Add a short reason for the move."); return; }
+    setMvStep(2);
+  };
+  const confirmMove = async () => {
+    if (!moveFor) return;
+    setBusy(true);
+    const fromName = mvFrom ? houseName(mvFrom) : "";
+    try {
+      await apiClient.post(`/company-admin/users/${moveFor.id}/move`, { from_house_id: mvFrom || null, to_house_id: mvDest, reason: mvWhy.trim() });
+      toast.success(fromName ? `Move complete. Records from ${fromName} stay with ${fromName}.` : "Services updated.");
+      setMoveFor(null); load();
+    } catch (e: any) { toast.error(errMsg(e, "Failed to move staff member.")); } finally { setBusy(false); }
+  };
+
+  const openHistory = async (u: any) => {
+    setMenu(null);
+    setHistoryFor(u); setHistory([]); setLoadingHistory(true);
+    try { setHistory(rows(await apiClient.get(`/company-admin/users/${u.id}/assignments`))); }
+    catch (e: any) { toast.error(errMsg(e, "Failed to load assignment history.")); } finally { setLoadingHistory(false); }
+  };
+  const historyNote = (h: any) => [h.started_by_name ? `Allocation added · ${h.started_by_name}` : "", h.end_reason || "", h.ended_at ? `records kept with ${h.house_name}` : ""].filter(Boolean).join(" · ");
+  const printHistory = () => {
+    if (!historyFor) return;
+    printRecord(`Assignment history — ${fullName(historyFor)}`,
+      [["Job title", titleOf(historyFor)], ["Interface", roleLabel(historyFor.role)],
+       ...history.map((h: any) => [h.house_name, `${fmtDay(h.started_at)} → ${h.ended_at ? fmtDay(h.ended_at) : "current"}${historyNote(h) ? ` · ${historyNote(h)}` : ""}`] as [string, string])],
+      "Printed from OrdinCore.");
+  };
+
+  const confirmArchive = async () => {
+    if (!archiveFor) return;
+    setBusy(true);
+    try {
+      await apiClient.post(`/company-admin/users/${archiveFor.id}/archive`, {});
+      toast.success(`${fullName(archiveFor)} archived. Their records are kept until ${fmtDay(addYears(new Date(), retentionYears).toISOString())}.`);
+      setArchiveFor(null); load();
+    } catch (e: any) { toast.error(errMsg(e, "Failed to archive.")); } finally { setBusy(false); }
+  };
+  const reactivate = async (u: any) => {
+    try { await apiClient.post(`/company-admin/users/${u.id}/reactivate`, {}); toast.success("User activated."); setView("active"); load(); }
+    catch (e: any) { toast.error(errMsg(e, "Failed to update user.")); }
+  };
+
+  const tabCls = (on: boolean) => `px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
+  const btnG = "inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted";
+  const menuItem = "w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-md";
+
   return (
-    <Panel title={`People & Access (${filtered.length})`} right={
-      <div className="flex items-center gap-2">
+    <Panel title={`People & Access (${inView.length})`} right={
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+          <button className={tabCls(view === "active")} onClick={() => { setView("active"); setMenu(null); }}>Active</button>
+          <button className={tabCls(view === "archived")} onClick={() => { setView("archived"); setMenu(null); }}>Archived ({archivedCount})</button>
+        </div>
         <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-background text-sm w-44" /></div>
-        <button onClick={() => setInvite(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold"><UserPlus size={15} /> Create account</button>
+        <button onClick={() => setInvite(true)} className={btnP}><UserPlus size={15} /> Create account</button>
       </div>}>
       {loading ? <Spinner /> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-muted-foreground border-b border-border">
-              <th className="py-2 pr-3 font-semibold">Name</th><th className="py-2 pr-3 font-semibold">Email</th><th className="py-2 pr-3 font-semibold">Role</th><th className="py-2 pr-3 font-semibold">Service(s)</th><th className="py-2 pr-3 font-semibold">Status</th><th className="py-2 pr-3 font-semibold">Last sign-in</th><th className="py-2 font-semibold text-right">Actions</th></tr></thead>
+            <thead><tr className={thRow}>
+              <th className="py-2.5 pr-3">Name</th><th className="py-2.5 pr-3">Email</th><th className="py-2.5 pr-3">Job title</th><th className="py-2.5 pr-3">Interface</th><th className="py-2.5 pr-3">Service(s)</th><th className="py-2.5 pr-3">Status</th><th className="py-2.5 pr-3">Last sign-in</th><th className="py-2.5 text-right">Actions</th></tr></thead>
             <tbody>
               {filtered.map(u => {
-                const active = String(u.status || (u.is_active ? "active" : "inactive")).toLowerCase() === "active";
+                const st = statusOf(u);
+                const archived = st === "archived";
+                const active = st === "active";
+                const title = titleOf(u);
+                const fixed = isFixedTitle(title);
+                const titleOptions = JOB_TITLES.includes(title) ? JOB_TITLES : [title, ...JOB_TITLES];
                 return (
-                  <tr key={u.id} className="border-b border-border/60">
-                    <td className="py-2.5 pr-3"><div className="flex items-center gap-2"><span className="w-7 h-7 rounded-full bg-muted text-foreground/70 text-[11px] font-semibold flex items-center justify-center">{initials(fullName(u))}</span><span className="font-medium text-foreground">{fullName(u)}</span>{u.mfa_enabled ? <Lock size={12} className="text-emerald-600" /> : null}</div></td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">{u.email}</td>
-                    <td className="py-2.5 pr-3">
-                      <select value={String(u.role || "").toUpperCase()} onChange={e => changeRole(u, e.target.value)} className="rounded-lg border border-border bg-background px-2 py-1 text-xs">
-                        {ROLES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
-                      </select>
+                  <tr key={u.id} className={`${rowCls} ${menu === u.id ? "bg-muted/50" : ""}`}>
+                    <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">{initials(fullName(u))}</span><span className="font-semibold text-foreground">{fullName(u)}</span>{u.mfa_enabled ? <Lock size={12} className="text-emerald-600" /> : null}</div></td>
+                    <td className="py-3 pr-3 text-muted-foreground">{u.email}</td>
+                    <td className="py-3 pr-3">
+                      {archived ? <span className="text-foreground">{title}</span> : (
+                        <select aria-label="Job title" value={title} onChange={e => changeTitle(u, e.target.value)} className="rounded-lg border border-border bg-background px-2 py-1 text-xs max-w-[190px]">
+                          {titleOptions.map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>)}
                     </td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">{u.assigned_house_name || "—"}</td>
-                    <td className="py-2.5 pr-3">{active ? <Badge tone="green">Active</Badge> : <Badge tone="slate">Inactive</Badge>}</td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">{ago(u.last_login)}</td>
-                    <td className="py-2.5 text-right whitespace-nowrap">
-                      <button onClick={() => openEditServices(u)} className="text-xs font-medium text-muted-foreground border border-border rounded px-2.5 py-1 hover:bg-muted mr-2">Edit services</button>
-                      <button onClick={() => toggleStatus(u)} className={`text-xs font-semibold rounded px-2.5 py-1 border ${active ? "text-amber-700 border-amber-300 hover:bg-amber-50" : "text-emerald-700 border-emerald-300 hover:bg-emerald-50"}`}>{active ? "Suspend" : "Activate"}</button>
+                    <td className="py-3 pr-3">
+                      {archived || fixed ? <Badge tone="blue">{roleLabel(u.role)}</Badge> : (
+                        <select aria-label="Interface" value={String(u.role || "").toUpperCase()} onChange={e => changeInterface(u, e.target.value)} className="rounded-lg border border-border bg-background px-2 py-1 text-xs">
+                          {FLEX_INTERFACES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
+                        </select>)}
+                    </td>
+                    <td className="py-3 pr-3 text-muted-foreground">{u.assigned_house_name || "—"}</td>
+                    <td className="py-3 pr-3">{archived ? <Badge tone="red">Archived</Badge> : active ? <Badge tone="green">Active</Badge> : <Badge tone="slate">Inactive</Badge>}</td>
+                    <td className="py-3 pr-3 text-muted-foreground">{ago(u.last_login)}</td>
+                    <td className="py-3 text-right whitespace-nowrap relative">
+                      {archived ? (
+                        <>
+                          <button onClick={() => go?.("retention")} className={`${btnG} mr-2`}>View records</button>
+                          <button onClick={() => reactivate(u)} className="inline-flex items-center gap-1 text-xs font-semibold rounded-lg px-2.5 py-1.5 border text-emerald-700 border-emerald-300 hover:bg-emerald-50"><RefreshCw size={13} /> Reactivate account</button>
+                        </>
+                      ) : (
+                        <>
+                          <button onClick={() => openMove(u)} className={`${btnG} mr-2`}><ArrowLeftRight size={13} /> Move</button>
+                          <button onClick={() => openEditServices(u)} className={`${btnG} mr-2`}>Edit services</button>
+                          <button onClick={() => setMenu(menu === u.id ? null : u.id)} aria-haspopup="menu" aria-expanded={menu === u.id} aria-label="More actions" className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border hover:bg-muted align-middle"><MoreHorizontal size={16} /></button>
+                          {menu === u.id && (
+                            <div role="menu" className="absolute right-0 top-full mt-1 z-20 w-52 rounded-2xl border border-border bg-card shadow-xl p-1 text-left">
+                              <button role="menuitem" className={menuItem} onClick={() => openHistory(u)}>Assignment history</button>
+                              <button role="menuitem" className={menuItem} onClick={() => toggleStatus(u)}>{active ? "Suspend" : "Activate"}</button>
+                              <button role="menuitem" className={`${menuItem} text-red-700`} onClick={() => { setMenu(null); setArchiveFor(u); }}>Archive account</button>
+                            </div>)}
+                        </>
+                      )}
                     </td>
                   </tr>
                 );
               })}
-              {filtered.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No users found.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-muted-foreground">No users found.</td></tr>}
             </tbody>
           </table>
         </div>
       )}
+
       {invite && (
         <Modal title="Create account" onClose={() => setInvite(false)}>
           <p className="text-xs text-muted-foreground -mt-1 mb-1">This creates the account immediately with a temporary password. No email invitation is sent — share the password securely with the user, who signs in and can change it.</p>
@@ -398,12 +559,19 @@ function PeopleSection() {
             <Field label="Last name"><input className={inputCls} value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} /></Field>
           </div>
           <Field label="Email"><input className={inputCls} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
-          <Field label="Role"><select className={inputCls} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>{ROLES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}</select></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Job title"><select className={inputCls} value={form.job_title} onChange={e => setInviteTitle(e.target.value)}>{JOB_TITLES.map(t => <option key={t} value={t}>{t}</option>)}</select></Field>
+            <Field label="Interface">
+              {formFixed ? <input className={inputCls} value={roleLabel(form.role)} disabled />
+                : <select className={inputCls} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>{FLEX_INTERFACES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}</select>}
+            </Field>
+          </div>
+          <p className="text-[11px] text-muted-foreground -mt-1">{formFixed ? `The interface is fixed for this job title: ${roleLabel(FIXED_INTERFACE[form.job_title])}.` : "Choose which interface this person uses. Each email address has one interface. Admin is kept for Company Admins."}</p>
           <Field label="Temporary password"><input className={inputCls} type="text" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="They can change it after first sign-in" /></Field>
           <Field label="Service(s)">
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2 space-y-1">
               {houses.length === 0 && <p className="text-xs text-muted-foreground px-1">No services set up yet.</p>}
-              {houses.filter(h => h.is_active !== false).map(h => (
+              {activeHouses.map(h => (
                 <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-0.5">
                   <input type="checkbox" checked={inviteHouses.includes(h.id)} onChange={() => setInviteHouses(toggleIn(inviteHouses, h.id))} />
                   {h.name}
@@ -412,7 +580,7 @@ function PeopleSection() {
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">Which service(s)/site(s) this person works at. Leave unchecked for a role with no single-service scope.</p>
           </Field>
-          <div className="flex justify-end gap-2 pt-1"><button onClick={() => setInvite(false)} className="px-4 py-2 rounded-lg border border-border text-sm">Cancel</button><button onClick={submitInvite} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{busy ? "Creating…" : "Create account"}</button></div>
+          <ModalActions onCancel={() => setInvite(false)} onOk={submitInvite} busy={busy} okLabel={busy ? "Creating…" : "Create account"} />
         </Modal>
       )}
 
@@ -426,15 +594,79 @@ function PeopleSection() {
             </div>
           ) : (
             <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-2 space-y-1">
-              {houses.filter(h => h.is_active !== false).map(h => (
-                <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-0.5">
-                  <input type="checkbox" checked={editHouses.includes(h.id)} onChange={() => setEditHouses(toggleIn(editHouses, h.id))} />
-                  {h.name}
-                </label>
-              ))}
+              {activeHouses.map(h => {
+                const ending = originalHouses.includes(h.id) && !editHouses.includes(h.id);
+                return (
+                  <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-0.5">
+                    <input type="checkbox" checked={editHouses.includes(h.id)} onChange={() => setEditHouses(toggleIn(editHouses, h.id))} />
+                    <span className={ending ? "line-through text-muted-foreground" : ""}>{h.name}</span>
+                    {ending && <span className="ml-auto text-[11px] text-muted-foreground">records kept with {h.name}</span>}
+                  </label>
+                );
+              })}
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-3"><button onClick={() => setEditServicesFor(null)} className="px-4 py-2 rounded-lg border border-border text-sm">Cancel</button><button onClick={saveServices} disabled={savingServices || loadingCurrentHouses || loadHousesFailed} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{savingServices ? "Saving…" : "Save services"}</button></div>
+          <ModalActions onCancel={() => setEditServicesFor(null)} onOk={saveServices} busy={savingServices || loadingCurrentHouses || loadHousesFailed} okLabel={savingServices ? "Saving…" : "Save services"} />
+        </Modal>
+      )}
+
+      {moveFor && (
+        <Modal title={`Move ${fullName(moveFor)}`} onClose={() => setMoveFor(null)}>
+          <p className="text-xs text-muted-foreground -mt-1">{titleOf(moveFor)} · {roleLabel(moveFor.role)} interface</p>
+          <div className="flex gap-1.5"><span className="h-1 flex-1 rounded-full bg-primary" /><span className={`h-1 flex-1 rounded-full ${mvStep === 2 ? "bg-primary" : "bg-border"}`} /></div>
+          {mvStep === 1 ? (
+            <>
+              <p className="text-xs text-muted-foreground">Moves this person to a different service. Records they created stay with the service where they were created, and its managers can still see them.</p>
+              <Field label="Current service">
+                {moveHouses.length > 1
+                  ? <select className={inputCls} value={mvFrom} onChange={e => setMvFrom(e.target.value)}>{moveHouses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
+                  : <input className={inputCls} value={moveHouses[0]?.name || "—"} disabled />}
+              </Field>
+              <Field label="New service"><select className={inputCls} value={mvDest} onChange={e => setMvDest(e.target.value)}><option value="">Choose…</option>{activeHouses.filter(h => h.id !== mvFrom).map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select></Field>
+              <Field label="Reason"><textarea className={inputCls} rows={3} value={mvWhy} onChange={e => setMvWhy(e.target.value)} /></Field>
+              <ModalActions onCancel={() => setMoveFor(null)} onOk={reviewMove} busy={!mvDest || !mvWhy.trim()} okLabel="Review move" />
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground bg-muted/50 rounded-lg p-3">
+                <span className="truncate">{mvFrom ? houseName(mvFrom) : "—"}</span><ArrowRight size={16} className="text-primary shrink-0" /><span className="truncate">{houseName(mvDest)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">Reason: “{mvWhy.trim()}”.</p>
+              {mvFrom && (
+                <ul className="text-xs text-muted-foreground space-y-1 rounded-lg border border-border p-3">
+                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-emerald-600 shrink-0" /> Records they created at {houseName(mvFrom)} stay with {houseName(mvFrom)}.</li>
+                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-emerald-600 shrink-0" /> Their access to {houseName(mvFrom)} ends on the move date. The move is added to their assignment history.</li>
+                </ul>
+              )}
+              <ModalActions onCancel={() => setMvStep(1)} cancelLabel="Back" onOk={confirmMove} busy={busy} okLabel="Confirm move" />
+            </>
+          )}
+        </Modal>
+      )}
+
+      {historyFor && (
+        <Modal title={`Assignment history — ${fullName(historyFor)}`} onClose={() => setHistoryFor(null)}>
+          <p className="text-xs text-muted-foreground -mt-1">{titleOf(historyFor)} · {roleLabel(historyFor.role)} interface</p>
+          {loadingHistory ? <Spinner /> : history.length === 0 ? <p className="text-sm text-muted-foreground">No assignment history recorded.</p> : (
+            <ol className="relative border-l-2 border-border ml-1.5 space-y-4 py-1">
+              {history.map((h: any) => (
+                <li key={h.id} className="pl-4 relative">
+                  <span className={`absolute -left-[7px] top-1 w-3 h-3 rounded-full ${h.ended_at ? "bg-border" : "bg-primary"}`} />
+                  <div className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-foreground">{h.house_name}</span><span className="text-xs text-muted-foreground">{fmtDay(h.started_at)} → {h.ended_at ? fmtDay(h.ended_at) : "current"}</span></div>
+                  {historyNote(h) && <p className="text-xs text-muted-foreground mt-0.5">{historyNote(h)}</p>}
+                </li>
+              ))}
+            </ol>
+          )}
+          <ModalActions onCancel={printHistory} cancelLabel="Print" onOk={() => setHistoryFor(null)} okLabel="Close" />
+        </Modal>
+      )}
+
+      {archiveFor && (
+        <Modal title={`Archive ${fullName(archiveFor)}?`} onClose={() => setArchiveFor(null)}>
+          <p className="text-sm text-muted-foreground">They can no longer sign in. Their account and everything they created stay read-only and are kept for your retention period. You can still view and print their records from Data &amp; Retention.</p>
+          <p className="text-xs text-muted-foreground rounded-lg bg-muted/60 p-3">Kept until {fmtDay(addYears(new Date(), retentionYears).toISOString())} under your retention policy.</p>
+          <ModalActions onCancel={() => setArchiveFor(null)} onOk={confirmArchive} busy={busy} okLabel="Archive account" danger />
         </Modal>
       )}
     </Panel>
@@ -476,7 +708,7 @@ function ServicesSection() {
   };
 
   return (
-    <Panel title={`Services (${list.length})`} right={<button onClick={() => setAdd(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold"><Plus size={15} /> Add service</button>}>
+    <Panel title={`Services (${list.length})`} right={<button onClick={() => setAdd(true)} className={btnP}><Plus size={15} /> Add service</button>}>
       {loading ? <Spinner /> : list.length === 0 ? <p className="text-sm text-muted-foreground">No services yet.</p> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {list.map(h => (
@@ -516,7 +748,7 @@ function ServicesSection() {
           <Field label="Care model / sector"><select className={inputCls} value={form.sector} onChange={e => setForm({ ...form, sector: e.target.value })}><option value="">Choose a care model…</option><option value="SUPPORTED_LIVING">Supported Living</option><option value="DOMICILIARY">Domiciliary / Home Care</option></select><p className="text-[11px] text-muted-foreground mt-1">Determines the signal themes and governance taxonomy for this service.</p></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="City"><input className={inputCls} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} /></Field><Field label="Postcode"><input className={inputCls} value={form.postcode} onChange={e => setForm({ ...form, postcode: e.target.value })} /></Field></div>
           <Field label="Address"><input className={inputCls} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></Field>
-          <div className="flex justify-end gap-2 pt-1"><button onClick={() => setAdd(false)} className="px-4 py-2 rounded-lg border border-border text-sm">Cancel</button><button onClick={submit} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{busy ? "Adding…" : "Add service"}</button></div>
+          <div className="flex justify-end gap-2 pt-1"><button onClick={() => setAdd(false)} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">Cancel</button><button onClick={submit} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{busy ? "Adding…" : "Add service"}</button></div>
         </Modal>
       )}
     </Panel>
@@ -541,6 +773,24 @@ function ServiceUsersSection() {
   const [addOpen, setAddOpen] = useState(false);
   const [addForm, setAddForm] = useState({ house_id: "", first_name: "", last_name: "" });
   const [addBusy, setAddBusy] = useState(false);
+  const [view, setView] = useState<"active" | "inactive">("active");
+  const [deact, setDeact] = useState<any | null>(null);
+  const [deactWhy, setDeactWhy] = useState("");
+  const [deactBusy, setDeactBusy] = useState(false);
+  const isActive = (su: any) => su.is_active !== false;
+  const inactiveCount = list.filter(su => !isActive(su)).length;
+  const shown = list.filter(su => view === "active" ? isActive(su) : !isActive(su));
+  const confirmDeactivate = async () => {
+    if (!deact) return;
+    if (!deactWhy.trim()) { toast.error("Add a short reason."); return; }
+    setDeactBusy(true);
+    try { await apiClient.post(`/company-admin/service-users/${deact.id}/deactivate`, { reason: deactWhy.trim() }); toast.success(`${fullName(deact)} deactivated.`); setDeact(null); setDeactWhy(""); load(); }
+    catch (e: any) { toast.error(errMsg(e, "Failed to deactivate service user.")); } finally { setDeactBusy(false); }
+  };
+  const reactivateSU = async (su: any) => {
+    try { await apiClient.post(`/company-admin/service-users/${su.id}/reactivate`, {}); toast.success(`${fullName(su)} reactivated.`); setView("active"); load(); }
+    catch (e: any) { toast.error(errMsg(e, "Failed to reactivate service user.")); }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -590,25 +840,48 @@ function ServiceUsersSection() {
   const outTotal = (Number(out.open_actions) || 0) + (Number(out.open_risks) || 0) + (Number(out.open_escalations) || 0) + (Number(out.open_interventions) || 0);
 
   return (
-    <Panel title={`Service Users (${list.length})`} right={<button onClick={() => setAddOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold"><UserPlus size={15} /> Add client</button>}>
-      {loading ? <Spinner /> : list.length === 0 ? <p className="text-sm text-muted-foreground">No service users yet.</p> : (
+    <Panel title={`Service Users (${shown.length})`} right={
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+          <button className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${view === "active" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("active")}>Active</button>
+          <button className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${view === "inactive" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("inactive")}>Inactive ({inactiveCount})</button>
+        </div>
+        <button onClick={() => setAddOpen(true)} className={btnP}><UserPlus size={15} /> Add client</button>
+      </div>}>
+      {loading ? <Spinner /> : shown.length === 0 ? <p className="text-sm text-muted-foreground">No service users yet.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="py-2 pr-3 font-semibold">Name</th><th className="py-2 pr-3 font-semibold">Current service</th><th className="py-2 font-semibold text-right">Actions</th></tr></thead>
+            <thead><tr className={thRow}><th className="py-2.5 pr-3">Name</th><th className="py-2.5 pr-3">Current service</th><th className="py-2.5 pr-3">Status</th><th className="py-2.5 text-right">Actions</th></tr></thead>
             <tbody>
-              {list.map(su => (
-                <tr key={su.id} className="border-b border-border/60">
-                  <td className="py-2.5 pr-3 font-medium text-foreground">{fullName(su)}</td>
-                  <td className="py-2.5 pr-3 text-muted-foreground">{su.house_name || houses.find(h => h.id === su.house_id)?.name || "—"}</td>
-                  <td className="py-2.5 text-right whitespace-nowrap">
-                    <button onClick={() => openHistory(su)} className="text-xs font-medium text-muted-foreground border border-border rounded px-2.5 py-1 hover:bg-muted inline-flex items-center gap-1 mr-2"><Calendar size={13} /> History</button>
-                    <button onClick={() => openTransfer(su)} className="text-xs font-semibold text-primary border border-primary/30 rounded px-2.5 py-1 hover:bg-primary/10 inline-flex items-center gap-1"><ArrowLeftRight size={13} /> Transfer</button>
+              {shown.map(su => (
+                <tr key={su.id} className={rowCls}>
+                  <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">{initials(fullName(su))}</span><span className="font-semibold text-foreground">{fullName(su)}</span></div></td>
+                  <td className="py-3 pr-3 text-muted-foreground">{su.house_name || houses.find(h => h.id === su.house_id)?.name || "—"}</td>
+                  <td className="py-3 pr-3">{isActive(su) ? <Badge tone="green">Active</Badge> : <span title={su.deactivation_reason || undefined}><Badge tone="slate">Inactive</Badge></span>}</td>
+                  <td className="py-3 text-right whitespace-nowrap">
+                    <button onClick={() => openHistory(su)} className="text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted inline-flex items-center gap-1 mr-2"><Calendar size={13} /> History</button>
+                    {isActive(su) ? (
+                      <>
+                        <button onClick={() => openTransfer(su)} className="text-xs font-semibold text-primary border border-primary/30 rounded-lg px-2.5 py-1.5 hover:bg-primary/10 inline-flex items-center gap-1 mr-2"><ArrowLeftRight size={13} /> Transfer</button>
+                        <button onClick={() => { setDeact(su); setDeactWhy(""); }} className="text-xs font-semibold text-red-700 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 inline-flex items-center gap-1"><UserX size={13} /> Deactivate</button>
+                      </>
+                    ) : (
+                      <button onClick={() => reactivateSU(su)} className="text-xs font-semibold text-emerald-700 border border-emerald-300 rounded-lg px-2.5 py-1.5 hover:bg-emerald-50 inline-flex items-center gap-1"><UserCheck size={13} /> Reactivate</button>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {deact && (
+        <Modal title={`Deactivate ${fullName(deact)}?`} onClose={() => setDeact(null)}>
+          <p className="text-sm text-muted-foreground">Use this when they are discharged or leave your care. Their placement history and records stay read-only and are kept for your retention period.</p>
+          <Field label="Reason"><textarea className={inputCls} rows={3} value={deactWhy} onChange={e => setDeactWhy(e.target.value)} /></Field>
+          <ModalActions onCancel={() => setDeact(null)} onOk={confirmDeactivate} busy={deactBusy || !deactWhy.trim()} okLabel="Deactivate" danger />
+        </Modal>
       )}
 
       {transfer && (
@@ -619,7 +892,7 @@ function ServiceUsersSection() {
               <Field label="Current service"><input className={inputCls} value={transfer.house_name || houseName(transfer.house_id)} disabled /></Field>
               <Field label="Destination service"><select className={inputCls} value={dest} onChange={e => setDest(e.target.value)}><option value="">Choose…</option>{houses.filter(h => h.id !== transfer.house_id && (h.is_active !== false)).map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select></Field>
               <Field label="Reason"><textarea className={inputCls} rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Why is this service user moving?" /></Field>
-              <div className="flex justify-end gap-2 pt-1"><button onClick={() => setTransfer(null)} className="px-4 py-2 rounded-lg border border-border text-sm">Cancel</button><button onClick={proceed} disabled={!dest || !reason.trim()} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">Review transfer</button></div>
+              <div className="flex justify-end gap-2 pt-1"><button onClick={() => setTransfer(null)} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">Cancel</button><button onClick={proceed} disabled={!dest || !reason.trim()} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">Review transfer</button></div>
             </>
           ) : (
             <>
@@ -646,7 +919,7 @@ function ServiceUsersSection() {
                 )}
                 {preview?.outstanding?.total_signals != null && <p className="text-[11px] text-muted-foreground mt-2">Governance history ({preview.outstanding.total_signals} signal{preview.outstanding.total_signals === 1 ? "" : "s"}) stays with the originating service.</p>}
               </div>
-              <div className="flex justify-end gap-2 pt-3"><button onClick={() => setStep("form")} disabled={busy} className="px-4 py-2 rounded-lg border border-border text-sm">Back</button><button onClick={submit} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{busy ? "Transferring…" : "Confirm transfer"}</button></div>
+              <div className="flex justify-end gap-2 pt-3"><button onClick={() => setStep("form")} disabled={busy} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">Back</button><button onClick={submit} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{busy ? "Transferring…" : "Confirm transfer"}</button></div>
             </>
           )}
         </Modal>
@@ -683,7 +956,7 @@ function ServiceUsersSection() {
             <Field label="First name"><input className={inputCls} value={addForm.first_name} onChange={e => setAddForm({ ...addForm, first_name: e.target.value })} /></Field>
             <Field label="Last name"><input className={inputCls} value={addForm.last_name} onChange={e => setAddForm({ ...addForm, last_name: e.target.value })} /></Field>
           </div>
-          <div className="flex justify-end gap-2 pt-1"><button onClick={() => setAddOpen(false)} className="px-4 py-2 rounded-lg border border-border text-sm">Cancel</button><button onClick={submitAdd} disabled={addBusy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{addBusy ? "Adding…" : "Add client"}</button></div>
+          <div className="flex justify-end gap-2 pt-1"><button onClick={() => setAddOpen(false)} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">Cancel</button><button onClick={submitAdd} disabled={addBusy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{addBusy ? "Adding…" : "Add client"}</button></div>
         </Modal>
       )}
     </Panel>
@@ -775,7 +1048,7 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
         </div>
         <label className="text-[11px] text-muted-foreground block mt-3 mb-1">Reason for the change <span className="text-red-500">*</span></label>
         <input value={schedForm.reason} onChange={(e) => setSchedForm({ ...schedForm, reason: e.target.value })} placeholder="Why the schedule is changing" className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
-        <div className="flex justify-end mt-3"><button onClick={saveSchedule} disabled={schedSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{schedSaving ? "Saving…" : "Save for future periods"}</button></div>
+        <div className="flex justify-end mt-3"><button onClick={saveSchedule} disabled={schedSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{schedSaving ? "Saving…" : "Save for future periods"}</button></div>
         {Array.isArray(sched?.history) && sched.history.length > 0 && (
           <div className="mt-4 border-t border-border pt-3">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Schedule change history</div>
@@ -866,7 +1139,7 @@ function SecuritySection({ data, onChanged }: { data: Overview | null; onChanged
           <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">MFA policy target</span><span className="block text-xs text-muted-foreground">Records the organisation's requirement. Coverage is shown separately; this control does not claim that authentication enforcement is live.</span></span><input type="checkbox" checked={form.mfa_required} onChange={e => setForm({ ...form, mfa_required: e.target.checked })} className="w-5 h-5" /></label>
           <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">Idle-timeout policy target (minutes)</span><span className="block text-xs text-muted-foreground">Records the organisation's target. Actual token expiry remains controlled by the platform authentication service.</span></span><input type="number" min={5} max={480} value={form.session_timeout_minutes} onChange={e => setForm({ ...form, session_timeout_minutes: Number(e.target.value) })} className="w-24 rounded-lg border-2 border-border bg-background p-2 text-sm" /></label>
           <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">Data exports restricted</span><span className="block text-xs text-muted-foreground">Enforced by server roles. A Company Admin cannot switch this protection off.</span></span><input type="checkbox" checked disabled className="w-5 h-5" /></label>
-          <div className="flex justify-end"><button onClick={save} disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{saving ? "Saving…" : "Save policy"}</button></div>
+          <div className="flex justify-end"><button onClick={save} disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{saving ? "Saving…" : "Save policy"}</button></div>
         </div>
       </Panel>
       <Panel title={`Access reviews due${reviewsErr ? "" : ` (${reviews.length})`}`}>
@@ -988,15 +1261,124 @@ function AuditLogPanel() {
 }
 
 /* ---------- Data & Retention ---------- */
+const RETENTION_STARTS: { value: string; label: string }[] = [
+  { value: "archived_date", label: "The date they leave or are discharged" },
+  { value: "last_activity", label: "The date of their last activity" },
+  { value: "end_of_service", label: "The date the service closes" },
+];
 function RetentionSection(_props: { data: Overview | null }) {
+  const [years, setYears] = useState(5);
+  const [start, setStart] = useState("archived_date");
+  const [saved, setSaved] = useState({ years: 5, start: "archived_date" });
+  const [saving, setSaving] = useState(false);
+  const [arch, setArch] = useState<{ staff: any[]; service_users: any[] }>({ staff: [], service_users: [] });
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<"staff" | "clients">("staff");
+  const [aq, setAq] = useState("");
+  const [view, setView] = useState<any | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const r: any = await apiClient.get("/company-admin/archive");
+      const d = r?.data?.data ?? r?.data ?? {};
+      setArch({ staff: d.staff || [], service_users: d.service_users || [] });
+      if (d.policy) { const y = Number(d.policy.retention_years) || 5; const st = d.policy.retention_start || "archived_date"; setYears(y); setStart(st); setSaved({ years: y, start: st }); }
+    } catch (e: any) { toast.error(errMsg(e, "Failed to load archive.")); } finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+  const dirty = years !== saved.years || start !== saved.start;
+  const saveRetention = async () => {
+    setSaving(true);
+    try { await apiClient.patch("/company-admin/retention", { retention_years: years, retention_start: start }); toast.success("Retention policy saved."); load(); }
+    catch (e: any) { toast.error(errMsg(e, "Failed to save the retention policy.")); } finally { setSaving(false); }
+  };
+
+  const staffRows = arch.staff.map((s: any) => ({
+    id: s.id, name: s.name, sub: `${titleOf(s)} · ${roleLabel(s.role)} interface`, service: s.services || "—", archived: s.archived_at, until: s.review_due_at, kind: "Staff record",
+    fields: [["Name", s.name], ["Email", s.email], ["Job title", titleOf(s)], ["Interface", roleLabel(s.role)], ["Services worked at", s.services || "—"], ["Status", "Archived"]] as [string, any][],
+  }));
+  const clientRows = arch.service_users.map((c: any) => ({
+    id: c.id, name: c.name, sub: "Service user", service: c.house_name || "—", archived: c.deactivated_at || c.updated_at, until: c.review_due_at, kind: "Service user record",
+    fields: [["Name", c.name], ["Last service", c.house_name || "—"], ["Discharged", fmtDay(c.deactivated_at || c.updated_at)], ...(c.deactivation_reason ? [["Reason", c.deactivation_reason]] : [])] as [string, any][],
+  }));
+  const pool = tab === "staff" ? staffRows : clientRows;
+  const aqq = aq.trim().toLowerCase();
+  const shown = pool.filter(r => !aqq || `${r.name} ${r.sub} ${r.service}`.toLowerCase().includes(aqq));
+  const print = (r: any) => printRecord(r.name, [...r.fields, ["Archived", fmtDay(r.archived)], ["Keep until", fmtDay(r.until)]], "Printed from OrdinCore. This is an archived, read-only record.");
+  const tabCls = (on: boolean) => `px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
+
   return (
-    <Panel title="Data & retention">
-      <div className="space-y-3 text-sm text-foreground">
-        <div className="flex items-center gap-3"><FileDown size={18} className="text-primary" /><span>Data exports are <strong>restricted to authorised roles by the server</strong>. Company Admin cannot disable this control.</span></div>
-        <div className="flex items-center gap-3"><Database size={18} className="text-emerald-600" /><span>Governance records (signals, risks, escalations, reports) are retained as an immutable audit trail and are never hard-deleted by the app.</span></div>
-        <div className="flex items-center gap-3"><ArrowRight size={18} className="text-muted-foreground" /><span>Service-user transfers keep original governance history with the originating service.</span></div>
-      </div>
-    </Panel>
+    <div className="space-y-6">
+      <Panel title="Data & retention">
+        <div className="space-y-3 text-sm text-foreground">
+          <div className="flex items-center gap-3"><FileDown size={18} className="text-primary shrink-0" /><span>Data exports are <strong>restricted to authorised roles by the server</strong>. Company Admin cannot disable this control.</span></div>
+          <div className="flex items-center gap-3"><Database size={18} className="text-emerald-600 shrink-0" /><span>Governance records (signals, risks, escalations, reports) are retained as an immutable audit trail and are never hard-deleted by the app.</span></div>
+          <div className="flex items-center gap-3"><ArrowRight size={18} className="text-muted-foreground shrink-0" /><span>Service-user transfers keep original governance history with the originating service. Staff moves do the same: records stay with the service where they were created.</span></div>
+        </div>
+      </Panel>
+
+      <Panel title="Retention policy" right={<Badge tone="blue">Keep for {saved.years} years</Badge>}>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Field label="Retention period (years)"><input className={inputCls} type="number" min={1} max={50} value={years} onChange={e => setYears(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} /></Field>
+          <Field label="Start counting from"><select className={inputCls} value={start} onChange={e => setStart(e.target.value)}>{RETENTION_STARTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
+        </div>
+        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3 text-sm">
+          <div className="font-semibold text-foreground">Review before anything is destroyed</div>
+          <p className="text-muted-foreground text-xs mt-0.5">When a retention period ends, records go to a review list. Nothing is removed until an authorised person approves it.</p>
+        </div>
+        <p className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center gap-2"><AlertTriangle size={14} className="shrink-0" /> Check this period with your data protection lead. Some care records may need to be kept for longer.</p>
+        <div className="flex justify-end mt-4"><button onClick={saveRetention} disabled={!dirty || saving} className={`${btnP} ${dirty ? "ring-4 ring-primary/20" : ""}`}>Save retention policy</button></div>
+      </Panel>
+
+      <Panel title="Archive" right={
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+            <button className={tabCls(tab === "staff")} onClick={() => setTab("staff")}>Staff</button>
+            <button className={tabCls(tab === "clients")} onClick={() => setTab("clients")}>Service users</button>
+          </div>
+          <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" /><input value={aq} onChange={e => setAq(e.target.value)} placeholder="Search…" className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-background text-sm w-44" /></div>
+        </div>}>
+        <p className="text-xs text-muted-foreground mb-3">Archived items are read-only. Authorised roles can view and print them until the retention period ends.</p>
+        {loading ? <Spinner /> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className={thRow}><th className="py-2.5 pr-3">Name</th><th className="py-2.5 pr-3">Service</th><th className="py-2.5 pr-3">Archived · keep until</th><th className="py-2.5 text-right">Actions</th></tr></thead>
+              <tbody>
+                {shown.map(r => (
+                  <tr key={r.id} className={rowCls}>
+                    <td className="py-3 pr-3"><div className="font-semibold text-foreground">{r.name}</div><div className="text-xs text-muted-foreground">{r.sub}</div></td>
+                    <td className="py-3 pr-3 text-muted-foreground">{r.service}</td>
+                    <td className="py-3 pr-3 text-muted-foreground">{fmtDay(r.archived)} · {fmtDay(r.until)}</td>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      <button onClick={() => setView(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted mr-2">View</button>
+                      <button onClick={() => print(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted"><Printer size={13} /> Print</button>
+                    </td>
+                  </tr>
+                ))}
+                {shown.length === 0 && <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">Nothing archived yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      {view && (
+        <Modal title="Read-only — archived" onClose={() => setView(null)}>
+          <div>
+            <div className="font-semibold text-foreground">{view.name}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{view.service} · Archived {fmtDay(view.archived)} · Keep until {fmtDay(view.until)}</div>
+          </div>
+          <dl className="divide-y divide-border rounded-lg border border-border">
+            {view.fields.map(([k, v]: [string, any]) => (
+              <div key={k} className="grid grid-cols-3 gap-2 px-3 py-2 text-sm"><dt className="text-muted-foreground font-medium">{k}</dt><dd className="col-span-2 text-foreground break-words">{v || "—"}</dd></div>
+            ))}
+          </dl>
+          <p className="text-[11px] text-muted-foreground">Printed from OrdinCore. This is an archived, read-only record.</p>
+          <ModalActions onCancel={() => setView(null)} cancelLabel="Close" onOk={() => print(view)} okLabel="Print" />
+        </Modal>
+      )}
+    </div>
   );
 }
 

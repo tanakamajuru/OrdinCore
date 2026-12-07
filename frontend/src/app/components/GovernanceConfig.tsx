@@ -20,6 +20,8 @@ const TABS = [
   { key: "cycles", label: "Review Cycles", icon: RefreshCw, sectorScoped: false },
   { key: "audit", label: "Audit Log", icon: FileSearch, sectorScoped: false },
 ];
+// The platform Super Admin has no provider tenant, so only the platform-wide tabs apply to it.
+const TENANT_TABS = ["services", "templates", "cycles"];
 const CADENCES = ["Daily", "Weekly", "Fortnightly", "Monthly", "Quarterly"];
 
 export function GovernanceConfig() {
@@ -32,7 +34,8 @@ export function GovernanceConfig() {
   const canEditServices = isSuper || role === "ADMIN";
   const canEditTenant = isSuper || role === "ADMIN";
 
-  const [tab, setTab] = useState("services");
+  const visibleTabs = isSuper ? TABS.filter((t) => !TENANT_TABS.includes(t.key)) : TABS;
+  const [tab, setTab] = useState(isSuper ? "domains" : "services");
   const [sector, setSector] = useState("SUPPORTED_LIVING");
   const [rows, setRows] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -40,7 +43,7 @@ export function GovernanceConfig() {
   const [domainCounts, setDomainCounts] = useState<Record<string, number>>({});
   const [companySector, setCompanySector] = useState<string>("");
 
-  const activeTab = TABS.find((t) => t.key === tab)!;
+  const activeTab = visibleTabs.find((t) => t.key === tab) || visibleTabs[0];
 
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [tab, sector]);
 
@@ -191,7 +194,7 @@ export function GovernanceConfig() {
 
         {/* Tabs */}
         <div className="flex flex-wrap gap-1 border-b border-border mb-4">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button key={t.key} onClick={() => setTab(t.key)}
               className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${tab === t.key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
               <t.icon size={15} /> {t.label}

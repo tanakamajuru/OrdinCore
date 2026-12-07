@@ -3,6 +3,7 @@ import { requireAuth } from '../middleware/auth.middleware';
 import { requireTenant } from '../middleware/tenant.middleware';
 import { requireRole } from '../middleware/role.middleware';
 import { companyAdminService } from '../services/companyAdmin.service';
+import { staffHistoryService } from '../services/staffHistory.service';
 
 const router = Router();
 // Platform Super Admin has no provider tenant and uses the platform workspace.
@@ -85,6 +86,60 @@ router.get('/audit-log', ...admin, async (req, res) => {
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err?.message || 'Failed to load audit log', errors: [] });
   }
+});
+
+const fail = (res: any, err: any, fb: string, code = 400) =>
+  res.status(code).json({ success: false, message: err?.message || fb, errors: [] });
+
+// Staff site-assignment history (current and former sites).
+router.get('/users/:id/assignments', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.history(req.params.id, req.user!.company_id!) }); }
+  catch (err: any) { return fail(res, err, 'Failed to load assignment history'); }
+});
+
+// Move a staff member between services; the former assignment is closed and kept.
+router.post('/users/:id/move', ...admin, async (req, res) => {
+  try {
+    const { from_house_id, to_house_id, reason } = req.body || {};
+    const data = await staffHistoryService.move(req.params.id, req.user!.company_id!, from_house_id || '', to_house_id, reason || '', req.user!.user_id);
+    return res.json({ success: true, data });
+  } catch (err: any) { return fail(res, err, 'Failed to move staff member'); }
+});
+
+router.post('/users/:id/archive', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.archiveUser(req.params.id, req.user!.company_id!, req.user!.user_id, req.body?.reason) }); }
+  catch (err: any) { return fail(res, err, 'Failed to archive account'); }
+});
+
+router.post('/users/:id/reactivate', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.reactivateUser(req.params.id, req.user!.company_id!, req.user!.user_id) }); }
+  catch (err: any) { return fail(res, err, 'Failed to reactivate account'); }
+});
+
+// Deactivate / reactivate a service user. Records and placement history are kept.
+router.post('/service-users/:id/deactivate', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.setServiceUserActive(req.params.id, req.user!.company_id!, false, req.user!.user_id, req.body?.reason) }); }
+  catch (err: any) { return fail(res, err, 'Failed to deactivate service user'); }
+});
+
+router.post('/service-users/:id/reactivate', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.setServiceUserActive(req.params.id, req.user!.company_id!, true, req.user!.user_id) }); }
+  catch (err: any) { return fail(res, err, 'Failed to reactivate service user'); }
+});
+
+router.get('/retention', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.getRetention(req.user!.company_id!) }); }
+  catch (err: any) { return fail(res, err, 'Failed to load retention policy', 500); }
+});
+
+router.patch('/retention', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.updateRetention(req.user!.company_id!, req.user!.user_id, req.body || {}) }); }
+  catch (err: any) { return fail(res, err, 'Failed to update retention policy'); }
+});
+
+router.get('/archive', ...admin, async (req, res) => {
+  try { return res.json({ success: true, data: await staffHistoryService.archive(req.user!.company_id!) }); }
+  catch (err: any) { return fail(res, err, 'Failed to load archive', 500); }
 });
 
 export default router;

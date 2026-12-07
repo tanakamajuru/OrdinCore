@@ -118,6 +118,20 @@ const CompanyAdminRoute = ({ children }: { children: React.ReactNode }) => {
   return role === 'ADMIN' ? <>{children}</> : <Navigate to="/dashboard" replace />;
 };
 
+// Screens shared by the platform Super Admin and a provider's Company Admin (Governance Config,
+// Help Content). Each screen decides what that role may edit; the server enforces it too.
+const AdminOrSuperAdminRoute = ({ children }: { children: React.ReactNode }) => {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+    </div>
+  );
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  const role = user?.role?.toUpperCase().replace(/-/g, '_') || '';
+  return ['ADMIN', 'SUPER_ADMIN'].includes(role) ? <>{children}</> : <Navigate to="/dashboard" replace />;
+};
+
 // RM Daily Oversight is a Registered-Manager command centre. Team Leaders and
 // Support Workers must not reach it (its board endpoint is RM-scoped and 403s),
 // so block the direct URL as well as hiding the nav item.
@@ -197,11 +211,8 @@ export default function App() {
               <SuperAdminDashboard />
             </SuperAdminRoute>
           } />
-          <Route path="/super-admin/settings" element={
-            <SuperAdminRoute>
-              <SuperAdminDashboard />
-            </SuperAdminRoute>
-          } />
+          {/* System Settings removed from the Super Admin workspace (it had no server-side effect). */}
+          <Route path="/super-admin/settings" element={<Navigate to="/super-admin/companies" replace />} />
           <Route path="/super-admin/pilot-feedback" element={
             <SuperAdminRoute>
               <PilotFeedbackInbox />
@@ -257,9 +268,9 @@ export default function App() {
             </ProtectedRoute>
           } />
           <Route path="/help-admin" element={
-            <CompanyAdminRoute>
+            <AdminOrSuperAdminRoute>
               <HelpAdmin />
-            </CompanyAdminRoute>
+            </AdminOrSuperAdminRoute>
           } />
           {/* /oversight-board retired — clusters consolidated to /patterns; its daily
               governance sign-off moved to /governance-dashboard and its RI-query channel
@@ -318,9 +329,9 @@ export default function App() {
           {/* Legacy clinical path — redirect to the anonymised "Service Users" view. */}
           <Route path="/patients" element={<Navigate to="/service-users" replace />} />
           <Route path="/governance-config" element={
-            <CompanyAdminRoute>
+            <AdminOrSuperAdminRoute>
               <GovernanceConfig />
-            </CompanyAdminRoute>
+            </AdminOrSuperAdminRoute>
           } />
           <Route path="/governance-config/immediate-rules" element={
             <SuperAdminRoute>

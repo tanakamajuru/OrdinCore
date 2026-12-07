@@ -4,6 +4,7 @@ import { query } from '../config/database';
 import { usersRepo } from '../repositories/users.repo';
 import { housesRepo } from '../repositories/houses.repo';
 import { authService } from './auth.service';
+import { staffHistoryService } from './staffHistory.service';
 
 export class UsersService {
   private validatePassword(password: string) {
@@ -68,6 +69,8 @@ export class UsersService {
       }
     }
 
+    await staffHistoryService.syncFromCurrent(user.id, company_id, null);
+
     // Onboarding: email the new user a secure link to set their own password,
     // so an admin never has to communicate a password manually. Best-effort.
     void authService.sendAccountSetupEmail(user.id).catch(err =>
@@ -98,7 +101,7 @@ export class UsersService {
     return user;
   }
 
-  async update(id: string, company_id: string | null, data: Partial<{ first_name: string; last_name: string; role: string; status: string; is_active: boolean; house_id: string; house_ids: string[]; pulse_days: string[] }>) {
+  async update(id: string, company_id: string | null, data: Partial<{ first_name: string; last_name: string; role: string; status: string; is_active: boolean; house_id: string; house_ids: string[]; pulse_days: string[]; job_title: string }>, actorId: string | null = null) {
     if (data.role) {
       data.role = data.role.toUpperCase().replace(/-/g, '_');
     }
@@ -144,8 +147,15 @@ export class UsersService {
       }
     }
 
-    const { house_id: _, house_ids: __, is_active: ___, ...updateData } = data;
-    void _; void __; void ___;
+    if (('house_id' in data || 'house_ids' in data)) {
+      await staffHistoryService.syncFromCurrent(id, company_id || user.company_id, actorId);
+    }
+    if ('job_title' in data) {
+      await staffHistoryService.setJobTitle(id, data.job_title || null);
+    }
+
+    const { house_id: _, house_ids: __, is_active: ___, job_title: ____, ...updateData } = data;
+    void _; void __; void ___; void ____;
 
     if (Object.keys(updateData).length === 0) {
       const { password_hash, ...safe } = user;

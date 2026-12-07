@@ -65,7 +65,6 @@ export function RoleBasedNavigation() {
           { path: "/super-admin/companies", label: "Company Management", icon: Building2 },
           { path: "/super-admin/users", label: "Users", icon: Users },
           { path: "/governance-config", label: "Governance Config", icon: ClipboardList },
-          { path: "/super-admin/settings", label: "System Settings", icon: Settings },
           { path: "/super-admin/pilot-feedback", label: "Pilot Feedback", icon: ClipboardList },
         ];
       case "ADMIN":
