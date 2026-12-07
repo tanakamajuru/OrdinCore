@@ -116,6 +116,18 @@ export class EscalationsController {
     }
   }
 
+  async acknowledgeUpdate(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const role = String(req.user!.role || '').toUpperCase().replace(/-/g, '_');
+      const result = await escalationsService.acknowledgeUpdate(req.params.id, company_id, req.user!.user_id, role);
+      emitToCompany(company_id, 'governance.case.updated', { reason: 'escalation_update_acknowledged', escalation_id: req.params.id });
+      return res.json({ success: true, data: result, meta: {} });
+    } catch (err: unknown) {
+      return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to acknowledge update', errors: [] });
+    }
+  }
+
   async resolve(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;

@@ -589,7 +589,14 @@ export class EscalationsService {
   // Available to delivery roles (Team Leader/Support Worker) as well as oversight. An urgent flag
   // records that RM attention is required and best-effort notifies the oversight team.
   async addProgress(id: string, company_id: string, user_id: string, role: string, data: { note?: string; description?: string; urgent?: boolean; urgent_reason?: string; linked_action_id?: string }) {
-    const escalation = await query('SELECT * FROM escalations WHERE id = $1 AND company_id = $2', [id, company_id]);
+    const escalation = await query(
+      `SELECT e.*, COALESCE(e.house_id, r.house_id, i.house_id) AS resolved_house_id
+         FROM escalations e
+         LEFT JOIN risks r ON r.id = e.risk_id
+         LEFT JOIN incidents i ON i.id = e.incident_id
+        WHERE e.id = $1 AND e.company_id = $2`,
+      [id, company_id]
+    );
     if (!escalation.rows[0]) throw new Error('Escalation not found');
     if (['Resolved', 'Closed'].includes(escalation.rows[0].status)) {
       throw new Error('This escalation is closed and cannot take new updates (Governance Integrity Rule 7.2).');
@@ -623,7 +630,87 @@ export class EscalationsService {
         );
       } catch { /* notifications is best-effort; the metadata flag + audit entry still stand */ }
     }
+
+    // 7 Dec 2026 request: every update (not just urgent ones) should put the ball visibly in the
+    // other side's court — a Team Leader's update needs the Registered Manager to acknowledge it,
+    // and an RM's update needs the Team Leader who's been handling it to know it's been addressed.
+    // This never gates or blocks anything (Escalation Doctrine): it is a visible "seen it" flag plus
+    // a best-effort message, not a new governance decision.
+    try {
+      const isDelivery = ['TEAM_LEADER', 'SUPPORT_WORKER'].includes(role);
+      const actor = (await query('SELECT first_name, last_name FROM users WHERE id = $1', [user_id])).rows[0];
+      const actorName = actor ? `${actor.first_name} ${actor.last_name}`.trim() : 'A team member';
+      const houseId = escalation.rows[0].resolved_house_id;
+
+      if (isDelivery) {
+        await query(
+          `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object(
+             'update_pending_ack', 'RM', 'update_pending_ack_by', $2::text, 'update_pending_ack_by_name', $3::text, 'update_pending_ack_at', NOW()::text
+           ), updated_at = NOW() WHERE id = $1`,
+          [id, user_id, actorName]
+        );
+        const target = houseId
+          ? (await query('SELECT manager_id FROM houses WHERE id = $1 AND company_id = $2', [houseId, company_id])).rows[0]?.manager_id
+          : null;
+        await query(
+          `INSERT INTO notifications (id, company_id, user_id, type, title, body, link, data, created_at)
+           SELECT gen_random_uuid(), $1, u.id, 'escalation_update', 'Escalation update — needs your acknowledgement',
+                  $2, '/escalation-log', jsonb_build_object('escalation_id', $3), NOW()
+             FROM users u
+            WHERE u.company_id = $1 AND LOWER(COALESCE(u.status,'active'))='active'
+              AND (u.id = $4::uuid OR ($4::uuid IS NULL AND UPPER(u.role) IN ('REGISTERED_MANAGER','DIRECTOR')))`,
+          [company_id, `${actorName} added an update: ${text.slice(0, 120)}`, id, target || null]
+        );
+      } else {
+        // Oversight role posting an update: let the Team Leader currently holding the escalation
+        // know it's been addressed, if the escalation is actually with a delivery-role person.
+        const holder = escalation.rows[0].escalated_to
+          ? (await query('SELECT id, role FROM users WHERE id = $1', [escalation.rows[0].escalated_to])).rows[0]
+          : null;
+        if (holder && ['TEAM_LEADER', 'SUPPORT_WORKER'].includes(String(holder.role || '').toUpperCase())) {
+          await query(
+            `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object(
+               'update_pending_ack', 'TL', 'update_pending_ack_by', $2::text, 'update_pending_ack_by_name', $3::text, 'update_pending_ack_at', NOW()::text
+             ), updated_at = NOW() WHERE id = $1`,
+            [id, user_id, actorName]
+          );
+          await query(
+            `INSERT INTO notifications (id, company_id, user_id, type, title, body, link, data, created_at)
+             VALUES (gen_random_uuid(), $1, $2, 'escalation_update', 'Escalation update from the Registered Manager', $3, '/escalation-log', jsonb_build_object('escalation_id', $4), NOW())`,
+            [company_id, holder.id, `${actorName} added an update: ${text.slice(0, 120)}`, id]
+          );
+        }
+      }
+    } catch { /* best-effort: never block the progress update itself */ }
+
     return result.rows[0];
+  }
+
+  /**
+   * Clears the "needs acknowledgement" flag a progress update set (see addProgress above). Either
+   * side can only acknowledge the update that was addressed to them — a Team Leader can't silently
+   * dismiss something flagged for the RM, and vice versa.
+   */
+  async acknowledgeUpdate(id: string, company_id: string, user_id: string, role: string) {
+    const escalation = (await query('SELECT * FROM escalations WHERE id = $1 AND company_id = $2', [id, company_id])).rows[0];
+    if (!escalation) throw new Error('Escalation not found');
+    const pending = escalation.metadata?.update_pending_ack;
+    if (!pending) throw new Error('There is no update waiting on your acknowledgement.');
+    const isDelivery = ['TEAM_LEADER', 'SUPPORT_WORKER'].includes(role);
+    const mySide = isDelivery ? 'TL' : 'RM';
+    if (pending !== mySide) throw new Error('This update is waiting on the other side, not you.');
+    await query(
+      `UPDATE escalations SET metadata = (COALESCE(metadata,'{}'::jsonb) - 'update_pending_ack' - 'update_pending_ack_by' - 'update_pending_ack_by_name' - 'update_pending_ack_at')
+          || jsonb_build_object('last_update_ack_by', $2::text, 'last_update_ack_at', NOW()::text),
+          updated_at = NOW() WHERE id = $1`,
+      [id, user_id]
+    );
+    await query(
+      `INSERT INTO escalation_actions (id, escalation_id, company_id, action_type, description, taken_by, acted_as_role)
+       VALUES ($1,$2,$3,'update_acknowledged','Update acknowledged',$4,$5)`,
+      [uuidv4(), id, company_id, user_id, role]
+    );
+    return { message: 'Update acknowledged' };
   }
 
   async getActions(id: string, company_id: string) {

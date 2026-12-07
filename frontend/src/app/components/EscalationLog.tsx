@@ -48,6 +48,18 @@ interface Escalation {
   signal_logged_by_name?: string;
   // Read-only effectiveness context (from existing risk_actions; not an escalation engine).
   latest_effectiveness?: string | null;
+  metadata?: {
+    rm_attention?: boolean | string;
+    rm_attention_at?: string;
+    monitoring_owner_id?: string;
+    update_pending_ack?: 'RM' | 'TL';
+    update_pending_ack_by?: string;
+    update_pending_ack_by_name?: string;
+    update_pending_ack_at?: string;
+    last_update_ack_by?: string;
+    last_update_ack_at?: string;
+    [key: string]: unknown;
+  };
   control_position?: {
     total:number; completed:number; open:number; awaiting_final:number;
     current:{effective:number;partially_effective:number;not_effective:number;unreviewed:number;overall:string};
@@ -137,6 +149,20 @@ export function EscalationLog() {
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || "Failed to add progress update");
     } finally { setProgressBusy(false); }
+  };
+
+  const [ackBusy, setAckBusy] = useState(false);
+  const mySideForAck = isDelivery ? "TL" : "RM";
+  const acknowledgeUpdate = async () => {
+    if (!selectedEscalation) return;
+    setAckBusy(true);
+    try {
+      await apiClient.post(`/escalations/${selectedEscalation.id}/acknowledge-update`, {});
+      toast.success("Update acknowledged.");
+      loadEscalations();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to acknowledge update");
+    } finally { setAckBusy(false); }
   };
 
   useEffect(() => {
@@ -647,6 +673,9 @@ export function EscalationLog() {
                       <span className="text-xs  text-muted-foreground flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> {esc.house_name}
                       </span>
+                      {esc.metadata?.update_pending_ack === mySideForAck && (
+                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-100 text-amber-800 whitespace-nowrap">Update to acknowledge</span>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.chip}`}>{meta.label}</span>
@@ -875,19 +904,37 @@ export function EscalationLog() {
                       </Button>
                     )}
 
-                    {/* Team Leader / delivery: add progress or evidence — NOT a governance decision.
-                        The escalation stays open with no action-count change (Escalation Doctrine). */}
-                    {isDelivery && lifecycleState(selectedEscalation) !== 'resolved' && (
+                    {/* 7 Dec 2026: a progress update left waiting for the other side's acknowledgement —
+                        a Team Leader sees this when the RM has posted an update, and vice versa. */}
+                    {selectedEscalation.metadata?.update_pending_ack === mySideForAck && (
+                      <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 space-y-2">
+                        <p className="text-sm text-amber-900">
+                          <strong>{selectedEscalation.metadata?.update_pending_ack_by_name || "Someone"}</strong> added an update
+                          {selectedEscalation.metadata?.update_pending_ack_at ? ` on ${new Date(selectedEscalation.metadata.update_pending_ack_at).toLocaleString('en-GB')}` : ""} — see the history below.
+                        </p>
+                        <Button onClick={acknowledgeUpdate} disabled={ackBusy} className="bg-amber-600 text-white hover:bg-amber-700">
+                          {ackBusy ? "Acknowledging…" : "Acknowledge update"}
+                        </Button>
+                      </div>
+                    )}
+
+                    {/* Add progress or evidence — NOT a governance decision (Escalation Doctrine): it
+                        never changes status or creates actions. Open to delivery roles (Team Leader/
+                        Support Worker) and to the Registered Manager/oversight roles, so an RM can post
+                        an update without first taking ownership of the escalation. */}
+                    {(isDelivery || canDecide) && lifecycleState(selectedEscalation) !== 'resolved' && (
                       <div className="space-y-3 pt-4 border-t border-border">
                         <label className="text-xs uppercase text-muted-foreground block">Add progress update or evidence</label>
-                        <p className="text-xs text-muted-foreground">What happened and what changed. This is evidence for the Registered Manager — it does not close or decide the escalation.</p>
+                        <p className="text-xs text-muted-foreground">{isDelivery ? "What happened and what changed. This is evidence for the Registered Manager — it does not close or decide the escalation." : "What happened and what changed. This is evidence for the team handling this escalation — it does not close or decide the escalation."}</p>
                         <textarea value={progressNote} onChange={(e) => setProgressNote(e.target.value)} spellCheck
                           placeholder="Progress, observation, communication or external response…"
                           className="w-full h-24 bg-input-background border-2 border-border p-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-foreground resize-none" />
-                        <label className="flex items-center gap-2 text-sm text-foreground">
-                          <input type="checkbox" checked={progressUrgent} onChange={(e) => setProgressUrgent(e.target.checked)} />
-                          Flag urgent Registered Manager attention
-                        </label>
+                        {isDelivery && (
+                          <label className="flex items-center gap-2 text-sm text-foreground">
+                            <input type="checkbox" checked={progressUrgent} onChange={(e) => setProgressUrgent(e.target.checked)} />
+                            Flag urgent Registered Manager attention
+                          </label>
+                        )}
                         <Button onClick={addProgress} disabled={progressBusy || !progressNote.trim()} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
                           {progressBusy ? "Adding…" : "Add update"}
                         </Button>
