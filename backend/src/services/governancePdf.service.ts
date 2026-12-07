@@ -617,7 +617,7 @@ export const governancePdfService = {
     const buffers: Buffer[] = [];
     doc.on('data', (c: Buffer) => buffers.push(c));
 
-    govReportTitle(doc, 'Serious Incident Review');
+    govReportTitle(doc, 'Case Management Review');
     govRecordSubject(doc, `${r.incident_reference || r.incident_title || 'Incident'} — version ${r.version}`);
     govGap(doc, GOV_HEADING_BLOCK_GAP);
     govSupportLine(doc, `Completed review, version ${r.version} of record — this document reflects exactly what was true when the review was completed and is not recomputed from current incident state.`);

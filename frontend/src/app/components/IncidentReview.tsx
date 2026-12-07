@@ -334,7 +334,7 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
 
             <div>
               <h1 className="text-2xl text-foreground flex items-center gap-2">
-                <Shield className="w-6 h-6" /> Serious Incident Review
+                <Shield className="w-6 h-6" /> Case Management Review
               </h1>
               <p className="text-muted-foreground">
                 {incident.reference ? `${incident.reference} — ` : ""}{incident.title} · {incident.house_name} · {incident.severity} severity
