@@ -449,19 +449,25 @@ export function DailyOversightBoard() {
   };
 
   // ---- KPI card ----
+  // Uniform colour-tone palette shared by every card on this dashboard — each tone carries a
+  // tinted background, a matching border and a solid icon badge, so all cards read as one system
+  // (user request, 7 Dec 2026: cards were all a dull white and looked inconsistent).
+  const CARD_TONES: Record<string, { bg: string; border: string; badge: string; text: string }> = {
+    green: { bg: "bg-emerald-50", border: "border-emerald-200", badge: "bg-emerald-500", text: "text-emerald-700" },
+    red: { bg: "bg-red-50", border: "border-red-200", badge: "bg-red-500", text: "text-red-700" },
+    amber: { bg: "bg-amber-50", border: "border-amber-200", badge: "bg-amber-500", text: "text-amber-700" },
+    blue: { bg: "bg-blue-50", border: "border-blue-200", badge: "bg-blue-500", text: "text-blue-700" },
+    orange: { bg: "bg-orange-50", border: "border-orange-200", badge: "bg-orange-500", text: "text-orange-700" },
+    slate: { bg: "bg-slate-50", border: "border-slate-200", badge: "bg-slate-700", text: "text-slate-700" },
+    violet: { bg: "bg-violet-50", border: "border-violet-200", badge: "bg-violet-500", text: "text-violet-700" },
+    teal: { bg: "bg-teal-50", border: "border-teal-200", badge: "bg-teal-500", text: "text-teal-700" },
+  };
+
   const KPI = ({ value, label, tone, Icon, sub, onClick }: { value: number; label: string; tone: string; Icon: any; sub?: string; onClick?: () => void }) => {
-    const tones: Record<string, { top: string; badge: string; text: string }> = {
-      green: { top: "border-t-emerald-500", badge: "bg-emerald-500", text: "text-emerald-600" },
-      red: { top: "border-t-red-500", badge: "bg-red-500", text: "text-red-600" },
-      amber: { top: "border-t-amber-500", badge: "bg-amber-500", text: "text-amber-600" },
-      blue: { top: "border-t-blue-500", badge: "bg-blue-500", text: "text-blue-600" },
-      orange: { top: "border-t-orange-500", badge: "bg-orange-500", text: "text-orange-600" },
-      slate: { top: "border-t-slate-700", badge: "bg-slate-700", text: "text-slate-700" },
-    };
-    const t = tones[tone] || tones.slate;
+    const t = CARD_TONES[tone] || CARD_TONES.slate;
     return (
-      <div onClick={onClick} className={`bg-card border-2 border-border ${t.top} border-t-4 rounded-xl p-4 ${onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}>
-        <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">{label}</div>
+      <div onClick={onClick} className={`${t.bg} border-2 ${t.border} rounded-xl p-4 ${onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}>
+        <div className={`text-[11px] uppercase tracking-wider ${t.text} mb-2`}>{label}</div>
         <div className="flex items-center justify-between">
           <div className="text-3xl font-bold text-foreground">{value}</div>
           <div className={`w-10 h-10 rounded-full ${t.badge} text-white flex items-center justify-center`}><Icon size={18} /></div>
@@ -471,12 +477,15 @@ export function DailyOversightBoard() {
     );
   };
 
-  const TodoCard = ({ Icon, label, tone, onClick }: { Icon: any; label: string; tone: string; onClick: () => void }) => (
-    <button onClick={onClick} className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-border hover:border-primary/50 hover:shadow-sm transition-all ${tone}`}>
-      <Icon size={22} />
-      <span className="text-xs font-medium text-center text-foreground leading-tight">{label}</span>
-    </button>
-  );
+  const TodoCard = ({ Icon, label, tone, onClick }: { Icon: any; label: string; tone: string; onClick: () => void }) => {
+    const t = CARD_TONES[tone] || CARD_TONES.slate;
+    return (
+      <button onClick={onClick} className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 ${t.border} ${t.bg} hover:shadow-sm transition-all`}>
+        <div className={`w-10 h-10 rounded-full ${t.badge} text-white flex items-center justify-center`}><Icon size={18} /></div>
+        <span className="text-xs font-medium text-center text-foreground leading-tight">{label}</span>
+      </button>
+    );
+  };
 
   const prioBadge = (p?: string) => {
     const v = String(p || "").toUpperCase();
@@ -615,11 +624,11 @@ export function DailyOversightBoard() {
           <h3 className="text-sm font-semibold text-foreground mb-4">What to do today</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             {/* Fix list #14: there were two identical "Review Risk Register" tiles — one kept, renamed to the menu's name. */}
-            <TodoCard Icon={Search} label="Review Oversight Register" tone="text-emerald-600" onClick={() => navigate("/risk-register")} />
-            <TodoCard Icon={Shield} label="Review Systematic Strategic Oversight" tone="text-violet-600" onClick={() => navigate("/risk-register?tab=strategic")} />
-            <TodoCard Icon={Users} label="Review Escalations" tone="text-blue-600" onClick={() => navigate("/escalation-log")} />
-            <TodoCard Icon={FileText} label="Publish / Update Weekly Review" tone="text-teal-600" onClick={() => navigate("/weekly-review")} />
-            <TodoCard Icon={PlusCircle} label="Record New Signal" tone="text-slate-600" onClick={() => navigate("/governance-pulse")} />
+            <TodoCard Icon={Search} label="Review Oversight Register" tone="green" onClick={() => navigate("/risk-register")} />
+            <TodoCard Icon={Shield} label="Review Systematic Strategic Oversight" tone="violet" onClick={() => navigate("/risk-register?tab=strategic")} />
+            <TodoCard Icon={Users} label="Review Escalations" tone="blue" onClick={() => navigate("/escalation-log")} />
+            <TodoCard Icon={FileText} label="Publish / Update Weekly Review" tone="teal" onClick={() => navigate("/weekly-review")} />
+            <TodoCard Icon={PlusCircle} label="Record New Signal" tone="slate" onClick={() => navigate("/governance-pulse")} />
           </div>
         </div>
 
