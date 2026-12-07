@@ -55,6 +55,12 @@ interface ActiveReview {
   due_at?: string;
 }
 
+interface CompletedReview {
+  version: number;
+  decision?: string;
+  completed_by_name?: string;
+}
+
 interface TimelineEvent {
   id: string;
   event_type: string;
@@ -90,6 +96,7 @@ export function IncidentDetail() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [activeReview, setActiveReview] = useState<ActiveReview | null>(null);
+  const [latestCompletedReview, setLatestCompletedReview] = useState<CompletedReview | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -132,8 +139,17 @@ export function IncidentDetail() {
         const reviewRes = await apiClient.get(`/incidents/${incidentId}/review`);
         const reviewData = (reviewRes.data as any).data || (reviewRes.data as any);
         setActiveReview(reviewData?.active || null);
+        // Bug fix (7 Dec 2026, user-reported: "reviewer isn't pulling info but was assigned"):
+        // the "Reviewer / review status" card only ever read `active` (non-completed) reviews,
+        // so a case whose review had already been completed — reviewer assigned, findings
+        // recorded, decision made — showed "Review unassigned" at a glance, as if no one had
+        // ever reviewed it. Fall back to the latest completed version so a finished review still
+        // shows who did it.
+        const completed = Array.isArray(reviewData?.completedReviews) ? reviewData.completedReviews : [];
+        setLatestCompletedReview(completed[0] || null);
       } catch (err) {
         setActiveReview(null);
+        setLatestCompletedReview(null);
       }
 
     } catch (error) {
@@ -329,7 +345,11 @@ export function IncidentDetail() {
           <div className="bg-card border-2 border-border p-4">
             <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Reviewer / review status</p>
             <p className="text-sm font-medium text-foreground">
-              {activeReview ? `${activeReview.assigned_to_name} • ${activeReview.status}` : 'Review unassigned'}
+              {activeReview
+                ? `${activeReview.assigned_to_name} • ${activeReview.status}`
+                : latestCompletedReview
+                  ? `${latestCompletedReview.completed_by_name || 'Unknown'} • Completed (v${latestCompletedReview.version}${latestCompletedReview.decision ? ` — ${latestCompletedReview.decision}` : ''})`
+                  : 'Review unassigned'}
             </p>
           </div>
           <div className="bg-card border-2 border-border p-4">
@@ -397,10 +417,10 @@ export function IncidentDetail() {
                 <p className="text-sm text-muted-foreground">Assign a reviewer, capture findings and record a decision — same case record.</p>
               </div>
               <div className="flex gap-2">
-                <Button onClick={() => setShowReview((s) => !s)} variant="outline">
+                <Button onClick={() => setShowReview((s) => !s)} variant="outline" className="hover:bg-primary hover:text-primary-foreground">
                   {showReview ? "Hide review" : "Review this case"}
                 </Button>
-                <Button onClick={() => navigate(`/incidents/${id}/review`)} variant="ghost">
+                <Button onClick={() => navigate(`/incidents/${id}/review`)} variant="ghost" className="hover:bg-primary/10 hover:text-primary">
                   Open full page
                 </Button>
               </div>

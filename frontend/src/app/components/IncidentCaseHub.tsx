@@ -333,9 +333,12 @@ export function IncidentCaseHub() {
           setUserHouses(myHouses);
           setUserHouseId(myHouses[0].id);
           setUserHouseName(myHouses[0].name);
-          // Default the form to the first assigned service, but every assigned service remains
-          // selectable (getAvailableHouses) and nothing forces this value on submit.
-          setIncidentForm((f: any) => ({ ...f, house_id: myHouses[0].id }));
+          // Bug fix (7 Dec 2026, user-reported: "its selecting 1 Grafton rd and everything
+          // related to it by default which is wrong"): silently pre-selecting the first assigned
+          // service here, combined with the evidence/pattern-detection effects below falling back
+          // to userHouseId whenever the form's own house_id was empty, meant a multi-service RM/TL
+          // got risks/escalations/signals/patterns pulled for a service they never chose the
+          // moment the Add Case modal opened. The service must be an explicit choice.
         }
       }
       // Every authorised assigned service, not just the first -- the list is no longer filtered
@@ -523,10 +526,10 @@ export function IncidentCaseHub() {
   // and reload whenever that selection changes -- previously loaded once, unscoped, on page mount
   // and never again, regardless of which service the user picked in the form.
   useEffect(() => {
-    if (!showCreateModal) return;
-    loadLinkableEvidence(incidentForm.house_id || userHouseId || '');
+    if (!showCreateModal || !incidentForm.house_id) return;
+    loadLinkableEvidence(incidentForm.house_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showCreateModal, incidentForm.house_id, userHouseId]);
+  }, [showCreateModal, incidentForm.house_id]);
 
   // Restore an in-progress draft when the modal opens (unless pre-filling from a signal).
   useEffect(() => {
@@ -570,7 +573,9 @@ export function IncidentCaseHub() {
     // C1 correction: the actively selected service takes priority -- if the user switched the
     // dropdown to a different assigned service, pattern detection must follow that choice, not
     // silently stay pinned to whichever house loaded first.
-    const houseId = incidentForm.house_id || userHouseId;
+    // 7 Dec 2026 fix: no more userHouseId fallback -- an unselected Service must not pull that
+    // service's evidence/patterns just because it happens to be the signed-in user's own house.
+    const houseId = incidentForm.house_id;
     if (!houseId && incidentPersons.length === 0) { setPatterns(null); setPatternsError(false); return; }
     const t = setTimeout(async () => {
       setDetecting(true);
@@ -599,7 +604,7 @@ export function IncidentCaseHub() {
       // service other than their default. Resolve the name from the selected house_id instead.
       const selectedHouseName = allHouses.find((h: any) => h.id === incidentForm.house_id)?.name || userHouseName || undefined;
       const res = await apiClient.post('/reports/narrative', {
-        reportTitle: 'Serious Incident Account',
+        reportTitle: 'Case Management Account',
         periodLabel: incidentForm.occurred_at,
         serviceName: selectedHouseName,
         data: {
@@ -737,7 +742,7 @@ export function IncidentCaseHub() {
                 className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Add Serious Incident
+                Add Case
               </Button>
             )}
           </div>
@@ -932,7 +937,7 @@ export function IncidentCaseHub() {
                 className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-3 shadow-lg"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Add New Serious Incident
+                Add New Case
               </Button>
             </div>
           )}
@@ -955,7 +960,7 @@ export function IncidentCaseHub() {
                 className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-md"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Add First Serious Incident
+                Add First Case
               </Button>
             </div>
           )}
@@ -991,7 +996,7 @@ export function IncidentCaseHub() {
                           onChange={(e) => setIncidentForm({ ...incidentForm, case_type: e.target.value })}
                           className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
-                          <option value="Serious Incident">Serious Incident</option>
+                          <option value="Serious Incident">Case Management</option>
                           <option value="Complex Ongoing Concern">Complex Ongoing Concern</option>
                         </select>
                       </div>

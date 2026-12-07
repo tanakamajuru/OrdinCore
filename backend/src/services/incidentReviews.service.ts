@@ -239,6 +239,17 @@ export const incidentReviewsService = {
       [uuidv4(), review.id, incidentId, companyId, actorId, body.assignedTo, body.dueAt || null, body.note || null]
     );
 
+    // Bug fix (7 Dec 2026, user-reported: "case lead ... isn't pulling info but all these were
+    // assigned"): the Case Detail "at a glance" card reads incidents.assigned_to/case_lead_id,
+    // but this was the only assignment flow in the whole app and it only ever wrote to
+    // incident_reviews -- the incident's own case lead was never set, so it showed "Unassigned"
+    // no matter who had been assigned to review it. There is no separate case-lead assignment UI,
+    // so the reviewer IS the case lead here.
+    await query(
+      `UPDATE incidents SET assigned_to = $1, case_lead_id = $1, updated_at = NOW() WHERE id = $2 AND company_id = $3`,
+      [body.assignedTo, incidentId, companyId]
+    );
+
     await incidentsRepo.addEvent(incidentId, companyId, {
       event_type: 'review_assigned',
       title: 'Serious incident review assigned',

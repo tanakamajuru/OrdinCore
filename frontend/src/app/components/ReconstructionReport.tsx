@@ -20,6 +20,7 @@ interface TimelineEvent {
 interface IncidentSummary {
   id: string;
   houseName: string;
+  clientName: string;
   incidentDate: string;
   incidentType: string;
   status: string;
@@ -109,10 +110,20 @@ export function ReconstructionReport() {
       const incidentRes = await apiClient.get(`/incidents/${id}`);
       const incidentData = (incidentRes.data as any).data || (incidentRes.data as any);
       
+      // Bug fix (7 Dec 2026, user-reported: report header "isn't showing the patient name, only
+      // showing the service"): the report summary never surfaced persons_involved at all, unlike
+      // the Governance Timeline header it links back to. Same affected-person extraction as
+      // GovernanceTimeline.tsx.
+      const clientNames = (Array.isArray(incidentData.persons_involved) ? incidentData.persons_involved : [])
+        .filter((p: any) => typeof p === 'object' && p && (!Array.isArray(p.roles) || p.roles.length === 0 || p.roles.includes('affected')))
+        .map((p: any) => p.name)
+        .filter(Boolean);
+
       setIncident({
         id: incidentData.id || id,
         houseName: incidentData.house_name || "Unknown House",
-        incidentDate: incidentData.occurred_at 
+        clientName: clientNames.join(", ") || "Not recorded",
+        incidentDate: incidentData.occurred_at
           ? new Date(incidentData.occurred_at).toLocaleDateString('en-GB') 
           : new Date().toLocaleDateString('en-GB'),
         incidentType: incidentData.category_name || "Serious Incident",
@@ -281,11 +292,15 @@ export function ReconstructionReport() {
         <Card className="border-2 border-border mb-6">
           <CardContent className="p-8">
             <div className="text-center mb-6">
-              <h2 className="text-2xl  text-foreground mb-2">SERIOUS INCIDENT GOVERNANCE REPORT</h2>
+              <h2 className="text-2xl  text-foreground mb-2">CASE MANAGEMENT GOVERNANCE REPORT</h2>
               <p className="text-muted-foreground">OrdinCore Governance Reconstruction System</p>
             </div>
             
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-8">
+              <div>
+                <div className="text-sm text-muted-foreground mb-1">Client</div>
+                <div className=" text-foreground font-semibold">{incident.clientName}</div>
+              </div>
               <div>
                 <div className="text-sm text-muted-foreground mb-1">Service</div>
                 <div className=" text-foreground">{incident.houseName}</div>
