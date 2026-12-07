@@ -60,6 +60,7 @@ interface Action {
   completion_outcome?: string;
   completion_rationale?: string;
   completion_note?: string;
+  completion_evidence?: string;
   completed_at?: string;
   completed_by_name?: string;
   assigned_to_name?: string;
@@ -994,10 +995,21 @@ export function RiskDetail() {
                         <p className="text-sm text-muted-foreground mb-3">{action.description}</p>
 
                         {(action.status === 'Complete' || action.status === 'Completed') && (action.completed_by_name || action.completed_at || action.assigned_to_name) && (
-                          <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                          <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
                             <span className="font-medium text-foreground">Completed</span>
                             {(action.completed_by_name || action.assigned_to_name) ? ` by ${action.completed_by_name || action.assigned_to_name}` : ''}
                             {action.completed_at ? ` · ${new Date(action.completed_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}
+                          </p>
+                        )}
+                        {/* Bug fix (7 Dec 2026, user-reported: "its just saying completed but we
+                            can't see what work was actually done"): completion_evidence (the
+                            factual account recorded when the action was marked complete — shown
+                            on the incident timeline and reconstruction report) was captured but
+                            never displayed here, so the card said "Completed" with no evidence of
+                            what was actually done. */}
+                        {(action.status === 'Complete' || action.status === 'Completed') && action.completion_evidence && (
+                          <p className="text-xs text-foreground mb-3 bg-muted/60 border border-border rounded px-2 py-1.5">
+                            <span className="font-medium">Evidence: </span>{action.completion_evidence}
                           </p>
                         )}
 
