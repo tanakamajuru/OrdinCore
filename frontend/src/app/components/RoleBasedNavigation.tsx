@@ -274,9 +274,13 @@ export function RoleBasedNavigation() {
   }, [userRole]);
 
   const [showReviewPrompt, setShowReviewPrompt] = useState(false);
-  const [hideReviewPrompt, setHideReviewPrompt] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const [sendingFeedback, setSendingFeedback] = useState(false);
+  // User-reported (7 Dec 2026): "I've written a response before, and I expect it not to come
+  // back ... also, one should not be able to skip it again on log in" -- this is now tracked
+  // against the account (GET/POST /feedback), not localStorage, and Skip is a one-time allowance:
+  // once used, the next logout can no longer be skipped.
+  const [canSkipFeedback, setCanSkipFeedback] = useState(true);
 
   const finishLogout = () => {
     logout();
@@ -286,9 +290,15 @@ export function RoleBasedNavigation() {
   const handleLogout = async () => {
     const ok = await confirm({ message: "Are you sure you want to logout? Any unsaved changes may be lost.", confirmLabel: "Logout" });
     if (ok === null) return;
-    let skip = false;
-    try { skip = localStorage.getItem("ordin_hide_review_prompt") === "1"; } catch { /* ignore */ }
-    if (skip) { finishLogout(); return; }
+    try {
+      const res = await apiClient.get("/feedback/status");
+      const status = (res.data as any).data || (res.data as any);
+      if (status?.submitted) { finishLogout(); return; }
+      setCanSkipFeedback(status?.canSkip !== false);
+    } catch {
+      // If the status check itself fails, still ask rather than silently skipping forever.
+      setCanSkipFeedback(true);
+    }
     setShowReviewPrompt(true);
   };
 
@@ -321,24 +331,27 @@ export function RoleBasedNavigation() {
             placeholder="What's working, what's not, what would help..."
             className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm mb-3 resize-none"
           />
-          <label className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-            <input type="checkbox" checked={hideReviewPrompt} onChange={(e) => setHideReviewPrompt(e.target.checked)} />
-            Don't show this again
-          </label>
+          {!canSkipFeedback && (
+            <p className="text-xs text-amber-700 mb-4">
+              You skipped this once already — please share a quick response this time before logging out.
+            </p>
+          )}
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              disabled={sendingFeedback}
-              onClick={() => {
-                try { if (hideReviewPrompt) localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
-                setShowReviewPrompt(false);
-                setFeedbackText("");
-                finishLogout();
-              }}
-              className="px-3 py-1.5 rounded-lg border border-border text-sm disabled:opacity-50"
-            >
-              Skip
-            </button>
+            {canSkipFeedback && (
+              <button
+                type="button"
+                disabled={sendingFeedback}
+                onClick={async () => {
+                  try { await apiClient.post("/feedback/skip", {}); } catch { /* best-effort */ }
+                  setShowReviewPrompt(false);
+                  setFeedbackText("");
+                  finishLogout();
+                }}
+                className="px-3 py-1.5 rounded-lg border border-border text-sm disabled:opacity-50"
+              >
+                Skip
+              </button>
+            )}
             <button
               type="button"
               disabled={sendingFeedback || !feedbackText.trim()}
@@ -350,10 +363,6 @@ export function RoleBasedNavigation() {
                 } catch {
                   toast.error("Could not send feedback — please try again later.");
                 }
-                // Sending feedback once is itself a reason not to ask again every time, regardless
-                // of whether the checkbox was ticked (field report: it kept reappearing after the
-                // user had already responded).
-                try { localStorage.setItem("ordin_hide_review_prompt", "1"); } catch { /* ignore */ }
                 setSendingFeedback(false);
                 setShowReviewPrompt(false);
                 setFeedbackText("");
