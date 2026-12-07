@@ -9,6 +9,18 @@ import { apiClient } from "@/services/api";
 import { ClosureReviewModal } from "@/components/ClosureReviewModal";
 import { useGovernanceRefresh } from "@/hooks/useGovernanceRefresh";
 
+// Human-readable role label for "who flagged this" text (user-reported, 7 Dec 2026: "any
+// escalation from RI should indicate that its from RI").
+function roleLabel(r?: string | null): string {
+  const v = String(r || "").toUpperCase().replace(/-/g, "_");
+  if (v === "RESPONSIBLE_INDIVIDUAL" || v === "RI") return "Responsible Individual";
+  if (v === "REGISTERED_MANAGER") return "Registered Manager";
+  if (v === "TEAM_LEADER") return "Team Leader";
+  if (v === "SUPPORT_WORKER") return "Support Worker";
+  if (v === "DIRECTOR") return "Director";
+  return v ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ") : "a colleague";
+}
+
 async function downloadPdf(url: string, fallbackName: string) {
   try {
     const { blob, filename } = await apiClient.getBlob(url);
@@ -51,6 +63,8 @@ interface Escalation {
   metadata?: {
     rm_attention?: boolean | string;
     rm_attention_at?: string;
+    rm_attention_by_name?: string;
+    rm_attention_by_role?: string;
     monitoring_owner_id?: string;
     update_pending_ack?: 'RM' | 'TL';
     update_pending_ack_by?: string;
@@ -902,6 +916,18 @@ export function EscalationLog() {
                       >
                         Acknowledge Receipt
                       </Button>
+                    )}
+
+                    {/* User-reported (7 Dec 2026): "any escalation from RI should indicate that its
+                        from RI" — name who flagged it urgent and their role, not just that it's urgent. */}
+                    {canDecide && (selectedEscalation.metadata?.rm_attention === true || selectedEscalation.metadata?.rm_attention === 'true') && selectedEscalation.metadata?.rm_attention_by_name && (
+                      <div className="rounded-lg border-2 border-red-300 bg-red-50 p-3">
+                        <p className="text-sm text-red-900">
+                          <strong>Urgent</strong> — flagged by <strong>{selectedEscalation.metadata.rm_attention_by_name}</strong>
+                          {selectedEscalation.metadata.rm_attention_by_role ? ` (${roleLabel(selectedEscalation.metadata.rm_attention_by_role)})` : ""}
+                          {selectedEscalation.metadata.rm_attention_at ? ` on ${new Date(selectedEscalation.metadata.rm_attention_at).toLocaleString('en-GB')}` : ""}.
+                        </p>
+                      </div>
                     )}
 
                     {/* 7 Dec 2026: a progress update left waiting for the other side's acknowledgement —

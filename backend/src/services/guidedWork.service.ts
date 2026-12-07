@@ -1,6 +1,18 @@
 import { query } from '../config/database';
 import { weeklyReviewsService } from './weeklyReviews.service';
 
+// Human-readable role label for "who flagged/raised this" text (user-reported, 7 Dec 2026: "any
+// escalation from RI should indicate that its from RI").
+const roleLabel = (r?: string | null): string => {
+  const v = String(r || '').toUpperCase().replace(/-/g, '_');
+  if (v === 'RESPONSIBLE_INDIVIDUAL' || v === 'RI') return 'Responsible Individual';
+  if (v === 'REGISTERED_MANAGER') return 'Registered Manager';
+  if (v === 'TEAM_LEADER') return 'Team Leader';
+  if (v === 'SUPPORT_WORKER') return 'Support Worker';
+  if (v === 'DIRECTOR') return 'Director';
+  return v ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') : 'a colleague';
+};
+
 type GuidedRole = 'TEAM_LEADER'|'REGISTERED_MANAGER'|'DIRECTOR'|'RESPONSIBLE_INDIVIDUAL'|'ADMIN'|'SUPER_ADMIN';
 type GuidedPriority = 'URGENT'|'DUE'|'NORMAL';
 type GuidedState = 'NEEDS_YOU'|'WAITING'|'COMPLETE';
@@ -523,8 +535,10 @@ export const guidedWorkService = {
 
       const escalations = await safeRows(`
         SELECT e.id,e.reason,e.priority,e.due_by,e.next_review_at,e.metadata,e.trigger_type,e.escalated_by,h.name AS service_name,
-               da.due_date AS delegated_due_date, (au.first_name || ' ' || au.last_name) AS delegated_to_name
+               da.due_date AS delegated_due_date, (au.first_name || ' ' || au.last_name) AS delegated_to_name,
+               (eb.first_name || ' ' || eb.last_name) AS escalated_by_name, eb.role AS escalated_by_role
           FROM canonical_escalation_state_v e LEFT JOIN houses h ON h.id=e.house_id
+          LEFT JOIN users eb ON eb.id = e.escalated_by
           LEFT JOIN LATERAL (
             SELECT ra.due_date, ra.assigned_to
               FROM canonical_action_state_v ra
@@ -628,12 +642,19 @@ export const guidedWorkService = {
         // delegated), should keep seeing it as active work, not wait on the SLA clock.
         const ownUntriagedEscalation = e.trigger_type === 'GOVERNANCE_DECISION' && String(e.escalated_by) === String(userId) && !e.next_review_at;
         const dueNow = rmAttention || nextReviewDue || genuinelyUrgent || ownUntriagedEscalation || isDueByToday(e.due_by);
-        const reason = rmAttention ? 'The monitoring owner flagged this escalation for your immediate attention.'
+        // User-reported (7 Dec 2026): "any escalation from RI should indicate that its from RI" --
+        // name who flagged the urgent update (rm_attention_by_name/role, set by addProgress) and,
+        // failing that, who originally raised the escalation (escalated_by_name/role).
+        const flaggedByLabel = e.metadata?.rm_attention_by_name
+          ? ` (flagged by ${e.metadata.rm_attention_by_name}${e.metadata.rm_attention_by_role ? `, ${roleLabel(e.metadata.rm_attention_by_role)}` : ''})`
+          : '';
+        const raisedByLabel = e.escalated_by_name ? ` Raised by ${e.escalated_by_name} (${roleLabel(e.escalated_by_role)}).` : '';
+        const reason = rmAttention ? `The monitoring owner flagged this escalation for your immediate attention${flaggedByLabel}.`
           : (nextReviewDue ? 'The monitoring review point has been reached.'
-          : (genuinelyUrgent ? `This escalation was raised from a ${e.priority}-priority signal and needs immediate review.`
+          : (genuinelyUrgent ? `This escalation was raised from a ${e.priority}-priority signal and needs immediate review.${raisedByLabel}`
           : (ownUntriagedEscalation ? 'You escalated this from Daily Oversight and it still needs its first triage.'
-          : (e.due_by && new Date(e.due_by).getTime() <= Date.now() ? 'The escalation response date has been reached.'
-          : dueNow ? 'An open escalation needs active follow-up.' : `Due ${dueDateLabel(e.due_by)} — not yet due.`))));
+          : (e.due_by && new Date(e.due_by).getTime() <= Date.now() ? `The escalation response date has been reached.${raisedByLabel}`
+          : dueNow ? `An open escalation needs active follow-up.${raisedByLabel}` : `Due ${dueDateLabel(e.due_by)} — not yet due.`))));
         // Once a review decision has set a next_review_at, THAT is the live due/review date to
         // display — e.due_by is the original SLA and goes stale the moment a later review point
         // is agreed (the exact staleness the field report caught).
@@ -645,7 +666,7 @@ export const guidedWorkService = {
           canonicalEntityType:'escalation', canonicalEntityId:e.id, requiredAction:'ESCALATION_REVIEW',
           completionCondition:'Review the escalation and record its canonical next step, or close it through the existing escalation workflow.',
           route:`/escalation-log?focus=${e.id}&guided=1&gw=escalation:${e.id}`,
-          actionLabel:'Review Escalation', whyAmISeeingThis: rmAttention ? 'The Team Leader monitoring this escalation flagged it as urgent.' : (e.due_by && new Date(e.due_by).getTime() <= Date.now() ? 'This escalation is open and its response date has arrived.' : dueNow ? 'This escalation is open and needs review.' : `This escalation is open but its response date is not until ${dueDateLabel(e.due_by)}.`) };
+          actionLabel:'Review Escalation', whyAmISeeingThis: rmAttention ? `The ${e.metadata?.rm_attention_by_role ? roleLabel(e.metadata.rm_attention_by_role) : 'Team Leader'} monitoring this escalation flagged it as urgent${flaggedByLabel}.` : (e.due_by && new Date(e.due_by).getTime() <= Date.now() ? `This escalation is open and its response date has arrived.${raisedByLabel}` : dueNow ? `This escalation is open and needs review.${raisedByLabel}` : `This escalation is open but its response date is not until ${dueDateLabel(e.due_by)}.`) };
         (dueNow ? needsYou : waiting).push(item);
       }
 

@@ -610,13 +610,21 @@ export class EscalationsService {
        VALUES ($1,$2,$3,'progress',$4,$5,$6) RETURNING *`,
       [uuidv4(), id, company_id, description, user_id, role]
     );
+    // User-reported (7 Dec 2026): "any escalation from RI should indicate that its from RI" --
+    // moved up so the urgent flag below can carry who raised it and their role, not just the fact
+    // that it's urgent.
+    const flaggerRow = (await query('SELECT first_name, last_name FROM users WHERE id = $1', [user_id])).rows[0];
+    const flaggerName = flaggerRow ? `${flaggerRow.first_name} ${flaggerRow.last_name}`.trim() : 'A team member';
     if (urgent) {
       // Record the attention flag on the escalation and best-effort notify the oversight team so an
       // RM sees it on the exact escalation.
       try {
         await query(
-          `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object('rm_attention', true, 'rm_attention_at', NOW()::text), updated_at = NOW() WHERE id = $1`,
-          [id]
+          `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object(
+             'rm_attention', true, 'rm_attention_at', NOW()::text,
+             'rm_attention_by', $2::text, 'rm_attention_by_name', $3::text, 'rm_attention_by_role', $4::text
+           ), updated_at = NOW() WHERE id = $1`,
+          [id, user_id, flaggerName, role]
         );
       } catch { /* metadata is best-effort */ }
       try {
@@ -626,7 +634,7 @@ export class EscalationsService {
                   $2, jsonb_build_object('escalation_id', $3), NOW()
              FROM users u
             WHERE u.company_id = $1 AND UPPER(u.role) IN ('REGISTERED_MANAGER','DIRECTOR') AND LOWER(COALESCE(u.status,'active'))='active'`,
-          [company_id, `A team member flagged escalation for urgent attention: ${text.slice(0, 120)}`, id]
+          [company_id, `${flaggerName} flagged escalation for urgent attention: ${text.slice(0, 120)}`, id]
         );
       } catch { /* notifications is best-effort; the metadata flag + audit entry still stand */ }
     }
@@ -638,8 +646,7 @@ export class EscalationsService {
     // a best-effort message, not a new governance decision.
     try {
       const isDelivery = ['TEAM_LEADER', 'SUPPORT_WORKER'].includes(role);
-      const actor = (await query('SELECT first_name, last_name FROM users WHERE id = $1', [user_id])).rows[0];
-      const actorName = actor ? `${actor.first_name} ${actor.last_name}`.trim() : 'A team member';
+      const actorName = flaggerName;
       const houseId = escalation.rows[0].resolved_house_id;
 
       if (isDelivery) {
