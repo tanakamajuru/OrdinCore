@@ -669,24 +669,28 @@ export class EscalationsService {
           [company_id, `${actorName} added an update: ${text.slice(0, 120)}`, id, target || null]
         );
       } else {
-        // Oversight role posting an update: let the Team Leader currently holding the escalation
-        // know it's been addressed, if the escalation is actually with a delivery-role person.
-        const holder = escalation.rows[0].escalated_to
-          ? (await query('SELECT id, role FROM users WHERE id = $1', [escalation.rows[0].escalated_to])).rows[0]
-          : null;
-        if (holder && ['TEAM_LEADER', 'SUPPORT_WORKER'].includes(String(holder.role || '').toUpperCase())) {
-          await query(
-            `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object(
-               'update_pending_ack', 'TL', 'update_pending_ack_by', $2::text, 'update_pending_ack_by_name', $3::text, 'update_pending_ack_at', NOW()::text
-             ), updated_at = NOW() WHERE id = $1`,
-            [id, user_id, actorName]
-          );
-          await query(
-            `INSERT INTO notifications (id, company_id, user_id, type, title, body, link, data, created_at)
-             VALUES (gen_random_uuid(), $1, $2, 'escalation_update', 'Escalation update from the Registered Manager', $3, '/escalation-log', jsonb_build_object('escalation_id', $4), NOW())`,
-            [company_id, holder.id, `${actorName} added an update: ${text.slice(0, 120)}`, id]
-          );
-        }
+        // Oversight role posting an update without allocating: the escalation stays in My Work
+        // waiting for a review that may never come, so the delivery team needs to hear about the
+        // update some other way. 8 Dec 2026: this used to only notify the single escalated_to
+        // holder, which meant the rest of the team at that service had no idea an update existed.
+        // Broadcast to every active Team Leader/Support Worker at the house instead (the UI badge
+        // is already role-based, not holder-based -- this just makes the notification match it).
+        await query(
+          `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object(
+             'update_pending_ack', 'TL', 'update_pending_ack_by', $2::text, 'update_pending_ack_by_name', $3::text, 'update_pending_ack_at', NOW()::text
+           ), updated_at = NOW() WHERE id = $1`,
+          [id, user_id, actorName]
+        );
+        await query(
+          `INSERT INTO notifications (id, company_id, user_id, type, title, body, link, data, created_at)
+           SELECT gen_random_uuid(), $1, u.id, 'escalation_update', 'Escalation update from the Registered Manager',
+                  $2, '/escalation-log', jsonb_build_object('escalation_id', $3), NOW()
+             FROM users u
+            WHERE u.company_id = $1 AND LOWER(COALESCE(u.status,'active'))='active'
+              AND UPPER(u.role) IN ('TEAM_LEADER','SUPPORT_WORKER')
+              AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM user_houses uh WHERE uh.user_id = u.id AND uh.house_id = $4::uuid))`,
+          [company_id, `${actorName} added an update: ${text.slice(0, 120)}`, id, houseId || null]
+        );
       }
     } catch { /* best-effort: never block the progress update itself */ }
 

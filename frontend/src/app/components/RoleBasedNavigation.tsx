@@ -357,16 +357,21 @@ export function RoleBasedNavigation() {
               disabled={sendingFeedback || !feedbackText.trim()}
               onClick={async () => {
                 setSendingFeedback(true);
+                let sent = false;
                 try {
                   await apiClient.post("/feedback", { message: feedbackText.trim() });
                   toast.success("Thanks — feedback sent.");
+                  sent = true;
                 } catch {
                   toast.error("Could not send feedback — please try again later.");
                 }
                 setSendingFeedback(false);
                 setShowReviewPrompt(false);
                 setFeedbackText("");
-                finishLogout();
+                // User-reported (8 Dec 2026): sending feedback here used to also complete the
+                // logout, which lost unsaved work the user didn't intend to walk away from.
+                // Giving feedback is no longer tied to actually logging out -- only Skip does.
+                if (!sent) return;
               }}
               className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary text-primary-foreground disabled:opacity-50"
             >
