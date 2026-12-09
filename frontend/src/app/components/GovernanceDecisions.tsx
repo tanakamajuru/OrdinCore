@@ -525,7 +525,7 @@ export function GovernanceDecisions({
   });
 
   return (
-    <div className="bg-card border-2 border-border rounded-xl p-5">
+    <div className="bg-card border border-border rounded-xl p-5">
       {ConfirmModal}
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">

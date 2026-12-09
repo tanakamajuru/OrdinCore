@@ -519,7 +519,7 @@ export function DailyOversightBoard() {
           ] as const).map((s, i) => (
             <li key={s.key}>
               <button type="button" onClick={() => s.ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className={`w-full text-left flex items-center gap-2.5 rounded-lg border-2 px-3 py-2.5 ${s.done ? "border-emerald-300 bg-emerald-50" : "border-border bg-card"}`}>
+                className={`w-full text-left flex items-center gap-2.5 rounded-lg border px-3 py-2.5 ${s.done ? "border-emerald-300 bg-emerald-50" : "border-border bg-card"}`}>
                 <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.done ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : i + 1}</span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-foreground truncate">{s.label}</span>
@@ -533,7 +533,7 @@ export function DailyOversightBoard() {
         {/* Collapsed service-context strip (item 7) — replaces the four KPI cards, the actions
             table and the escalations list with a one-line summary; expand to see the detail.
             Same data already loaded above (no new endpoints); Remind stays on the same endpoint. */}
-        <div className="bg-card border-2 border-border rounded-xl">
+        <div className="bg-card border border-border rounded-xl">
           <button type="button" onClick={() => setContextOpen((o) => !o)} aria-expanded={contextOpen}
             className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left">
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -549,7 +549,7 @@ export function DailyOversightBoard() {
               {/* Governance actions — the day's outstanding management work */}
               <div className="p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">Governance Actions <span className="text-xs bg-muted rounded-full px-2 py-0.5">{actions.length}</span></h3>
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">Governance actions <span className="text-xs bg-muted rounded-full px-2 py-0.5">{actions.length}</span></h3>
                   <button onClick={() => navigate("/my-actions")} className="text-sm text-primary flex items-center gap-1">View all <ChevronRight size={14} /></button>
                 </div>
                 {actions.length === 0 ? (
@@ -590,7 +590,7 @@ export function DailyOversightBoard() {
                   deep-links into the escalation record so the RM acts in one place. */}
               <div className="p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><AlertCircle size={15} className="text-slate-600" /> Open Escalations <span className="text-xs bg-muted rounded-full px-2 py-0.5">{escActivity.length}</span></h3>
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><AlertCircle size={15} className="text-slate-600" /> Open escalations <span className="text-xs bg-muted rounded-full px-2 py-0.5">{escActivity.length}</span></h3>
                   <button onClick={() => navigate("/escalation-log?status=open")} className="text-sm text-primary flex items-center gap-1">View log <ChevronRight size={14} /></button>
                 </div>
                 {escActivity.length === 0 ? (
