@@ -127,6 +127,7 @@ router.get('/', requireAuth, requireTenant, requireScope, risksController.findAl
 // Finding B: Resolution Effectiveness Rate KPI (declared before '/:id').
 router.get('/metrics/resolution-effectiveness', requireAuth, requireTenant, risksController.resolutionEffectiveness.bind(risksController));
 router.get('/:id', requireAuth, requireTenant, requireScope, risksController.findById.bind(risksController));
+router.get('/:id/pdf', requireAuth, requireTenant, requireScope, risksController.downloadPdf.bind(risksController));
 /**
  * @openapi
  * /api/v1/risks/{id}:

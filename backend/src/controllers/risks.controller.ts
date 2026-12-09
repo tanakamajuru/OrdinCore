@@ -4,8 +4,23 @@ import { trajectoryForRisk } from '../services/trajectory.service';
 import { riskMetricsService } from '../services/riskMetrics.service';
 import { isOutsideHouseScope } from '../utils/houseScope';
 import { normaliseRole } from '../middleware/role.middleware';
+import { governancePdfService } from '../services/governancePdf.service';
 
 export class RisksController {
+  // 9 Dec 2026, field request ("add the download button to this part"): Risk Register detail
+  // had no PDF export, unlike Escalation/Learning records — same live-snapshot pattern as those.
+  async downloadPdf(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const { content, filename, contentType } = await governancePdfService.riskRecord(req.params.id, company_id);
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      return res.send(content);
+    } catch (err: unknown) {
+      return res.status(404).json({ success: false, message: err instanceof Error ? err.message : 'Failed to build risk PDF' });
+    }
+  }
+
   async create(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;

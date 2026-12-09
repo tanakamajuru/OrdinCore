@@ -1,10 +1,28 @@
 import { useState, useEffect, useRef } from "react";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Plus, TrendingUp, TrendingDown, ArrowRightCircle } from "lucide-react";
+import { ArrowLeft, Plus, TrendingUp, TrendingDown, ArrowRightCircle, Download } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { ActionCompletionModal } from "@/components/ActionCompletionModal";
+
+// 9 Dec 2026, field request ("add the download button to this part"): same live-snapshot PDF
+// pattern as Escalation Log / Learning Register — a blob fetched through the authenticated
+// apiClient (a plain <a href> to the API would carry no auth token) and saved client-side.
+async function downloadRiskPdf(id: string, fallbackName: string) {
+  try {
+    const res = await apiClient.get(`/risks/${id}/pdf`, { responseType: "blob" });
+    const disposition = String(res.headers?.["content-disposition"] || "");
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(res.data);
+    a.download = match?.[1] || fallbackName;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  } catch {
+    toast.error("Could not download the PDF.");
+  }
+}
 
 
 interface RiskDetail {
@@ -669,13 +687,22 @@ export function RiskDetail() {
     <div className="min-h-screen bg-background">
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20">
-        <button
-          onClick={() => navigate(backTo)}
-          className="flex items-center gap-2 text-foreground hover:text-muted-foreground transition-colors mb-6 underline"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {backLabel}
-        </button>
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => navigate(backTo)}
+            className="flex items-center gap-2 text-foreground hover:text-muted-foreground transition-colors underline"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {backLabel}
+          </button>
+          <button
+            onClick={() => downloadRiskPdf(risk.id, `Risk_${risk.id}.pdf`)}
+            title="Download this risk record as a PDF"
+            className="flex items-center gap-2 px-3 py-1.5 border-2 border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
+          >
+            <Download className="w-4 h-4" /> Download PDF
+          </button>
+        </div>
 
         <div className="mb-6">
           <div className="flex items-center gap-4 mb-2">

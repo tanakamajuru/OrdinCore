@@ -20,6 +20,7 @@ import {
 } from '../utils/pdfHelper';
 import { learningService } from './learning.service';
 import { escalationsService } from './escalations.service';
+import { risksService } from './risks.service';
 import { reportsDataService } from './reportsData.service';
 import { incidentReviewsService } from './incidentReviews.service';
 
@@ -480,6 +481,63 @@ export const governancePdfService = {
     }
 
     return finishGovernanceRecord(doc, buffers, `Escalation_${e.id}.pdf`);
+  },
+
+  // 9 Dec 2026, field request ("add the download button to this part"): Risk Register detail
+  // had no PDF export at all, unlike Escalation/Learning records. Same live-snapshot pattern —
+  // the computed Risk Index/Trajectory/Priority/Confidence are read straight from risksService's
+  // existing metrics (same numbers the live screen renders), not recalculated here.
+  async riskRecord(id: string, company_id: string) {
+    const r: any = await risksService.findById(id, company_id);
+    const doc = createGovernanceRecordDoc();
+    const buffers: Buffer[] = [];
+    doc.on('data', (c: Buffer) => buffers.push(c));
+
+    const m = r.metrics || {};
+    const trajDir = r.trajectory_v2?.direction || r.trajectory_direction || r.trajectory || 'Stable';
+    const trajLabel = trajDir === 'Improving' ? 'Recorded evidence indicates improvement'
+      : ['Deteriorating', 'Critical'].includes(trajDir) ? 'Recorded evidence indicates deterioration'
+      : 'No material change detected';
+
+    govReportTitle(doc, 'Risk Record');
+    govRecordSubject(doc, r.title || 'Risk');
+    govGap(doc, GOV_HEADING_BLOCK_GAP);
+    govSupportLine(doc, `Live data snapshot generated ${new Date().toLocaleString('en-GB')}. Not a frozen or published report — figures reflect the current state of the record and may change.`);
+    govGap(doc, GOV_HEADING_BLOCK_TO_DETAILS_GAP);
+
+    govMetaRow(doc, 'Service', r.house_name || '—');
+    govMetaRow(doc, 'Registered', `${fmtDate(r.created_at)}${r.created_by_name ? ` by ${r.created_by_name}` : ''}`);
+    govMetaRow(doc, 'Status', `${(m.grade || r.severity || '—')}${r.status?.toLowerCase() === 'escalated' ? ' (ESCALATED)' : ''}${['closed', 'resolved'].includes((r.status || '').toLowerCase()) ? ` (${r.status.toUpperCase()})` : ''}`);
+    govMetaRow(doc, 'Trajectory', `${trajDir} — ${trajLabel}`);
+
+    if (m.riskIndex !== undefined) {
+      const metricsText = `Risk Index ${m.riskIndex} (Grade: ${m.grade}). Priority ${m.priority} of 100. Overdue actions ${m.overduePct}%. Confidence ${m.confidence}% evidence strength.`;
+      govSectionHeading(doc, 'Computed governance metrics', metricsText);
+      govParagraph(doc, metricsText);
+      if (m.narrative) {
+        govGap(doc, GOV_ATTRIBUTION_GAP);
+        govParagraph(doc, String(m.narrative).replace(/\s*\(\d+%\s*week-on-week\)/gi, ''));
+      }
+    }
+
+    const descText = r.description || 'Not recorded.';
+    govSectionHeading(doc, 'Governance description', descText);
+    govParagraph(doc, descText);
+
+    const evidenceText = r.source_cluster_id
+      ? `Evidence promoted from Signal Cluster via RM Decision Protocol. Source Cluster: ${r.source_cluster_name || '—'}.`
+      : 'Manual entry risk — no automated pattern link available.';
+    govSectionHeading(doc, 'Evidence trail', evidenceText);
+    govParagraph(doc, evidenceText);
+
+    if (r.previous_chapter) {
+      const pc = r.previous_chapter;
+      const prevText = `Occurrence ${pc.occurrence}. Previously "${pc.title}" (${pc.severity}), closed ${fmtDate(pc.closed_on)}${pc.resolution_outcome ? ` — ${pc.resolution_outcome}` : ''}.`;
+      govSectionHeading(doc, 'Recurrence — previous chapter', prevText);
+      govParagraph(doc, prevText);
+    }
+
+    return finishGovernanceRecord(doc, buffers, `Risk_${r.id}.pdf`);
   },
 
   async escalationSummary(company_id: string, filters: { status?: string; house_id?: string | string[]; startDate?: string; endDate?: string; client?: string }, page = 1, limit = 300) {
