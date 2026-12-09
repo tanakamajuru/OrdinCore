@@ -231,29 +231,31 @@ export function SignalCaptureForm() {
         <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-6 mt-6">
           {/* Positive-progress brief §3: record recovery/positive progress without forcing it
               through the adverse-signal severity/library model. */}
-          <div className="flex items-center justify-between rounded-lg border border-border p-3 bg-muted/30">
-            <div>
-              <p className="text-sm font-medium text-foreground">Area of progress</p>
-              <p className="text-xs text-muted-foreground">Recording positive progress, not a concern — no severity needed.</p>
+          <div className="rounded-lg border border-pink-300 bg-pink-50 p-3 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-foreground">Area of progress</p>
+                <p className="text-xs text-muted-foreground">Recording positive progress, not a concern — no severity needed.</p>
+              </div>
+              <button type="button" onClick={() => setIsPositive((p) => !p)}
+                data-active={isPositive}
+                className="w-11 h-6 rounded-full border border-border bg-muted data-[active=true]:bg-emerald-600 relative transition-colors shrink-0">
+                <span className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white transition-transform ${isPositive ? 'translate-x-5' : ''}`} />
+              </button>
             </div>
-            <button type="button" onClick={() => setIsPositive((p) => !p)}
-              data-active={isPositive}
-              className="w-11 h-6 rounded-full border border-border bg-muted data-[active=true]:bg-emerald-600 relative transition-colors shrink-0">
-              <span className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white transition-transform ${isPositive ? 'translate-x-5' : ''}`} />
-            </button>
-          </div>
 
-          {/* Service */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Service</label>
-            <select
-              value={form.service_id}
-              onChange={e => set('service_id', e.target.value)}
-              className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="" disabled>Select a service…</option>
-              {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            {/* Service */}
+            <div>
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Service</label>
+              <select
+                value={form.service_id}
+                onChange={e => set('service_id', e.target.value)}
+                className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="" disabled>Select a service…</option>
+                {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </div>
           </div>
 
           {/* Governance Theme (grouped by the six governance pillars) */}

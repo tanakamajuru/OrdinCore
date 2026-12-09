@@ -839,6 +839,8 @@ const AdminHouseManagement: React.FC = () => {
             <AlertDialogTitle>Archive this service?</AlertDialogTitle>
             <AlertDialogDescription>
               Archiving will preserve governance records but block new pulse submissions for this service.
+              {" "}This address will also stop being charged — the supported-living quote under Billing &amp;
+              Subscription updates automatically, and you'll be asked to confirm the revised price there.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
