@@ -1466,7 +1466,24 @@ function BillingSection() {
         <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-4 mt-4">
           <div className="text-xs uppercase tracking-wide text-muted-foreground">Total monthly charge</div>
           <div className="text-xl font-bold text-foreground mt-1">{quote.hasQuote ? "Includes quotation item(s)" : gbp(quote.total) + "/mo"}</div>
+          {!!(quote.discounts?.combinedService || quote.discounts?.pilot || quote.discounts?.foundingCustomer) && (
+            <ul className="text-xs text-muted-foreground mt-2 space-y-0.5">
+              {!!quote.discounts.combinedService && <li>Combined-service discount applied: −{gbp(quote.discounts.combinedService)}/mo</li>}
+              {!!quote.discounts.pilot && <li>Pilot rate applied (50% off): −{gbp(quote.discounts.pilot)}/mo</li>}
+              {!!quote.discounts.foundingCustomer && <li>Founding-customer rate applied (15% off): −{gbp(quote.discounts.foundingCustomer)}/mo</li>}
+            </ul>
+          )}
         </div>
+        <label className="flex items-center gap-2 mt-4 text-sm text-foreground">
+          <input type="checkbox" checked={status.billing_interval === "year"} disabled={busy !== null}
+            onChange={async (e) => {
+              setBusy("interval");
+              try { await apiClient.post("/billing/interval", { interval: e.target.checked ? "year" : "month" }); await load(); }
+              catch (err: any) { toast.error(err?.response?.data?.message || "Failed to change billing interval."); }
+              finally { setBusy(null); }
+            }} />
+          Prepay annually (12 months for the price of 10)
+        </label>
         {status.current_period_end && (
           <p className="text-xs text-muted-foreground mt-4">{status.cancel_at_period_end ? "Access ends" : "Renews"} on {new Date(status.current_period_end).toLocaleDateString("en-GB")}.</p>
         )}

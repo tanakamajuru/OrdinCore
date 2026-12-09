@@ -97,10 +97,19 @@ export class CompanyService {
     return result.rows[0] || null;
   }
 
-  async update(id: string, data: Partial<{ name: string; domain: string; status: string; plan: string; email: string; phone: string; address: string; logo_url: string; sector: string; care_model: string; is_pilot: boolean }>) {
-    const allowed = ['name', 'domain', 'status', 'plan', 'email', 'phone', 'address', 'logo_url', 'sector', 'care_model', 'is_pilot'];
+  async update(id: string, data: Partial<{ name: string; domain: string; status: string; plan: string; email: string; phone: string; address: string; logo_url: string; sector: string; care_model: string; is_pilot: boolean; founding_rate_expires_at: string | null }>) {
+    const allowed = ['name', 'domain', 'status', 'plan', 'email', 'phone', 'address', 'logo_url', 'sector', 'care_model', 'is_pilot', 'founding_rate_expires_at'];
     const filteredData: Record<string, unknown> = {};
     for (const key of allowed) { if (key in data) filteredData[key] = (data as Record<string, unknown>)[key]; }
+    // Founding-customer rate (Proposed Revision, 8 Dec 2026): converting a pilot to paid starts
+    // its own 15%-off window automatically, unless the caller explicitly set the date itself.
+    if (filteredData.is_pilot === false && !('founding_rate_expires_at' in filteredData)) {
+      const current = await query('SELECT is_pilot FROM companies WHERE id = $1', [id]);
+      if (current.rows[0]?.is_pilot) {
+        const until = new Date(); until.setMonth(until.getMonth() + 3);
+        filteredData.founding_rate_expires_at = until.toISOString().slice(0, 10);
+      }
+    }
     const fields = Object.keys(filteredData).map((k, i) => `${k} = $${i + 2}`).join(', ');
     const values = Object.values(filteredData);
     const result = await query(

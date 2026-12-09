@@ -45,6 +45,15 @@ router.post('/refresh-pricing', ...admin, async (req: Request, res: Response) =>
   catch (e) { return fail(res, e); }
 });
 
+// Switch between monthly billing and the annual-prepayment rate (price of 10 months for 12).
+// Takes effect next time Checkout runs or pricing is refreshed/confirmed -- never silently.
+router.post('/interval', ...admin, async (req: Request, res: Response) => {
+  try {
+    const interval = req.body?.interval === 'year' ? 'year' : 'month';
+    return res.json({ success: true, data: await billingService.setBillingInterval(req.user!.company_id!, interval) });
+  } catch (e) { return fail(res, e); }
+});
+
 // Self-serve Billing Portal (update card, invoices, cancel at period end).
 router.post('/portal', ...admin, async (req: Request, res: Response) => {
   try { return res.json({ success: true, data: await billingService.createPortalSession(req.user!.company_id!) }); }

@@ -18,6 +18,15 @@ export interface PricingConfig {
     additionalBranchFee: number;
     quotationAboveClients: number;
   };
+  // Proposed Revision, 8 Dec 2026: cross-cutting terms that apply across both services, read by
+  // billingEntitlementService rather than hard-coded, same as the rate bands above.
+  terms?: {
+    combinedServiceDiscount: number;
+    pilotDiscount: number;
+    foundingCustomerDiscount: number;
+    foundingCustomerMonths: number;
+    annualPrepaymentMonths: number;
+  };
 }
 
 export interface SiteLine {

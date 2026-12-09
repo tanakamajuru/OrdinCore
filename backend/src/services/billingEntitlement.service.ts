@@ -14,6 +14,9 @@ export interface OrganisationQuote {
   homecare: (ReturnType<typeof billingPricingService.homecareQuote> & { clientCount: number; branchCount: number; isStartingCount: boolean }) | null;
   total: number;
   hasQuote: boolean;
+  // Proposed Revision, 8 Dec 2026: which discounts were actually applied, for display on the
+  // Billing & Subscription screen -- never silently folded into `total` with no explanation.
+  discounts: { combinedService?: number; pilot?: number; foundingCustomer?: number };
 }
 
 export const billingEntitlementService = {
@@ -59,11 +62,41 @@ export const billingEntitlementService = {
       homecare = { ...hcQuote, clientCount: hcSnapshot.clientCount, branchCount: hcSnapshot.branchCount, isStartingCount: true };
     }
 
-    let total = supportedLiving.total;
+    const discounts: OrganisationQuote['discounts'] = {};
+    const terms = config.terms;
+
+    // Combined-service discount: 10% off the supported-living charge only, when the provider
+    // also takes homecare (Proposed Revision §"Terms for both services"). Applied before the
+    // homecare line is added, since the discount is scoped to supported living, not the total.
+    let supportedLivingCharge = supportedLiving.total;
+    if (terms?.combinedServiceDiscount && supportedLivingCharge > 0 && homecare && !homecare.quote && (homecare.total || 0) > 0) {
+      const reduced = Math.round(supportedLivingCharge * (1 - terms.combinedServiceDiscount) * 100) / 100;
+      discounts.combinedService = Math.round((supportedLivingCharge - reduced) * 100) / 100;
+      supportedLivingCharge = reduced;
+    }
+
+    let total = supportedLivingCharge;
     let hasQuote = supportedLiving.hasQuote;
     if (homecare && !homecare.quote) total = Math.round((total + (homecare.total || 0)) * 100) / 100;
     if (homecare?.quote) hasQuote = true;
 
-    return { priceVersion: version, supportedLiving, homecare, total, hasQuote };
+    // Pilot and founding-customer rates apply to the whole provider total, not per-service
+    // (6-week pilot at 50% of list; 15% off for the first 3 months after converting).
+    const companyRow = (await query('SELECT is_pilot, founding_rate_expires_at FROM companies WHERE id = $1', [companyId])).rows[0];
+    if (terms?.pilotDiscount && companyRow?.is_pilot && total > 0) {
+      const reduced = Math.round(total * (1 - terms.pilotDiscount) * 100) / 100;
+      discounts.pilot = Math.round((total - reduced) * 100) / 100;
+      total = reduced;
+    } else if (terms?.foundingCustomerDiscount && companyRow?.founding_rate_expires_at && new Date(companyRow.founding_rate_expires_at) >= new Date() && total > 0) {
+      const reduced = Math.round(total * (1 - terms.foundingCustomerDiscount) * 100) / 100;
+      discounts.foundingCustomer = Math.round((total - reduced) * 100) / 100;
+      total = reduced;
+    }
+
+    return {
+      priceVersion: version,
+      supportedLiving: { ...supportedLiving, total: supportedLivingCharge },
+      homecare, total, hasQuote, discounts,
+    };
   },
 };

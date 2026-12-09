@@ -1,7 +1,17 @@
 import { query } from '../config/database';
 import { getStripe, isStripeConfigured, appBaseUrl } from '../config/stripe';
 import { billingEntitlementService } from './billingEntitlement.service';
+import { billingPricingService } from './billingPricing.service';
 import logger from '../utils/logger';
+
+// Annual prepayment (Proposed Revision §"Terms for both services"): 12 months upfront costs the
+// price of 10. Turns a monthly total into the once-a-year charge, reading the month count from
+// the active pricing config rather than hard-coding "10".
+async function annualChargeFor(monthlyTotal: number): Promise<number> {
+  const { config } = await billingPricingService.getActiveConfig();
+  const months = config.terms?.annualPrepaymentMonths ?? 12;
+  return Math.round(monthlyTotal * months * 100) / 100;
+}
 
 export type CareModel = 'RESIDENTIAL' | 'DOMICILIARY';
 
@@ -42,9 +52,16 @@ export const billingService = {
     const r = await query(
       `SELECT id, name, email, care_model, is_pilot, stripe_customer_id, stripe_subscription_id,
               subscription_status, subscription_tier_key, subscription_current_period_end,
-              subscription_cancel_at_period_end
+              subscription_cancel_at_period_end, billing_interval, founding_rate_expires_at
          FROM companies WHERE id = $1`, [companyId]);
     return r.rows[0] || null;
+  },
+
+  /** Switch between monthly billing and the annual-prepayment rate (price of 10 months for 12).
+   *  Takes effect on the next Checkout/refresh, same as any other quote change. */
+  async setBillingInterval(companyId: string, interval: 'month' | 'year') {
+    await query(`UPDATE companies SET billing_interval = $1, updated_at = NOW() WHERE id = $2`, [interval, companyId]);
+    return { billing_interval: interval };
   },
 
   /** Public status for the Company Admin billing panel (safe to call even when Stripe is unconfigured).
@@ -62,6 +79,8 @@ export const billingService = {
       care_model: (c.care_model as CareModel) || null,
       is_pilot: !!c.is_pilot,
       quote,
+      billing_interval: c.billing_interval || 'month',
+      founding_rate_expires_at: c.founding_rate_expires_at || null,
       subscription_status: c.subscription_status || null,
       current_period_end: c.subscription_current_period_end,
       cancel_at_period_end: !!c.subscription_cancel_at_period_end,
@@ -109,14 +128,16 @@ export const billingService = {
     if (quote.hasQuote) throw new Error('One or more services need an individual quotation (16+ client capacity, or 11+ supported-living sites). Contact Ordin Core before subscribing.');
     if (quote.total <= 0) throw new Error('No chargeable supported-living sites or homecare clients are configured yet.');
 
+    const annual = c.billing_interval === 'year';
+    const amountFor = async (monthly: number) => Math.round((annual ? await annualChargeFor(monthly) : monthly) * 100);
     const lineItems: any[] = [];
     if (quote.supportedLiving.total > 0) {
       lineItems.push({
         price_data: {
           currency: 'gbp',
-          product_data: { name: `Supported living — ${quote.supportedLiving.lines.length} site${quote.supportedLiving.lines.length === 1 ? '' : 's'}` },
-          unit_amount: Math.round(quote.supportedLiving.total * 100),
-          recurring: { interval: 'month' },
+          product_data: { name: `Supported living — ${quote.supportedLiving.lines.length} site${quote.supportedLiving.lines.length === 1 ? '' : 's'}${annual ? ' (annual prepayment)' : ''}` },
+          unit_amount: await amountFor(quote.supportedLiving.total),
+          recurring: { interval: annual ? 'year' : 'month' },
         },
         quantity: 1,
       });
@@ -125,9 +146,9 @@ export const billingService = {
       lineItems.push({
         price_data: {
           currency: 'gbp',
-          product_data: { name: `Homecare — ${quote.homecare.clientCount} clients, ${quote.homecare.branchCount} branch${quote.homecare.branchCount === 1 ? '' : 'es'}` },
-          unit_amount: Math.round(quote.homecare.total * 100),
-          recurring: { interval: 'month' },
+          product_data: { name: `Homecare — ${quote.homecare.clientCount} clients, ${quote.homecare.branchCount} branch${quote.homecare.branchCount === 1 ? '' : 'es'}${annual ? ' (annual prepayment)' : ''}` },
+          unit_amount: await amountFor(quote.homecare.total),
+          recurring: { interval: annual ? 'year' : 'month' },
         },
         quantity: 1,
       });
@@ -190,13 +211,15 @@ export const billingService = {
 
     const stripe = getStripe();
     if (!stripe) throw new BillingNotConfiguredError();
+    const annual = c.billing_interval === 'year';
+    const amountFor = async (monthly: number) => Math.round((annual ? await annualChargeFor(monthly) : monthly) * 100);
     const existing = await stripe.subscriptions.retrieve(c.stripe_subscription_id);
     const newItems: any[] = existing.items.data.map((it: any) => ({ id: it.id, deleted: true }));
     if (quote.supportedLiving.total > 0) {
-      newItems.push({ price_data: { currency: 'gbp', product_data: { name: `Supported living — ${quote.supportedLiving.lines.length} site${quote.supportedLiving.lines.length === 1 ? '' : 's'}` }, unit_amount: Math.round(quote.supportedLiving.total * 100), recurring: { interval: 'month' } }, quantity: 1 });
+      newItems.push({ price_data: { currency: 'gbp', product_data: { name: `Supported living — ${quote.supportedLiving.lines.length} site${quote.supportedLiving.lines.length === 1 ? '' : 's'}${annual ? ' (annual prepayment)' : ''}` }, unit_amount: await amountFor(quote.supportedLiving.total), recurring: { interval: annual ? 'year' : 'month' } }, quantity: 1 });
     }
     if (quote.homecare && !quote.homecare.quote && quote.homecare.total) {
-      newItems.push({ price_data: { currency: 'gbp', product_data: { name: `Homecare — ${quote.homecare.clientCount} clients, ${quote.homecare.branchCount} branch${quote.homecare.branchCount === 1 ? '' : 'es'}` }, unit_amount: Math.round(quote.homecare.total * 100), recurring: { interval: 'month' } }, quantity: 1 });
+      newItems.push({ price_data: { currency: 'gbp', product_data: { name: `Homecare — ${quote.homecare.clientCount} clients, ${quote.homecare.branchCount} branch${quote.homecare.branchCount === 1 ? '' : 'es'}${annual ? ' (annual prepayment)' : ''}` }, unit_amount: await amountFor(quote.homecare.total), recurring: { interval: annual ? 'year' : 'month' } }, quantity: 1 });
     }
     const updated = await stripe.subscriptions.update(c.stripe_subscription_id, {
       items: newItems,
