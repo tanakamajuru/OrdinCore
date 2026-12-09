@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { AlertCircle, ChevronRight, RefreshCw, Search, Shield, Users, FileText, Bell, PlusCircle, ClipboardList, Layers, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, ChevronRight, RefreshCw, Search, Users, Bell, ClipboardList, Layers, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
@@ -477,16 +477,6 @@ export function DailyOversightBoard() {
     );
   };
 
-  const TodoCard = ({ Icon, label, tone, onClick }: { Icon: any; label: string; tone: string; onClick: () => void }) => {
-    const t = CARD_TONES[tone] || CARD_TONES.slate;
-    return (
-      <button onClick={onClick} className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 ${t.border} ${t.bg} hover:shadow-sm transition-all`}>
-        <div className={`w-10 h-10 rounded-full ${t.badge} text-white flex items-center justify-center`}><Icon size={18} /></div>
-        <span className="text-xs font-medium text-center text-foreground leading-tight">{label}</span>
-      </button>
-    );
-  };
-
   const prioBadge = (p?: string) => {
     const v = String(p || "").toUpperCase();
     if (v.includes("HIGH") || v.includes("CRIT") || v.includes("URGENT")) return { label: "HIGH", cls: "bg-red-500 text-white" };
@@ -619,19 +609,6 @@ export function DailyOversightBoard() {
           </div>
         )}
 
-        {/* What to do today */}
-        <div className="bg-card border-2 border-border rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">What to do today</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-            {/* Fix list #14: there were two identical "Review Risk Register" tiles — one kept, renamed to the menu's name. */}
-            <TodoCard Icon={Search} label="Review Oversight Register" tone="green" onClick={() => navigate("/risk-register")} />
-            <TodoCard Icon={Shield} label="Review Systematic Strategic Oversight" tone="violet" onClick={() => navigate("/risk-register?tab=strategic")} />
-            <TodoCard Icon={Users} label="Review Escalations" tone="blue" onClick={() => navigate("/escalation-log")} />
-            <TodoCard Icon={FileText} label="Publish / Update Weekly Review" tone="teal" onClick={() => navigate("/weekly-review")} />
-            <TodoCard Icon={PlusCircle} label="Record New Signal" tone="slate" onClick={() => navigate("/governance-pulse")} />
-          </div>
-        </div>
-
         {/* Governance Decisions — the review that generates management work (Ch3).
             Signals are fetched per-house inside the component; patterns for this service. */}
         <div ref={decisionsRef}>
@@ -698,19 +675,20 @@ export function DailyOversightBoard() {
               </div>
             ) : (
               <>
-                <div className="mt-3 flex items-start gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg p-2.5">
-                  <Info size={14} className="mt-0.5 shrink-0" /> Please review the drafted Team Brief. You can edit it before publishing — you remain accountable for the signed record.
-                </div>
-                <p className="text-sm text-foreground mt-3 mb-2">Have you checked the brief and confirmed the instructions are accurate?</p>
+                {/* RM Daily Oversight redesign, 8 Dec 2026 (item 10): the text box above is already
+                    editable, so a separate "Edit Brief" button only duplicated what clicking into
+                    the box already does — removed, and its info box merged into this confirmation
+                    line instead of sitting as a second, separate notice. */}
+                <p className="text-sm text-foreground mt-3 mb-2 flex items-start gap-2">
+                  <Info size={14} className="mt-0.5 shrink-0 text-muted-foreground" />
+                  <span>Have you checked the brief and confirmed the instructions are accurate? You can edit it directly above before publishing — you remain accountable for the signed record.</span>
+                </p>
                 <div className="flex items-center gap-3 flex-wrap">
                   <button onClick={() => setShowPreview(true)} disabled={!dailyNote.trim()} className="flex items-center gap-2 px-4 py-2 border-2 border-primary/40 text-primary rounded-lg text-sm font-medium disabled:opacity-50">
                     <Search size={16} /> Preview Team Brief
                   </button>
                   <button onClick={handleSignOff} disabled={isSigningOff || !dailyNote.trim() || isHistoricalDate} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50">
                     <CheckCircle2 size={16} /> {isSigningOff ? "Signing…" : "Sign & publish Team Brief"}
-                  </button>
-                  <button onClick={() => noteRef.current?.focus()} className="flex items-center gap-2 px-4 py-2 border-2 border-border rounded-lg text-sm">
-                    <FileText size={16} /> Edit Brief
                   </button>
                 </div>
               </>

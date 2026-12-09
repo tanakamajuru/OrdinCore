@@ -665,20 +665,6 @@ export function GovernanceDecisions({
             </div>
           </div>
 
-          {selectedSignal && (
-            <div className="rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground">
-              <span className="font-semibold text-foreground">Signal context:</span> {selectedSignal.related_person ? `${selectedSignal.related_person} · ` : ""}{selectedSignal.governance_domain || selectedSignal.signal_type || "Signal"} · {selectedSignal.description || "—"}
-              {/* Bug fix (26 Oct, field report): the team leader's immediate action was recorded
-                  on the signal (governance_pulses.immediate_action, already returned by the API)
-                  but never shown here — the RM reviewed only the observation half of the picture,
-                  never what the TL had already done about it. */}
-              {selectedSignal.immediate_action && (
-                <span className="block mt-1"><span className="font-semibold text-foreground">Immediate action taken:</span> {selectedSignal.immediate_action}</span>
-              )}
-              <span className="block mt-1 text-[11px]">Original signal date: {fmtWhen(selectedSignal.entry_date || selectedSignal.created_at) || "—"}</span>
-            </div>
-          )}
-
           {/* Returning monitoring review — show the previous monitoring decision in full so the RM
               reviews against what was actually agreed, not just the original signal. */}
           {selectedSignal && String(selectedSignal.review_status) === "Monitoring" && latestByPulse[selectedSignal.id]?.decision === "Monitor" && (() => {
@@ -873,19 +859,14 @@ export function GovernanceDecisions({
               {/* Clinical-safety check (user-reported, 23-24 Oct 2026): a decision meant for one
                   resident was saved against a different resident's signal after the list reordered
                   mid-interaction. The refresh that caused the reorder is now frozen once a signal is
-                  selected (above), but this is the last line of defence against a misclick before
-                  that point — name exactly who the decision is about, right next to Save, so it is
-                  the last thing seen before committing. */}
-              {selectedSignal && (
-                <div className="rounded-lg border-2 border-primary/40 bg-primary/5 px-3 py-2 text-sm">
-                  Recording for: <span className="font-semibold text-foreground">{selectedSignal.related_person || "No named person"}</span>
-                  <span className="text-muted-foreground"> — {(selectedSignal.description || "").slice(0, 80)}{(selectedSignal.description || "").length > 80 ? "…" : ""}</span>
-                </div>
-              )}
-
+                  selected (above). RM Daily Oversight redesign, 8 Dec 2026 (item 5, agreed): the
+                  separate "Signal context" box and "Recording for" banner repeated the same signal
+                  text a third time on screen — the safety check now lives on the Save button label
+                  itself ("Save decision for R.T"), the last thing seen before committing, instead of
+                  a banner above it. */}
               <div className="flex justify-end">
                 <button onClick={record} disabled={busy} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
-                  <Plus size={15} /> {busy ? "Saving…" : form.decision === "Create Action" ? "Save decision & assign action" : "Save decision"}
+                  <Plus size={15} /> {busy ? "Saving…" : `Save decision${form.decision === "Create Action" ? " & assign action" : ""} for ${selectedSignal?.related_person || "this signal"}`}
                 </button>
               </div>
             </>)}
