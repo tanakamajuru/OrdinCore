@@ -58,15 +58,20 @@ export function ControlledScreenAssist({ pathname, role }: { pathname: string; r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, screenKey]);
 
-  // Draggable launcher — the button can be repositioned anywhere so it never covers something the
-  // user needs to click. Position is remembered per browser; a plain click (no drag) still opens it.
-  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
+  // Draggable launcher — the button can be nudged out of the way on the CURRENT screen only.
+  // 9 Dec 2026 (recurring "can't click this button" reports across house computers, same pattern
+  // as #184-#191): position used to be saved in localStorage and reapplied on every screen. A spot
+  // that was clear on one screen (e.g. My Work) can sit directly on top of a card or button on a
+  // completely different screen's layout (e.g. Escalation Log) -- so it kept "coming back" after
+  // being fixed, on whichever computer had last dragged it somewhere specific. The position now
+  // resets to a fixed, known-clear default every time the screen changes, and is never persisted.
+  const safeDefault = () => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const h = typeof window !== 'undefined' ? window.innerHeight : 800;
-    const clamp = (p: { x: number; y: number }) => ({ x: Math.max(8, Math.min(w - 170, p.x)), y: Math.max(8, Math.min(h - 56, p.y)) });
-    try { const s = localStorage.getItem('screenAssistBtnPos'); if (s) return clamp(JSON.parse(s)); } catch { /* default below */ }
     return { x: Math.max(8, w - 190), y: h - 76 };
-  });
+  };
+  const [pos, setPos] = useState<{ x: number; y: number }>(safeDefault);
+  useEffect(() => { setPos(safeDefault()); }, [screenKey]);
   const posRef = useRef(pos); posRef.current = pos;
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
   const onDown = (e: any) => {
@@ -83,8 +88,7 @@ export function ControlledScreenAssist({ pathname, role }: { pathname: string; r
   };
   const onUp = () => {
     const moved = drag.current?.moved; drag.current = null;
-    if (moved) { try { localStorage.setItem('screenAssistBtnPos', JSON.stringify(posRef.current)); } catch { /* ignore */ } }
-    else setOpen(true);
+    if (!moved) setOpen(true);
   };
 
   if (!SCREEN_BY_ROLE[role] || !screenKey) return null;
