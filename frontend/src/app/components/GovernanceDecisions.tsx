@@ -652,14 +652,25 @@ export function GovernanceDecisions({
                 const isSel = form.source === `signal:${s.id}`;
                 return (
                   <button key={s.id} type="button" onClick={() => setForm({ ...form, source: `signal:${s.id}`, severity: isSeverity(s.severity) ? String(s.severity) : "" })}
-                    className={`w-full text-left px-3 py-2 hover:bg-muted ${isSel ? "bg-primary/5" : ""}`}>
-                    <div className="text-[11px] text-muted-foreground">{monitoringDue ? "Monitoring review due · " : ""}{when}{s.related_person ? ` · ${s.related_person}` : ""} · {kind}</div>
-                    <div className="text-sm text-foreground whitespace-pre-wrap break-words">{(s.description || "—").trim()}</div>
-                    {/* 26 Oct field report: the TL's recorded immediate action was invisible on this
-                        picker card, so the RM saw only half the picture before even opening the
-                        signal for review. */}
+                    className={`w-full text-left px-3 py-2.5 hover:bg-muted ${isSel ? "bg-primary/5" : ""}`}>
+                    <div className="text-[11px] text-muted-foreground mb-1.5">{monitoringDue ? "Monitoring review due · " : ""}{when}{s.related_person ? ` · ${s.related_person}` : ""} · {kind}</div>
+                    {/* 9 Dec 2026 field report: the description and the immediate action ran
+                        together as one paragraph, making it hard to tell a TL's recorded
+                        response apart from what was actually observed. Each now stands out as
+                        its own accented block (same left-border treatment as Escalation Log's
+                        "Escalation Basis" / "Why is it still open?" panels), with clear air
+                        between them instead of sitting flush against each other. */}
+                    <label className="text-[10px] uppercase tracking-wide text-muted-foreground block mb-1">What happened</label>
+                    <div className="bg-muted border-l-4 border-primary p-2.5 text-sm text-foreground whitespace-pre-wrap break-words">
+                      {(s.description || "—").trim()}
+                    </div>
                     {s.immediate_action && (
-                      <div className="text-xs text-muted-foreground mt-0.5"><span className="font-medium">Immediate action:</span> {s.immediate_action}</div>
+                      <div className="mt-3">
+                        <label className="text-[10px] uppercase tracking-wide text-amber-700 block mb-1">Immediate action taken</label>
+                        <div className="bg-amber-50 border-l-4 border-amber-400 p-2.5 text-sm text-amber-900 whitespace-pre-wrap break-words">
+                          {s.immediate_action}
+                        </div>
+                      </div>
                     )}
                   </button>
                 );
