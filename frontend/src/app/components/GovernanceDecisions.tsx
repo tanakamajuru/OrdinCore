@@ -32,9 +32,8 @@ export function GovernanceDecisions({
   reviewDate,
   readOnly = false,
   postSignoff = false,
-  houses = [],
-  onSelectHouse,
   onChanged,
+  onQueueCount,
   focusPulseId,
 }: {
   houseId?: string;
@@ -43,11 +42,11 @@ export function GovernanceDecisions({
   /** Post-sign-off review mode: the day IS signed, but the RM is deciding outstanding signals that
    *  arrived/are due after sign-off. Decisions are recorded without reopening the signed Team Brief. */
   postSignoff?: boolean;
-  /** House list + selector so the RM picks the service right here while deciding. */
-  houses?: Array<{ id: string; name: string }>;
-  onSelectHouse?: (id: string) => void;
   /** Refresh the parent summary after a canonical downstream record is committed. */
   onChanged?: () => void | Promise<void>;
+  /** RM Daily Oversight redesign, 8 Dec 2026 (item 3): lets the parent's stepper show the
+   *  "awaiting / due for review" count without duplicating the signal fetch up there. */
+  onQueueCount?: (n: number) => void;
   focusPulseId?: string | null;
 }) {
   const navigate = useNavigate();
@@ -106,7 +105,9 @@ export function GovernanceDecisions({
   const HISTORY_TYPES = ["All", "Monitoring", "Closed", "Open", "In Progress", "Completed", "Superseded"] as const;
   // Queue tab — New signals vs Monitoring due, so monitored signals returning for review are a
   // visible group of their own (Daily Oversight layout), not buried in a single dropdown.
-  const [queueTab, setQueueTab] = useState<"new" | "due">("new");
+  const [queueTab, setQueueTab] = useState<"new" | "due" | "decided">("new");
+  const [showOlder, setShowOlder] = useState(false);
+  const decidedRef = useRef<HTMLDivElement>(null);
   const idemKey = useRef<string | null>(null);
 
   // Keep the range anchored to the selected review date when it changes.
@@ -515,6 +516,7 @@ export function GovernanceDecisions({
     else if (queueTab === "due" && dueSignals.length === 0 && newSignals.length > 0) setQueueTab("new");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newSignals.length, dueSignals.length]);
+  useEffect(() => { onQueueCount?.(signals.length); }, [signals.length, onQueueCount]);
   const eligibleOwners = owners.filter((u: any) => {
     const role = String(u.role || "").toUpperCase();
     if (form.decision === "Escalate") return ["REGISTERED_MANAGER", "DIRECTOR"].includes(role);
@@ -533,32 +535,24 @@ export function GovernanceDecisions({
         <span className="text-xs font-bold text-emerald-600">{signals.length} signal{signals.length === 1 ? "" : "s"} awaiting / due for review</span>
       </div>
 
-      {/* Pick the service (house) to decide on — signals are grouped by house, so the RM chooses
-          the house here and reviews that house's live signals. */}
-      {onSelectHouse && houses.length > 0 && (
-        <div className="mb-4">
-          <label className="text-[11px] text-muted-foreground">Service (house)</label>
-          <select
-            value={houseId || ""}
-            onChange={(e) => onSelectHouse(e.target.value)}
-            disabled={readOnly}
-            className="w-full mt-1 p-2.5 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70"
-          >
-            {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-          </select>
-        </div>
-      )}
-
-      {/* Date range — pick specific signals for this house across a period. */}
-      <div className="flex flex-wrap items-end gap-2 mb-4">
-        <div>
-          <label className="text-[11px] text-muted-foreground block">From</label>
-          <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} disabled={readOnly} className="p-2 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70" />
-        </div>
-        <div>
-          <label className="text-[11px] text-muted-foreground block">To</label>
-          <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} disabled={readOnly} className="p-2 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70" />
-        </div>
+      {/* RM Daily Oversight redesign, 8 Dec 2026 (item 9): the date range is a rarely-needed
+          escape hatch, not a default control — hide it behind a toggle. */}
+      <div className="mb-4">
+        <button type="button" onClick={() => setShowOlder((v) => !v)} className="text-[11px] font-medium text-primary hover:underline">
+          {showOlder ? "Hide older signals" : "Show older signals"}
+        </button>
+        {showOlder && (
+          <div className="flex flex-wrap items-end gap-2 mt-2">
+            <div>
+              <label className="text-[11px] text-muted-foreground block">From</label>
+              <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} disabled={readOnly} className="p-2 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70" />
+            </div>
+            <div>
+              <label className="text-[11px] text-muted-foreground block">To</label>
+              <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} disabled={readOnly} className="p-2 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70" />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Signals already actioned in this house + range — read-only evidence (marked ACTIONED). */}
@@ -632,13 +626,18 @@ export function GovernanceDecisions({
               are a visible group of their own (not hidden inside one dropdown). */}
           <div>
             <div className="flex items-center gap-1 border-b border-border mb-2">
-              {([["new", `New signals (${newSignals.length})`], ["due", `Monitoring due (${dueSignals.length})`]] as const).map(([k, label]) => (
-                <button key={k} type="button" onClick={() => setQueueTab(k)}
+              {([["new", `New signals (${newSignals.length})`], ["due", `Monitoring due (${dueSignals.length})`], ["decided", `Decided today (${dayList.length})`]] as const).map(([k, label]) => (
+                <button key={k} type="button" onClick={() => {
+                  setQueueTab(k);
+                  if (k === "decided") decidedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
                   className={`px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${queueTab === k ? "border-primary text-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                   {label}
                 </button>
               ))}
             </div>
+            {queueTab !== "decided" && (
+            <>
             <label className="text-[11px] text-muted-foreground">{queueTab === "due" ? "Choose a monitoring review to complete" : "Choose the signal this decision relates to"}</label>
             <div className="mt-1 max-h-72 overflow-y-auto rounded-lg border-2 border-border bg-background divide-y divide-border/40">
               {tabSignals.length === 0 ? (
@@ -663,6 +662,8 @@ export function GovernanceDecisions({
                 );
               })}
             </div>
+            </>
+            )}
           </div>
 
           {/* Returning monitoring review — show the previous monitoring decision in full so the RM
@@ -917,7 +918,7 @@ export function GovernanceDecisions({
       )}
 
       {dayList.length > 0 && (
-        <div className="mt-5 border-t border-border pt-4">
+        <div ref={decidedRef} className="mt-5 border-t border-border pt-4">
           <div className="text-xs font-semibold text-foreground mb-2">Decisions for this date ({dayList.length})</div>
           <div className="space-y-1.5">
             {dayList.map((d: any) => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { AlertCircle, ChevronRight, RefreshCw, Search, Users, Bell, ClipboardList, Layers, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, ChevronRight, RefreshCw, Search, Users, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
@@ -50,8 +50,16 @@ export function DailyOversightBoard() {
   // review, status) with a deep-link into the escalation. The escalation record stays the SSOT;
   // this is a read-only projection of the same canonical rows.
   const [escActivity, setEscActivity] = useState<any[]>([]);
+  // RM Daily Oversight redesign, 8 Dec 2026 (layout reference only — no new endpoints/data):
+  // the stepper below is display-only; the server readiness check in handleSignOff remains the
+  // real gate for publishing. pendingSignalCount is lifted from GovernanceDecisions (its own
+  // "awaiting / due for review" count) purely so the stepper can show it without duplicating
+  // the signal fetch here.
+  const [pendingSignalCount, setPendingSignalCount] = useState(0);
+  const [contextOpen, setContextOpen] = useState(false);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const decisionsRef = useRef<HTMLDivElement>(null);
+  const briefRef = useRef<HTMLDivElement>(null);
   // Bug fix (26 Oct, "screen shifting position on its own after ~30s"): the background refresh
   // (60s poll, or ANY governance.case.updated socket event company-wide) resets `data` to a new
   // object every time, which re-runs the daily-log effect below, which calls setSignedOff with a
@@ -449,34 +457,6 @@ export function DailyOversightBoard() {
   };
 
   // ---- KPI card ----
-  // Uniform colour-tone palette shared by every card on this dashboard — each tone carries a
-  // tinted background, a matching border and a solid icon badge, so all cards read as one system
-  // (user request, 7 Dec 2026: cards were all a dull white and looked inconsistent).
-  const CARD_TONES: Record<string, { bg: string; border: string; badge: string; text: string }> = {
-    green: { bg: "bg-emerald-50", border: "border-emerald-200", badge: "bg-emerald-500", text: "text-emerald-700" },
-    red: { bg: "bg-red-50", border: "border-red-200", badge: "bg-red-500", text: "text-red-700" },
-    amber: { bg: "bg-amber-50", border: "border-amber-200", badge: "bg-amber-500", text: "text-amber-700" },
-    blue: { bg: "bg-blue-50", border: "border-blue-200", badge: "bg-blue-500", text: "text-blue-700" },
-    orange: { bg: "bg-orange-50", border: "border-orange-200", badge: "bg-orange-500", text: "text-orange-700" },
-    slate: { bg: "bg-slate-50", border: "border-slate-200", badge: "bg-slate-700", text: "text-slate-700" },
-    violet: { bg: "bg-violet-50", border: "border-violet-200", badge: "bg-violet-500", text: "text-violet-700" },
-    teal: { bg: "bg-teal-50", border: "border-teal-200", badge: "bg-teal-500", text: "text-teal-700" },
-  };
-
-  const KPI = ({ value, label, tone, Icon, sub, onClick }: { value: number; label: string; tone: string; Icon: any; sub?: string; onClick?: () => void }) => {
-    const t = CARD_TONES[tone] || CARD_TONES.slate;
-    return (
-      <div onClick={onClick} className={`${t.bg} border-2 ${t.border} rounded-xl p-4 ${onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}>
-        <div className={`text-[11px] uppercase tracking-wider ${t.text} mb-2`}>{label}</div>
-        <div className="flex items-center justify-between">
-          <div className="text-3xl font-bold text-foreground">{value}</div>
-          <div className={`w-10 h-10 rounded-full ${t.badge} text-white flex items-center justify-center`}><Icon size={18} /></div>
-        </div>
-        {sub && <div className="text-[11px] text-muted-foreground mt-2">{sub}</div>}
-      </div>
-    );
-  };
-
   const prioBadge = (p?: string) => {
     const v = String(p || "").toUpperCase();
     if (v.includes("HIGH") || v.includes("CRIT") || v.includes("URGENT")) return { label: "HIGH", cls: "bg-red-500 text-white" };
@@ -502,139 +482,168 @@ export function DailyOversightBoard() {
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-24 max-w-[1400px] mx-auto space-y-6">
 
-        {/* Header */}
+        {/* Header + one service/date bar (RM Daily Oversight redesign, 8 Dec 2026, item 2):
+            selectedHouseId/reviewDate already live here in the parent, so this is the single
+            place either is chosen — the Team Brief section and GovernanceDecisions no longer
+            carry their own copies of these selectors. */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-3xl font-bold text-foreground">RM Daily Oversight</h1>
             <p className="text-muted-foreground mt-1">Your daily command centre for governance and risk management.</p>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{today()}</span>
-            <button onClick={() => { setIsLoading(true); loadDashboard(selectedHouseId); }} className="text-sm text-primary flex items-center gap-1.5"><RefreshCw size={15} /> Refresh</button>
+          <div className="flex items-end gap-3 flex-wrap">
+            {houses.length > 1 && (
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">Service</label>
+                <select value={selectedHouseId} onChange={(e) => setSelectedHouseId(e.target.value)} className="p-2.5 border-2 border-border rounded-lg bg-background text-sm min-w-[200px]">
+                  {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="text-[11px] text-muted-foreground block mb-1">Review date</label>
+              <input type="date" value={reviewDate} max={isoToday()} onChange={(e) => setReviewDate(e.target.value || isoToday())}
+                title="Draft or play back the team brief for this date" className="p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+            </div>
+            <button onClick={() => { setIsLoading(true); loadDashboard(selectedHouseId); }} className="text-sm text-primary flex items-center gap-1.5 h-[42px]"><RefreshCw size={15} /> Refresh</button>
           </div>
         </div>
 
-        {/* Colour-coded KPI cards — governance workload for the day (patterns live in the
-            separate Pipeline module, not this daily board). */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPI value={highPriority.length} label="High Priority (48h)" tone="orange" Icon={Bell} onClick={() => navigate("/rm5?stage=signals")} />
-          <KPI value={actionsDueOrOverdue} label="Due / Overdue Actions" tone="blue" Icon={ClipboardList} onClick={() => navigate("/my-actions")} />
-          <KPI value={openActions} label="All Open Actions" tone="green" Icon={Layers} onClick={() => navigate("/my-actions")} />
-          <KPI value={openEsc} label="Open Escalations" tone="slate" Icon={AlertCircle} onClick={() => navigate("/escalation-log?status=open")} />
-        </div>
+        {/* Stepper (item 3) — display only, worked out from state that already exists; the
+            server readiness check in handleSignOff stays the real gate for publishing. */}
+        <ol className="grid grid-cols-3 gap-2">
+          {([
+            { key: "decide", label: "Decide signals", status: pendingSignalCount > 0 ? `${pendingSignalCount} waiting` : "Done", done: pendingSignalCount === 0, ref: decisionsRef },
+            { key: "brief", label: "Check Team Brief", status: dailyNote.trim() ? "Drafted" : "Not drafted", done: !!dailyNote.trim(), ref: briefRef },
+            { key: "sign", label: "Sign & publish", status: signedOff ? "Published" : "Not published", done: !!signedOff, ref: briefRef },
+          ] as const).map((s, i) => (
+            <li key={s.key}>
+              <button type="button" onClick={() => s.ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className={`w-full text-left flex items-center gap-2.5 rounded-lg border-2 px-3 py-2.5 ${s.done ? "border-emerald-300 bg-emerald-50" : "border-border bg-card"}`}>
+                <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.done ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : i + 1}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground truncate">{s.label}</span>
+                  <span className="block text-xs text-muted-foreground">{s.status}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
 
-        {/* Governance actions (full width) — the day's outstanding management work */}
-        <div>
-          <div className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">Governance Actions <span className="text-xs bg-muted rounded-full px-2 py-0.5">{actions.length}</span></h3>
-                <button onClick={() => navigate("/my-actions")} className="text-sm text-primary flex items-center gap-1">View all actions <ChevronRight size={14} /></button>
+        {/* Collapsed service-context strip (item 7) — replaces the four KPI cards, the actions
+            table and the escalations list with a one-line summary; expand to see the detail.
+            Same data already loaded above (no new endpoints); Remind stays on the same endpoint. */}
+        <div className="bg-card border-2 border-border rounded-xl">
+          <button type="button" onClick={() => setContextOpen((o) => !o)} aria-expanded={contextOpen}
+            className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left">
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <span><strong className={actionsDueOrOverdue > 0 ? "text-red-600" : "text-foreground"}>{actionsDueOrOverdue}</strong> <span className="text-muted-foreground">actions due/overdue</span></span>
+              <span><strong className="text-foreground">{openActions}</strong> <span className="text-muted-foreground">open actions</span></span>
+              <span><strong className={openEsc > 0 ? "text-amber-700" : "text-foreground"}>{openEsc}</strong> <span className="text-muted-foreground">open escalations</span></span>
+              <span><strong className="text-foreground">{highPriority.length}</strong> <span className="text-muted-foreground">high priority (48h)</span></span>
+            </div>
+            <span className="text-sm font-medium text-primary shrink-0">{contextOpen ? "Hide service context" : "Show service context"}</span>
+          </button>
+          {contextOpen && (
+            <div className="border-t border-border grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-border">
+              {/* Governance actions — the day's outstanding management work */}
+              <div className="p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">Governance Actions <span className="text-xs bg-muted rounded-full px-2 py-0.5">{actions.length}</span></h3>
+                  <button onClick={() => navigate("/my-actions")} className="text-sm text-primary flex items-center gap-1">View all <ChevronRight size={14} /></button>
+                </div>
+                {actions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-4 text-center">No governance actions outstanding.</p>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-[11px] uppercase text-muted-foreground border-b border-border"><th className="py-2">Priority</th><th>Action</th><th>Owner</th><th>Due</th><th></th></tr></thead>
+                    <tbody>
+                      {[...actions].sort((a, b) => (new Date(a.due_date || 0).getTime()) - (new Date(b.due_date || 0).getTime())).slice(0, 8).map((a: any, i) => {
+                        const b = prioBadge(a.priority || a.severity);
+                        const due = dueLabel(a);
+                        // Navigate straight to the source (same as the pipeline): the linked risk,
+                        // else the originating signal. No modal — keep the system's drill-through flow.
+                        const go = () => a.risk_id
+                          ? navigate(`/risk-register/${a.risk_id}`)
+                          : (a.source_pulse_id || a.pulse_entry_id)
+                          ? navigate(`/signals/${a.source_pulse_id || a.pulse_entry_id}`)
+                          : navigate("/risk-register");
+                        return (
+                          <tr key={a.id || i} className="border-b border-border/50 hover:bg-muted/40">
+                            <td className="py-2.5 cursor-pointer" onClick={go}><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${b.cls}`}>{b.label}</span></td>
+                            <td className="pr-2 cursor-pointer" onClick={go}>{a.title || a.action || "Action"}</td>
+                            <td className="pr-2 whitespace-nowrap">{a.assigned_to_name ? <span className="text-foreground">{a.assigned_to_name}</span> : <span className="text-red-600 font-medium">Unassigned</span>}</td>
+                            <td className={due === "Overdue" || due === "Today" ? "pr-4 text-red-600 font-medium whitespace-nowrap" : "pr-4 text-muted-foreground whitespace-nowrap"}>{due}</td>
+                            <td className="pl-2 text-right">
+                              {a.assigned_to ? (
+                                <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-[11px] font-medium text-primary border border-primary/40 rounded-full px-2.5 py-1 hover:bg-primary/10 whitespace-nowrap">Remind</button>
+                              ) : null}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
               </div>
-              {actions.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4 text-center">No governance actions outstanding.</p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead><tr className="text-left text-[11px] uppercase text-muted-foreground border-b border-border"><th className="py-2">Priority</th><th>Action</th><th>Owner</th><th>Related to</th><th>Age</th><th>Due</th><th></th></tr></thead>
-                  <tbody>
-                    {[...actions].sort((a, b) => (new Date(a.due_date || 0).getTime()) - (new Date(b.due_date || 0).getTime())).slice(0, 8).map((a: any, i) => {
-                      const b = prioBadge(a.priority || a.severity);
-                      const due = dueLabel(a);
-                      const person = a.related_person || a.service_user_name || a.risk_title || a.house_name || "—";
-                      const ageDays = a.created_at ? Math.max(0, Math.floor((Date.now() - new Date(a.created_at).getTime()) / 86400000)) : null;
-                      // Navigate straight to the source (same as the pipeline): the linked risk,
-                      // else the originating signal. No modal — keep the system's drill-through flow.
-                      const go = () => a.risk_id
-                        ? navigate(`/risk-register/${a.risk_id}`)
-                        : (a.source_pulse_id || a.pulse_entry_id)
-                        ? navigate(`/signals/${a.source_pulse_id || a.pulse_entry_id}`)
-                        : navigate("/risk-register");
+              {/* Open escalations — activity reflected on the daily board (Option B). Each row
+                  deep-links into the escalation record so the RM acts in one place. */}
+              <div className="p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><AlertCircle size={15} className="text-slate-600" /> Open Escalations <span className="text-xs bg-muted rounded-full px-2 py-0.5">{escActivity.length}</span></h3>
+                  <button onClick={() => navigate("/escalation-log?status=open")} className="text-sm text-primary flex items-center gap-1">View log <ChevronRight size={14} /></button>
+                </div>
+                {escActivity.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-4 text-center">None open.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {escActivity.slice(0, 8).map((e: any) => {
+                      const status = String(e.canonical_status || e.status || "OPEN").toUpperCase();
+                      const overdue = !!e.overdue || (e.due_by && new Date(e.due_by) < new Date());
+                      const nextReview = e.metadata?.next_review_at || e.due_by || null;
+                      const owner = e.metadata?.monitoring_owner_name || e.escalated_to_name || null;
                       return (
-                        <tr key={a.id || i} className="border-b border-border/50 hover:bg-muted/40">
-                          <td className="py-2.5 cursor-pointer" onClick={go}><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${b.cls}`}>{b.label}</span></td>
-                          <td className="pr-2 cursor-pointer" onClick={go}>{a.title || a.action || "Action"}</td>
-                          <td className="pr-2 whitespace-nowrap">{a.assigned_to_name ? <span className="text-foreground">{a.assigned_to_name}</span> : <span className="text-red-600 font-medium">Unassigned</span>}</td>
-                          <td className="pr-2 text-muted-foreground">{person}</td>
-                          <td className="pr-2 text-muted-foreground whitespace-nowrap">{ageDays == null ? "—" : ageDays === 0 ? "Today" : `${ageDays}d`}</td>
-                          <td className={due === "Overdue" || due === "Today" ? "pr-4 text-red-600 font-medium whitespace-nowrap" : "pr-4 text-muted-foreground whitespace-nowrap"}>{due}</td>
-                          <td className="pl-2 text-right">
-                            {a.assigned_to ? (
-                              <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-[11px] font-medium text-primary border border-primary/40 rounded-full px-2.5 py-1 hover:bg-primary/10 whitespace-nowrap">Remind</button>
-                            ) : null}
-                          </td>
-                        </tr>
+                        <button key={e.id} onClick={() => navigate(`/escalation-log?focus=${e.id}`)}
+                          className="w-full text-left p-3 rounded-lg border-2 border-border hover:border-primary/50 hover:shadow-sm transition-all">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-sm font-medium text-foreground">{e.title || e.risk_title || e.incident_title || "Escalation"}</span>
+                            <div className="flex items-center gap-1.5">
+                              {e.is_urgent && <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-500 text-white">URGENT</span>}
+                              {overdue && <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">OVERDUE</span>}
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground">{status}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground flex-wrap">
+                            {owner && <span>Owner: {owner}</span>}
+                            {nextReview && <span>Next review: {new Date(nextReview).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>}
+                          </div>
+                          {e.latest_note && <p className="text-xs text-foreground/80 mt-1.5 line-clamp-2">Latest: {String(e.latest_note).replace(/\s+/g, " ").trim()}</p>}
+                        </button>
                       );
                     })}
-                  </tbody>
-                </table>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
-
-        {/* Open escalations — activity reflected on the daily board (Option B). Each row deep-links
-            into the escalation record so the RM acts in one place. */}
-        {escActivity.length > 0 && (
-          <div className="bg-card border-2 border-border rounded-xl p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><AlertCircle size={15} className="text-slate-600" /> Open Escalations <span className="text-xs bg-muted rounded-full px-2 py-0.5">{escActivity.length}</span></h3>
-              <button onClick={() => navigate("/escalation-log?status=open")} className="text-sm text-primary flex items-center gap-1">View escalation log <ChevronRight size={14} /></button>
-            </div>
-            <div className="space-y-2.5">
-              {escActivity.slice(0, 8).map((e: any) => {
-                const status = String(e.canonical_status || e.status || "OPEN").toUpperCase();
-                const overdue = !!e.overdue || (e.due_by && new Date(e.due_by) < new Date());
-                const nextReview = e.metadata?.next_review_at || e.due_by || null;
-                const owner = e.metadata?.monitoring_owner_name || e.escalated_to_name || null;
-                return (
-                  <button key={e.id} onClick={() => navigate(`/escalation-log?focus=${e.id}`)}
-                    className="w-full text-left p-3 rounded-lg border-2 border-border hover:border-primary/50 hover:shadow-sm transition-all">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-foreground">{e.title || e.risk_title || e.incident_title || "Escalation"}</span>
-                      <div className="flex items-center gap-1.5">
-                        {e.is_urgent && <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-500 text-white">URGENT</span>}
-                        {overdue && <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">OVERDUE</span>}
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground">{status}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground flex-wrap">
-                      {owner && <span>Owner: {owner}</span>}
-                      {nextReview && <span>Next review: {new Date(nextReview).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>}
-                    </div>
-                    {e.latest_note && <p className="text-xs text-foreground/80 mt-1.5 line-clamp-2">Latest: {String(e.latest_note).replace(/\s+/g, " ").trim()}</p>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {/* Governance Decisions — the review that generates management work (Ch3).
             Signals are fetched per-house inside the component; patterns for this service. */}
         <div ref={decisionsRef}>
-          <GovernanceDecisions houseId={selectedHouseId} reviewDate={reviewDate} readOnly={isHistoricalDate || (!!signedOff && !postSignoffReview)} postSignoff={!!signedOff && postSignoffReview && !isHistoricalDate} houses={houses} onSelectHouse={setSelectedHouseId} onChanged={() => loadDashboard(selectedHouseId, true)} focusPulseId={guidedPulseId} />
+          <GovernanceDecisions houseId={selectedHouseId} reviewDate={reviewDate} readOnly={isHistoricalDate || (!!signedOff && !postSignoffReview)} postSignoff={!!signedOff && postSignoffReview && !isHistoricalDate} onChanged={() => loadDashboard(selectedHouseId, true)} onQueueCount={setPendingSignalCount} focusPulseId={guidedPulseId} />
         </div>
 
-        {/* Team Brief (full width) — the day's signal review published to Team Leaders */}
-        <div>
+        {/* Team Brief (full width) — the day's signal review published to Team Leaders.
+            Service/date are chosen once, in the shared bar above (item 2); leadership can still
+            browse any service/past date from there to play back a previously signed-off brief. */}
+        <div ref={briefRef}>
           <div className="bg-card border-2 border-border rounded-xl p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-2"><Users size={15} /> Team Brief <span className="normal-case font-normal text-muted-foreground">· for Team Leaders</span></h3>
               <button onClick={generateNarrative} disabled={aiBusy || !!signedOff || isHistoricalDate} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold disabled:opacity-50">
                 <RefreshCw size={13} className={aiBusy ? "animate-spin" : ""} /> {aiBusy ? "Generating…" : (dailyNote.trim() ? "Regenerate draft" : "Generate draft")}
               </button>
-            </div>
-            {/* Service + date stay selectable even after sign-off, so leadership can browse and
-                play back previously signed-off briefs for any service on any past date. */}
-            <div className="flex flex-col sm:flex-row gap-2 mb-3">
-              {houses.length > 1 && (
-                <select value={selectedHouseId} onChange={(e) => setSelectedHouseId(e.target.value)} className="flex-1 p-2.5 border-2 border-border rounded-lg bg-background text-sm">
-                  {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-                </select>
-              )}
-              <input type="date" value={reviewDate} max={isoToday()} onChange={(e) => setReviewDate(e.target.value || isoToday())}
-                title="Draft or play back the team brief for this date"
-                className="p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
             </div>
             {signedOff && reviewDate !== isoToday() && (
               <div className="mb-3 text-[11px] text-muted-foreground bg-muted/40 rounded px-2 py-1">Viewing the signed-off brief for {prettyDay(reviewDate)} — read only.</div>
