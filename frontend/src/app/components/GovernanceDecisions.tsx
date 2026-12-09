@@ -621,9 +621,12 @@ export function GovernanceDecisions({
       ) : signals.length === 0 ? (
         <div className="text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">No undecided signals or monitoring reviews are due for this service on this date.</div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
           {/* Queue tabs — New signals vs Monitoring due, so monitored signals returning for review
-              are a visible group of their own (not hidden inside one dropdown). */}
+              are a visible group of their own (not hidden inside one dropdown). List column:
+              RM Daily Oversight redesign, 8 Dec 2026 (item 4) puts this beside the detail on a
+              wide screen; on narrow screens the grid collapses to one column so the list still
+              appears first, above the detail, with no separate mobile toggle needed. */}
           <div>
             <div className="flex items-center gap-1 border-b border-border mb-2">
               {([["new", `New signals (${newSignals.length})`], ["due", `Monitoring due (${dueSignals.length})`], ["decided", `Decided today (${dayList.length})`]] as const).map(([k, label]) => (
@@ -666,6 +669,13 @@ export function GovernanceDecisions({
             )}
           </div>
 
+          {/* Detail column — previous monitoring decision (if any) + the decision form itself. */}
+          <div className="space-y-3 min-w-0">
+          {!selectedSignal && (
+            <div className="hidden lg:flex items-center justify-center h-full min-h-[160px] text-sm text-muted-foreground bg-muted/20 rounded-lg border border-border/60">
+              Choose a signal from the list to review it here.
+            </div>
+          )}
           {/* Returning monitoring review — show the previous monitoring decision in full so the RM
               reviews against what was actually agreed, not just the original signal. */}
           {selectedSignal && String(selectedSignal.review_status) === "Monitoring" && latestByPulse[selectedSignal.id]?.decision === "Monitor" && (() => {
@@ -872,6 +882,7 @@ export function GovernanceDecisions({
               </div>
             </>)}
           </>)}
+          </div>
         </div>
       )}
 
