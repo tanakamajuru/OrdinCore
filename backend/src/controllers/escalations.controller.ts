@@ -116,6 +116,22 @@ export class EscalationsController {
     }
   }
 
+  // 10 Dec 2026 field report: a progress/update entry logged against the wrong person. Never
+  // mutates the original row — inserts a corrected replacement and flags the original superseded
+  // so it stays available for audit/investigation but is excluded from PDF/report rendering.
+  async correctProgress(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const role = String(req.user!.role || '').toUpperCase().replace(/-/g, '_');
+      const { text, reason } = req.body || {};
+      const result = await escalationsService.correctProgress(req.params.id, company_id, req.params.actionId, req.user!.user_id, role, text, reason);
+      emitToCompany(company_id, 'governance.case.updated', { reason: 'escalation_entry_corrected', escalation_id: req.params.id });
+      return res.status(201).json({ success: true, data: result, meta: {} });
+    } catch (err: unknown) {
+      return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to correct entry', errors: [] });
+    }
+  }
+
   async acknowledgeUpdate(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;

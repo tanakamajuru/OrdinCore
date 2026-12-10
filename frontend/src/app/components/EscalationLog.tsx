@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
-import { AlertCircle, CheckCircle2, Clock, MapPin, ChevronRight, MessageSquare, ShieldAlert, User, Activity, SlidersHorizontal, ChevronDown, Download } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, MapPin, ChevronRight, MessageSquare, ShieldAlert, User, Activity, SlidersHorizontal, ChevronDown, Download, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { toast } from "sonner";
@@ -177,6 +177,27 @@ export function EscalationLog() {
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || "Failed to acknowledge update");
     } finally { setAckBusy(false); }
+  };
+
+  // 10 Dec 2026 field report: an entry was logged against the wrong person's escalation. Never
+  // edits the original row — posts a corrected replacement and flags the original superseded, so
+  // it stays visible here for audit but is excluded from the PDF/report.
+  const [correctingId, setCorrectingId] = useState<string | null>(null);
+  const [correctionText, setCorrectionText] = useState("");
+  const [correctionBusy, setCorrectionBusy] = useState(false);
+  const submitCorrection = async () => {
+    if (!selectedEscalation || !correctingId) return;
+    const text = correctionText.trim();
+    if (!text) { toast.error("Enter the corrected text."); return; }
+    setCorrectionBusy(true);
+    try {
+      await apiClient.post(`/escalations/${selectedEscalation.id}/actions/${correctingId}/correct`, { text });
+      toast.success("Entry corrected. The original is kept for audit.");
+      setCorrectingId(null); setCorrectionText("");
+      loadEscalations();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to correct entry");
+    } finally { setCorrectionBusy(false); }
   };
 
   useEffect(() => {
@@ -746,6 +767,10 @@ export function EscalationLog() {
                     <div className="flex items-center justify-between gap-3">
                       <CardTitle className="text-lg text-foreground">Review escalation</CardTitle>
                       <div className="flex items-center gap-2">
+                        <button onClick={() => navigate(`/governance-pulse${selectedEscalation.house_id ? `?houseId=${selectedEscalation.house_id}` : ''}`)} title="Log a new signal related to this escalation"
+                          className="flex items-center gap-1 px-2 py-1.5 rounded border border-border hover:bg-muted text-xs font-medium text-foreground">
+                          <Plus className="w-3.5 h-3.5" /> Add signal
+                        </button>
                         <button onClick={() => downloadPdf(`/escalations/${selectedEscalation.id}/pdf`, `Escalation_${selectedEscalation.id}.pdf`)} title="Download this escalation as a PDF" className="p-1.5 rounded hover:bg-muted text-muted-foreground">
                           <Download className="w-4 h-4" />
                         </button>
@@ -896,15 +921,36 @@ export function EscalationLog() {
                         Shows the latest monitoring/progress note the RM recorded; if none yet, says so. */}
                     {!/resolved|closed/i.test(String(selectedEscalation.lifecycle_status || selectedEscalation.status || '')) && (() => {
                       const acts = Array.isArray(selectedEscalation.actions) ? selectedEscalation.actions : [];
-                      const latest = acts.find((a: any) => a.description && !/ladder/i.test(String(a.action_type || '')));
+                      const latest = acts.find((a: any) => a.description && !a.superseded_by && !/ladder/i.test(String(a.action_type || '')));
+                      const isEditingThis = latest && correctingId === latest.id;
                       return (
                         <div>
-                          <label className="text-xs uppercase text-muted-foreground block mb-1">Why is it still open?</label>
-                          <div className="bg-amber-50 dark:bg-amber-950/30 border-l-4 border-amber-400 p-3 text-sm text-foreground">
-                            {latest?.description
-                              ? <>{latest.description}<span className="block text-xs text-muted-foreground mt-1">Last update{latest.taken_by_name ? ` by ${latest.taken_by_name}` : ''}{latest.created_at ? ` · ${new Date(latest.created_at).toLocaleDateString('en-GB')}` : ''}</span></>
-                              : <span className="text-muted-foreground">Not yet reviewed — record a monitoring note using "Keep open · continue monitoring" below.</span>}
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-xs uppercase text-muted-foreground block">Why is it still open?</label>
+                            {latest?.description && (isDelivery || canDecide) && !isEditingThis && (
+                              <button type="button" onClick={() => { setCorrectingId(latest.id); setCorrectionText(latest.description); }}
+                                className="text-xs font-medium text-primary hover:underline">Edit — wrong entry?</button>
+                            )}
                           </div>
+                          {isEditingThis ? (
+                            <div className="space-y-2">
+                              <textarea value={correctionText} onChange={(e) => setCorrectionText(e.target.value)} spellCheck
+                                className="w-full h-24 bg-input-background border-2 border-border p-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-foreground resize-none" />
+                              <p className="text-xs text-muted-foreground">The original entry is kept for audit — it is not deleted, only excluded from future PDF downloads and reports.</p>
+                              <div className="flex gap-2">
+                                <Button onClick={submitCorrection} disabled={correctionBusy} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                                  {correctionBusy ? "Saving…" : "Save correction"}
+                                </Button>
+                                <Button variant="outline" onClick={() => { setCorrectingId(null); setCorrectionText(""); }}>Cancel</Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="bg-amber-50 dark:bg-amber-950/30 border-l-4 border-amber-400 p-3 text-sm text-foreground">
+                              {latest?.description
+                                ? <>{latest.description}<span className="block text-xs text-muted-foreground mt-1">Last update{latest.taken_by_name ? ` by ${latest.taken_by_name}` : ''}{latest.created_at ? ` · ${new Date(latest.created_at).toLocaleDateString('en-GB')}` : ''}</span></>
+                                : <span className="text-muted-foreground">Not yet reviewed — record a monitoring note using "Keep open · continue monitoring" below.</span>}
+                            </div>
+                          )}
                         </div>
                       );
                     })()}

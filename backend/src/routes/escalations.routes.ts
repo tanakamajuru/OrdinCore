@@ -88,6 +88,7 @@ router.post('/:id/actions', requireAuth, requireTenant, requireRole('REGISTERED_
 router.post('/:id/progress', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'), escalationsController.addProgress.bind(escalationsController));
 // Clears the "needs acknowledgement" flag a progress update set on the other side (7 Dec 2026).
 router.post('/:id/acknowledge-update', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'), escalationsController.acknowledgeUpdate.bind(escalationsController));
+router.post('/:id/actions/:actionId/correct', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'), escalationsController.correctProgress.bind(escalationsController));
 // Assign a task from an escalation (works with or without a linked risk).
 router.post('/:id/task', requireAuth, requireTenant, requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), escalationsController.addTask.bind(escalationsController));
 /**

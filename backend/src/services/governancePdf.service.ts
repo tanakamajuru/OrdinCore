@@ -402,7 +402,10 @@ export const governancePdfService = {
     // RECENT progress note (escalations.service.ts findById's e.latest_note) -- the full history
     // of what was recorded against this escalation over time was fetched (e.actions) but never
     // rendered at all.
-    const history = Array.isArray(e.actions) ? e.actions : [];
+    // A corrected entry (10 Dec 2026) replaces a wrongly-logged one with a new row rather than
+    // editing it in place, so the original stays available for audit on screen — but it must
+    // never appear here alongside its correction, which would double up or contradict the record.
+    const history = (Array.isArray(e.actions) ? e.actions : []).filter((a: any) => !a.superseded_by);
     if (history.length) {
       const reversedHistory = [...history].reverse();
       const firstEntryText = `[${fmtDate(reversedHistory[0].created_at)}] ${escalationEventLabel(reversedHistory[0].action_type)} — ${reversedHistory[0].taken_by_name || 'System'}`;

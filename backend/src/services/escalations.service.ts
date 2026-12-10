@@ -698,6 +698,34 @@ export class EscalationsService {
   }
 
   /**
+   * Corrects a wrongly-logged progress/update entry (10 Dec 2026 field report: an update about one
+   * person was logged under a different person's escalation). Never edits the original row in
+   * place — a governance diary entry must stay available for audit/investigation. Instead this
+   * inserts a new escalation_actions row with the corrected text and flags the original as
+   * superseded; PDF/report rendering (governancePdf.service, narrative.service) must exclude any
+   * row with supersedes_id/superseded_by set to the wrong one so corrected text never doubles up,
+   * while the on-screen history still shows both, clearly labelled.
+   */
+  async correctProgress(id: string, company_id: string, actionId: string, user_id: string, role: string, correctedText: string, reason?: string) {
+    const original = (await query(
+      `SELECT * FROM escalation_actions WHERE id = $1 AND escalation_id = $2 AND company_id = $3`,
+      [actionId, id, company_id]
+    )).rows[0];
+    if (!original) throw new Error('Entry not found on this escalation');
+    if (original.superseded_by) throw new Error('This entry has already been corrected');
+    const text = String(correctedText || '').trim();
+    if (!text) throw new Error('The corrected entry needs text');
+
+    const replacement = await query(
+      `INSERT INTO escalation_actions (id, escalation_id, company_id, action_type, description, taken_by, acted_as_role, supersedes_id, correction_reason)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [uuidv4(), id, company_id, original.action_type, text, user_id, role, actionId, reason || null]
+    );
+    await query(`UPDATE escalation_actions SET superseded_by = $1 WHERE id = $2`, [replacement.rows[0].id, actionId]);
+    return replacement.rows[0];
+  }
+
+  /**
    * Clears the "needs acknowledgement" flag a progress update set (see addProgress above). Either
    * side can only acknowledge the update that was addressed to them — a Team Leader can't silently
    * dismiss something flagged for the RM, and vice versa.
