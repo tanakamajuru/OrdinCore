@@ -21,6 +21,7 @@ import {
 import { learningService } from './learning.service';
 import { escalationsService } from './escalations.service';
 import { risksService } from './risks.service';
+import { riskMetricsService } from './riskMetrics.service';
 import { reportsDataService } from './reportsData.service';
 import { incidentReviewsService } from './incidentReviews.service';
 
@@ -489,11 +490,21 @@ export const governancePdfService = {
   // existing metrics (same numbers the live screen renders), not recalculated here.
   async riskRecord(id: string, company_id: string) {
     const r: any = await risksService.findById(id, company_id);
+    // The live Risk Detail screen gets its computed metrics, linked signals, actions and
+    // decision log from four separate calls (risks.controller.findById/.getActions/.getLinkedSignals/
+    // .getTimeline) — the PDF must fetch the same four so the download matches what the screen
+    // shows, rather than only the bare risk row risksService.findById() returns.
+    const [metrics, actions, linkedSignals, timeline] = await Promise.all([
+      riskMetricsService.forRisk(r.id, company_id).catch(() => null),
+      risksService.getActions(r.id, company_id).catch(() => []),
+      risksService.getLinkedSignals(r.id, company_id).catch(() => []),
+      risksService.getTimeline(r.id, company_id).catch(() => []),
+    ]);
     const doc = createGovernanceRecordDoc();
     const buffers: Buffer[] = [];
     doc.on('data', (c: Buffer) => buffers.push(c));
 
-    const m = r.metrics || {};
+    const m: any = metrics || {};
     const trajDir = r.trajectory_v2?.direction || r.trajectory_direction || r.trajectory || 'Stable';
     const trajLabel = trajDir === 'Improving' ? 'Recorded evidence indicates improvement'
       : ['Deteriorating', 'Critical'].includes(trajDir) ? 'Recorded evidence indicates deterioration'
@@ -535,6 +546,34 @@ export const governancePdfService = {
       const prevText = `Occurrence ${pc.occurrence}. Previously "${pc.title}" (${pc.severity}), closed ${fmtDate(pc.closed_on)}${pc.resolution_outcome ? ` — ${pc.resolution_outcome}` : ''}.`;
       govSectionHeading(doc, 'Recurrence — previous chapter', prevText);
       govParagraph(doc, prevText);
+    }
+
+    if (Array.isArray(linkedSignals) && linkedSignals.length) {
+      govSectionHeading(doc, `Linked signals (${linkedSignals.length})`);
+      linkedSignals.forEach((s: any) => {
+        const header = `${s.related_person || 'Service'}${s.severity ? ` · ${s.severity}` : ''} · ${fmtDate(s.entry_date || s.created_at)}`;
+        const body = s.immediate_action ? `${s.description || ''}\nImmediate action: ${s.immediate_action}` : (s.description || '');
+        govBorderedEntry(doc, header, body);
+      });
+    }
+
+    if (Array.isArray(actions) && actions.length) {
+      govSectionHeading(doc, `Controls & effectiveness (${actions.length})`);
+      actions.forEach((a: any) => {
+        const header = `${a.title || 'Action'} · ${(a.status || '—')}${a.effectiveness_rating ? ` · ${a.effectiveness_rating}` : ''}`;
+        const bodyParts = [a.description, a.assigned_to_name ? `Assigned to ${a.assigned_to_name}` : null, a.due_date ? `Due ${fmtDate(a.due_date)}` : null]
+          .filter(Boolean);
+        govBorderedEntry(doc, header, bodyParts.join(' — '));
+      });
+    }
+
+    if (Array.isArray(timeline) && timeline.length) {
+      govSectionHeading(doc, `Leadership decision log (${timeline.length})`);
+      timeline.forEach((t: any) => {
+        const when = fmtDate(t.created_at);
+        const header = `${when}${t.created_by_name ? ` · ${t.created_by_name}` : ''}${t.status ? ` · ${t.status}` : ''}`;
+        govBorderedEntry(doc, header, t.description || '');
+      });
     }
 
     return finishGovernanceRecord(doc, buffers, `Risk_${r.id}.pdf`);
