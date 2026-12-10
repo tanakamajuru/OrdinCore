@@ -661,7 +661,7 @@ export function GovernanceDecisions({
                         "Escalation Basis" / "Why is it still open?" panels), with clear air
                         between them instead of sitting flush against each other. */}
                     <label className="text-[10px] uppercase tracking-wide text-muted-foreground block mb-1">What happened</label>
-                    <div className="bg-muted border-l-4 border-primary p-2.5 text-sm text-foreground whitespace-pre-wrap break-words">
+                    <div className="bg-muted border-l-4 border-primary p-2.5 text-[15px] font-bold text-foreground whitespace-pre-wrap break-words">
                       {(s.description || "—").trim()}
                     </div>
                     {s.immediate_action && (
