@@ -550,4 +550,35 @@ tbody tr:hover {
 :root:not(.dark) .ordin-sidebar .border-slate-700,
 :root:not(.dark) .ordin-sidebar .border-slate-800 { border-color: #EAF0FA; }
 :root:not(.dark) .ordin-sidebar .bg-slate-800 { background-color: #EAF0FA; }
+
+/* ─── RM Daily Oversight contrast fix (10 Dec 2026, colour code supplied by the user) ─────────
+   Faded text (opacity-based), pale pill/placeholder/link/disabled colours and barely-visible
+   borders made this heavily-used screen hard to read. Scoped to [data-screen-assist-context]
+   (the Daily Oversight root only) so no other screen's colours change. Tokens already exist
+   in :root above — this just makes this one screen use them at full strength instead of faded. */
+[data-screen-assist-context] .opacity-70,
+[data-screen-assist-context] textarea:disabled,
+[data-screen-assist-context] select:disabled { opacity: 1 !important; }
+[data-screen-assist-context] textarea:disabled { background: var(--oc-canvas); color: var(--oc-ink); border-color: var(--oc-border); }
+
+[data-screen-assist-context] .text-muted-foreground { color: var(--oc-ink-soft) !important; }
+[data-screen-assist-context] .text-\[10px\].text-muted-foreground,
+[data-screen-assist-context] .text-\[11px\].text-muted-foreground { color: var(--oc-muted) !important; }
+[data-screen-assist-context] ::placeholder { color: #66758A !important; }
+
+[data-screen-assist-context] :is(h2, h3, h4, button, a).text-primary { color: var(--oc-cobalt-700) !important; }
+
+[data-screen-assist-context] button:disabled { opacity: 1 !important; background: var(--oc-neutral-bg) !important; color: var(--oc-neutral) !important; border-color: var(--oc-neutral-border) !important; }
+
+[data-screen-assist-context] :is(input, select, textarea),
+[data-screen-assist-context] .grid button.border-2 { border-color: #7D8DA6 !important; }
+
+/* Raised (3D) borders — the recommended option from the supplied colour fix */
+[data-screen-assist-context] { background: #E9EEF6; }
+[data-screen-assist-context] .bg-card.border-2,
+[data-screen-assist-context] .bg-card.border {
+  border-width: 1px; border-color: #C9D4E4 !important;
+  box-shadow: 0 1px 2px rgba(0,16,56,.10), 0 6px 16px rgba(0,16,56,.09);
+}
+[data-screen-assist-context] :is(input, select, textarea) { box-shadow: inset 0 1px 2px rgba(0,16,56,.08); }
 :root:not(.dark) .ordin-sidebar .hover\:bg-slate-800:hover { background-color: #EAF0FA; color: #001038; }

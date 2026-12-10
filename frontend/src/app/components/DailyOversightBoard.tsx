@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { AlertCircle, ChevronRight, RefreshCw, Search, Users, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, ChevronRight, RefreshCw, Search, Users, CheckCircle2, Info, Plus } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
@@ -492,6 +492,12 @@ export function DailyOversightBoard() {
             <p className="text-muted-foreground mt-1">Your daily command centre for governance and risk management.</p>
           </div>
           <div className="flex items-end gap-3 flex-wrap">
+            {/* 10 Dec 2026 field report: the Registered Manager had no way to raise a signal
+                directly, unlike the Team Leader dashboard's "Record Signal" button. */}
+            <button onClick={() => navigate("/governance-pulse")}
+              className="flex items-center gap-2 px-4 py-2.5 h-[42px] rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+              <Plus className="w-4 h-4" /> Record Signal
+            </button>
             {houses.length > 1 && (
               <div>
                 <label className="text-[11px] text-muted-foreground block mb-1">Service</label>
