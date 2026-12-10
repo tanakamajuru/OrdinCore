@@ -555,35 +555,35 @@ export function DailyOversightBoard() {
                 {actions.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-4 text-center">No governance actions outstanding.</p>
                 ) : (
-                  <table className="w-full text-sm">
-                    <thead><tr className="text-left text-[11px] uppercase text-muted-foreground border-b border-border"><th className="py-2">Priority</th><th>Action</th><th>Owner</th><th>Due</th><th></th></tr></thead>
-                    <tbody>
-                      {[...actions].sort((a, b) => (new Date(a.due_date || 0).getTime()) - (new Date(b.due_date || 0).getTime())).slice(0, 8).map((a: any, i) => {
-                        const b = prioBadge(a.priority || a.severity);
-                        const due = dueLabel(a);
-                        // Navigate straight to the source (same as the pipeline): the linked risk,
-                        // else the originating signal. No modal — keep the system's drill-through flow.
-                        const go = () => a.risk_id
-                          ? navigate(`/risk-register/${a.risk_id}`)
-                          : (a.source_pulse_id || a.pulse_entry_id)
-                          ? navigate(`/signals/${a.source_pulse_id || a.pulse_entry_id}`)
-                          : navigate("/risk-register");
-                        return (
-                          <tr key={a.id || i} className="border-b border-border/50 hover:bg-muted/40">
-                            <td className="py-2.5 cursor-pointer" onClick={go}><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${b.cls}`}>{b.label}</span></td>
-                            <td className="pr-2 cursor-pointer" onClick={go}>{a.title || a.action || "Action"}</td>
-                            <td className="pr-2 whitespace-nowrap">{a.assigned_to_name ? <span className="text-foreground">{a.assigned_to_name}</span> : <span className="text-red-600 font-medium">Unassigned</span>}</td>
-                            <td className={due === "Overdue" || due === "Today" ? "pr-4 text-red-600 font-medium whitespace-nowrap" : "pr-4 text-muted-foreground whitespace-nowrap"}>{due}</td>
-                            <td className="pl-2 text-right">
+                  <div className="space-y-2.5">
+                    {[...actions].sort((a, b) => (new Date(a.due_date || 0).getTime()) - (new Date(b.due_date || 0).getTime())).slice(0, 8).map((a: any, i) => {
+                      const b = prioBadge(a.priority || a.severity);
+                      const due = dueLabel(a);
+                      // Navigate straight to the source (same as the pipeline): the linked risk,
+                      // else the originating signal. No modal — keep the system's drill-through flow.
+                      const go = () => a.risk_id
+                        ? navigate(`/risk-register/${a.risk_id}`)
+                        : (a.source_pulse_id || a.pulse_entry_id)
+                        ? navigate(`/signals/${a.source_pulse_id || a.pulse_entry_id}`)
+                        : navigate("/risk-register");
+                      return (
+                        <div key={a.id || i} onClick={go}
+                          className="p-3 rounded-lg border-2 border-border hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer">
+                          <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${b.cls}`}>{b.label}</span>
+                            <div className="flex items-center gap-2">
+                              <span className={due === "Overdue" || due === "Today" ? "text-xs text-red-600 font-medium whitespace-nowrap" : "text-xs text-muted-foreground whitespace-nowrap"}>{due}</span>
                               {a.assigned_to ? (
                                 <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-[11px] font-medium text-primary border border-primary/40 rounded-full px-2.5 py-1 hover:bg-primary/10 whitespace-nowrap">Remind</button>
                               ) : null}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                            </div>
+                          </div>
+                          <div className="text-sm font-medium text-foreground">{a.title || a.action || "Action"}</div>
+                          <div className="text-xs mt-1">{a.assigned_to_name ? <span className="text-muted-foreground">Owner: {a.assigned_to_name}</span> : <span className="text-red-600 font-medium">Unassigned</span>}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
               {/* Open escalations — activity reflected on the daily board (Option B). Each row
