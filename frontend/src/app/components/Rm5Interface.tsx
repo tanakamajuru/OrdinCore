@@ -197,7 +197,14 @@ export function Rm5Interface({ initialScreen = "today" }: { initialScreen?: "tod
   const [reviewRationale, setReviewRationale] = useState("");
   const [reviewNextDate, setReviewNextDate] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
-  const openReview = (p: any) => navigate(`/systemic-patterns?focus=${p.id}`);
+  // 10 Dec 2026 field report: a single-house Confirmed/Escalated pattern had no working
+  // closure path. "Review" here opened /risks/promote (Register/Dismiss only), and its
+  // backend refuses Dismiss on an established pattern ("follows its own closure
+  // process") -- but the actual closure process (Monitor/Close/Escalate via
+  // governance-workflow's pattern review) was only reachable from the cross-service
+  // screen, via a ?focus= deep link that this component never reads, so the modal below
+  // never opened for a within-service click either. Open it directly instead.
+  const openReview = (p: any) => { setReviewOutcome("Continue Monitoring"); setReviewRationale(""); setReviewNextDate(""); setReviewTarget(p); };
   const submitReview = async () => {
     if (!reviewRationale.trim()) { toast.error("A review rationale is required."); return; }
     if (reviewOutcome === "Continue Monitoring" && (!reviewNextDate || new Date(`${reviewNextDate}T00:00:00`).getTime() <= Date.now())) { toast.error("Choose a future review date to keep monitoring this pattern."); return; }
@@ -352,16 +359,12 @@ export function Rm5Interface({ initialScreen = "today" }: { initialScreen?: "tod
             <p className="text-xs text-muted-foreground mb-2">Recurring signals in a single service that are forming but are <span className="font-semibold">not yet an established pattern</span>. Keep watching, or dismiss with a reason.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {withinList.length === 0 && <p className="text-sm text-muted-foreground">No forming concerns.</p>}
-              {/* Bug fix (26 Oct developer correction, "Promotion review: incorrect destination"):
-                  onReview was wired to /systemic-patterns for EVERY card, including
-                  within-service ones — that screen only ever lists cross-service clusters, so a
-                  single-house "Review" click always landed on "No potential cross-service
-                  patterns were detected" for a candidate that was never cross-service. A
-                  single-house concern must not require a cross-service pattern: Review now opens
-                  the SAME single-house promotion assessment as "Review for promotion" (which
-                  already carries the record's id/scope and, if already promoted, opens the
-                  linked risk via the existing promotedRiskId branch) — not a second screen. */}
-              {pagedWithin.map((p: any) => <PatternCard key={p.id} p={p} onPromote={promote} onDismiss={dismissPattern} onReview={promote} />)}
+              {/* "Review for promotion" still opens the single-house promote/dismiss screen.
+                  "Review" opens the Monitor/Close/Escalate modal below (openReview) — an
+                  established single-house pattern's dismiss is refused by the backend
+                  ("follows its own closure process"), so without this a Confirmed pattern
+                  had no way to be reviewed/closed at all once it met the threshold. */}
+              {pagedWithin.map((p: any) => <PatternCard key={p.id} p={p} onPromote={promote} onDismiss={dismissPattern} onReview={openReview} />)}
             </div>
             <Pager page={withinSafe} pages={withinPages} total={withinList.length} onPage={setPatWPage} />
             <h2 className="text-lg font-semibold text-foreground mb-1 mt-6 flex items-center gap-2 text-indigo-700"><Network className="w-4 h-4 text-indigo-600" />Across services — systemic</h2>
