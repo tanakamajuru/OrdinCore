@@ -942,14 +942,14 @@ export function GovernanceDecisions({
       {dayList.length > 0 && (
         <div ref={decidedRef} className="mt-5 border-t border-border pt-4">
           <div className="text-xs font-semibold text-foreground mb-2">Decisions for this date ({dayList.length})</div>
-          <div className="space-y-1.5">
+          <div className="space-y-2.5">
             {dayList.map((d: any) => {
               const when = d.created_at ? new Date(d.created_at).toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
               const reasonLabel = ["Close", "Close Signal"].includes(d.decision) ? "Reason for closing" : "Reason";
               return (
-                <div key={d.id} className="text-sm border-b border-border/40 last:border-0 pb-1.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-foreground truncate">
+                <div key={d.id} className="p-3 rounded-lg border-2 border-border">
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <span className="text-sm text-foreground truncate">
                       <span className="text-[10px] uppercase tracking-wide text-muted-foreground mr-2">{d.decision}</span>
                       {d.signal_person ? `${d.signal_person} · ` : ""}{d.what_is_happening}
                       {d.owner_name ? <span className="text-muted-foreground"> · {d.owner_name}</span> : null}
@@ -970,8 +970,18 @@ export function GovernanceDecisions({
                       )}
                     </div>
                   </div>
-                  {d.decision_rationale ? <div className="text-[11px] text-muted-foreground mt-0.5"><span className="font-medium">{reasonLabel}:</span> {d.decision_rationale}</div> : null}
-                  {d.findings ? <div className="text-[11px] text-muted-foreground"><span className="font-medium">Findings:</span> {d.findings}</div> : null}
+                  {d.decision_rationale && (
+                    <div className="mt-1.5">
+                      <label className="text-[10px] uppercase tracking-wide text-muted-foreground block mb-1">{reasonLabel}</label>
+                      <div className="bg-muted border-l-4 border-primary p-2 text-xs text-foreground whitespace-pre-wrap break-words">{d.decision_rationale}</div>
+                    </div>
+                  )}
+                  {d.findings && (
+                    <div className="mt-1.5">
+                      <label className="text-[10px] uppercase tracking-wide text-amber-700 block mb-1">Findings</label>
+                      <div className="bg-amber-50 border-l-4 border-amber-400 p-2 text-xs text-amber-900 whitespace-pre-wrap break-words">{d.findings}</div>
+                    </div>
+                  )}
                 </div>
               );
             })}

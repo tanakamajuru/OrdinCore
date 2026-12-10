@@ -148,6 +148,41 @@ function instructionFor(title: string): string {
   return 'Summarise the recorded governance position, material risks, escalations, effectiveness and limitations.';
 }
 
+// Splits "people_involved" into individual names (commas, "and", "&", newlines), then swaps each
+// occurrence of each name across the given free-text fields for a placeholder (Person A, Person
+// B, ...). Only whole-word, case-insensitive matches are swapped, so a name needs at least one
+// alphabetic character to count -- short/empty tokens are skipped rather than mangling the text.
+function redactNames(peopleInvolved: unknown, fields: Record<string, unknown>): { redactedFields: Record<string, string>; restore: (text: string) => string } {
+  const names = String(peopleInvolved || '')
+    .split(/,|\n|\band\b|&/gi)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 1 && /[a-z]/i.test(s));
+
+  const placeholders = names.map((_, i) => `Person ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? Math.floor(i / 26) : ''}`);
+  const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const redactedFields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    let text = String(value || '');
+    names.forEach((name, i) => {
+      const re = new RegExp(`\\b${escapeRe(name)}\\b`, 'gi');
+      text = text.replace(re, placeholders[i]);
+    });
+    redactedFields[key] = text;
+  }
+
+  const restore = (text: string): string => {
+    let out = text;
+    placeholders.forEach((ph, i) => {
+      const re = new RegExp(`\\b${escapeRe(ph)}\\b`, 'gi');
+      out = out.replace(re, names[i]);
+    });
+    return out;
+  };
+
+  return { redactedFields, restore };
+}
+
 export const narrativeService = {
   isEnabled(): boolean { return !!process.env.NARRATIVE_API_KEY; },
 
@@ -158,19 +193,32 @@ export const narrativeService = {
     if (isIncidentNotesPayload(req)) {
       if (!apiKey) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
       const d = req.data || {};
+
+      // 10 Dec 2026: unlike the weekly-review path (narrow structured facts only), these four
+      // fields are free text a reporter typed and can contain real names. redactNames() swaps each
+      // name in people_involved for a placeholder (Person A/B/...) across every field before this
+      // ever reaches the external model, then restorePlaceholders() puts the real names back into
+      // the returned prose -- the AI provider never sees them, the saved record still reads naturally.
+      const { redactedFields, restore } = redactNames(d.people_involved, {
+        what_happened: d.what_happened, immediate_action: d.immediate_action,
+        warning_signals_present: d.warning_signals_present, risk_factors: d.risk_factors,
+        people_involved: d.people_involved,
+      });
+
       const incidentUserContent =
         `You are expanding a care worker's jotted notes about a specific incident into a formal, factual account in UK English. ` +
         `Use ONLY the details given below -- do not invent facts, outcomes, causes or people, and do not discuss any other service, signal, risk or escalation counts. ` +
+        `Names have been replaced with placeholders (Person A, Person B, ...) -- keep those placeholders exactly as given; do not guess real names. ` +
         `Write it as prose suitable for an incident record.\n\n` +
         `Title: ${d.title || ''}\n` +
         (req.serviceName ? `Service: ${req.serviceName}\n` : '') +
         `Type: ${d.type || ''}\nSeverity: ${d.severity || ''}\n` +
-        `People involved: ${d.people_involved || 'not recorded'}\n` +
+        `People involved: ${redactedFields.people_involved || 'not recorded'}\n` +
         `Location: ${d.location || 'not recorded'}\n` +
-        `Reporter's notes on what happened: ${d.what_happened || 'not recorded'}\n` +
-        `Immediate action taken: ${d.immediate_action || 'not recorded'}\n` +
-        `Warning signals present beforehand: ${d.warning_signals_present || 'not recorded'}\n` +
-        `Risk factors: ${d.risk_factors || 'not recorded'}`;
+        `Reporter's notes on what happened: ${redactedFields.what_happened || 'not recorded'}\n` +
+        `Immediate action taken: ${redactedFields.immediate_action || 'not recorded'}\n` +
+        `Warning signals present beforehand: ${redactedFields.warning_signals_present || 'not recorded'}\n` +
+        `Risk factors: ${redactedFields.risk_factors || 'not recorded'}`;
       try {
         const res = await fetch(DEFAULT_API_URL, {
           method: 'POST',
@@ -182,8 +230,9 @@ export const narrativeService = {
         });
         if (!res.ok) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
         const json: any = await res.json();
-        const text: string = json?.choices?.[0]?.message?.content?.trim() || '';
-        if (!text) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
+        const rawText: string = json?.choices?.[0]?.message?.content?.trim() || '';
+        if (!rawText) return { narrative: incidentNarrativeFallback(req), generated: false, provenance: templateProvenance() };
+        const text = restore(rawText);
         return { narrative: text, generated: true, model: DEFAULT_MODEL,
           provenance: { source: 'ai', provider: providerOf(DEFAULT_API_URL), model: DEFAULT_MODEL, prompt_version: PROMPT_VERSION, generated_at: new Date().toISOString() } };
       } catch (err) {

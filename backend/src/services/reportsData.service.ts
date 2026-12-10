@@ -128,7 +128,10 @@ export class ReportsDataService {
                  'description', ea.description
                ) ORDER BY ea.created_at)
                FROM escalation_actions ea LEFT JOIN users tb ON tb.id = ea.taken_by
-               WHERE ea.escalation_id = e.id AND ea.action_type = 'escalate_further') AS handover_history
+               -- A corrected handover entry (10 Dec 2026) is a NEW row, not an in-place edit — the
+               -- original is kept for audit but flagged superseded_by and must never also appear
+               -- here, which would show both the wrong and corrected text in the same report.
+               WHERE ea.escalation_id = e.id AND ea.action_type = 'escalate_further' AND ea.superseded_by IS NULL) AS handover_history
        FROM canonical_escalation_state_v e
        LEFT JOIN users u ON u.id = e.escalated_to
        LEFT JOIN risks r ON r.id = e.risk_id
