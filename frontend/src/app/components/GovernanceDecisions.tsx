@@ -558,7 +558,7 @@ export function GovernanceDecisions({
       ) : signals.length === 0 ? (
         <div className="text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">No undecided signals or monitoring reviews are due for this service on this date.</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[460px_1fr] gap-4">
           {/* Queue tabs — New signals vs Monitoring due, so monitored signals returning for review
               are a visible group of their own (not hidden inside one dropdown). List column:
               RM Daily Oversight redesign, 8 Dec 2026 (item 4) puts this beside the detail on a
