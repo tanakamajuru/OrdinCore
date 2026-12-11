@@ -372,7 +372,7 @@ export function RiskPromotion() {
                     className="w-full bg-input-background border-b-2 border-primary p-3  focus:outline-none mb-8"
                 />
 
-                <label className="block text-xs  uppercase text-muted-foreground mb-2">Governance Justification (Reason)</label>
+                <label className="block text-xs font-bold uppercase text-muted-foreground mb-2">Governance Justification (Reason)</label>
                 <textarea 
                     value={formData.reason}
                     onChange={e => setFormData(p => ({ ...p, reason: e.target.value }))}

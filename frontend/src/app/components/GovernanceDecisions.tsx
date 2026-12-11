@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { Gavel, Plus, CheckCircle2, Clock, AlertTriangle, Eye, ArrowRight, ChevronDown } from "lucide-react";
+import { Gavel, Plus, CheckCircle2, Clock, AlertTriangle, Eye, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/services/apiClient";
 import { useGovernanceRefresh } from "@/hooks/useGovernanceRefresh";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 
 const isoDay = (d: any) => { try { return d ? new Date(d).toISOString().slice(0, 10) : ""; } catch { return ""; } };
-const previousDay = (date: string) => {
-  const d = new Date(`${date}T12:00:00`);
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
-};
 
 const DECISIONS = ["Create Action", "Monitor", "Escalate", "Close"] as const;
 // The Registered Manager sets the governance severity when triaging a signal (frontline staff
@@ -54,8 +49,6 @@ export function GovernanceDecisions({
   const [owners, setOwners] = useState<any[]>([]);
   const [signals, setSignals] = useState<any[]>([]);
   const [dayList, setDayList] = useState<any[]>([]);
-  const [previousList, setPreviousList] = useState<any[]>([]);
-  const [previousSummary, setPreviousSummary] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [reopeningId, setReopeningId] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -106,7 +99,6 @@ export function GovernanceDecisions({
   // Queue tab — New signals vs Monitoring due, so monitored signals returning for review are a
   // visible group of their own (Daily Oversight layout), not buried in a single dropdown.
   const [queueTab, setQueueTab] = useState<"new" | "due" | "decided">("new");
-  const [showOlder, setShowOlder] = useState(false);
   const decidedRef = useRef<HTMLDivElement>(null);
   const idemKey = useRef<string | null>(null);
 
@@ -141,14 +133,8 @@ export function GovernanceDecisions({
   const loadDecisions = async () => {
     if (!houseId) return;
     try {
-      const prior = previousDay(reviewDate);
-      const [d, p] = await Promise.all([
-        apiClient.get(`/governance-decisions?date=${reviewDate}&house_id=${houseId}`),
-        apiClient.get(`/governance-decisions?date=${prior}&house_id=${houseId}`),
-      ]);
+      const d = await apiClient.get(`/governance-decisions?date=${reviewDate}&house_id=${houseId}`);
       setDayList(d.data?.data?.decisions || []);
-      setPreviousList(p.data?.data?.decisions || []);
-      setPreviousSummary(p.data?.data?.summary || null);
     } catch { /* non-blocking */ }
   };
 
@@ -436,7 +422,6 @@ export function GovernanceDecisions({
     return <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded ${m.c}`}><m.Icon size={11} />{s}</span>;
   };
 
-  const previousHasItems = previousList.length > 0;
   const selectedSignal = useMemo(() => signals.find((s: any) => `signal:${s.id}` === form.source), [signals, form.source]);
   // A returning monitoring review (the selected signal is in the Monitoring state) vs a first review.
   const returningReview = !!selectedSignal && String(selectedSignal.review_status) === "Monitoring";
@@ -461,10 +446,16 @@ export function GovernanceDecisions({
         const matches = historyType === "Closed" ? (status === "Closed" || isClosedDecision) : status === historyType;
         if (!matches) return false;
       }
+      const day = (d.created_at || "").slice(0, 10);
       if (historyFrom || historyTo) {
-        const day = (d.created_at || "").slice(0, 10);
         if (historyFrom && day < historyFrom) return false;
         if (historyTo && day > historyTo) return false;
+      } else {
+        // No explicit range chosen — default to the last 7 days rather than the whole
+        // history, so this doesn't open into a very long list. Use the From/To fields
+        // above to look further back.
+        const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+        if (day < sevenDaysAgo) return false;
       }
       return true;
     });
@@ -535,26 +526,6 @@ export function GovernanceDecisions({
         <span className="text-xs font-bold text-emerald-600">{signals.length} signal{signals.length === 1 ? "" : "s"} awaiting / due for review</span>
       </div>
 
-      {/* RM Daily Oversight redesign, 8 Dec 2026 (item 9): the date range is a rarely-needed
-          escape hatch, not a default control — hide it behind a toggle. */}
-      <div className="mb-4">
-        <button type="button" onClick={() => setShowOlder((v) => !v)} className="text-[11px] font-medium text-primary hover:underline">
-          {showOlder ? "Hide older signals" : "Show older signals"}
-        </button>
-        {showOlder && (
-          <div className="flex flex-wrap items-end gap-2 mt-2">
-            <div>
-              <label className="text-[11px] text-muted-foreground block">From</label>
-              <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} disabled={readOnly} className="p-2 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70" />
-            </div>
-            <div>
-              <label className="text-[11px] text-muted-foreground block">To</label>
-              <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} disabled={readOnly} className="p-2 border-2 border-border rounded-lg bg-background text-sm disabled:opacity-70" />
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* Signals already actioned in this house + range — read-only evidence (marked ACTIONED). */}
       {actionedSignals.length > 0 && (
         <div className="mb-4 rounded-lg border border-border bg-muted/20 p-3">
@@ -576,40 +547,6 @@ export function GovernanceDecisions({
         </div>
       )}
 
-      {previousHasItems && (
-        <div className="mb-5 rounded-lg border border-border bg-muted/30 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-foreground">Previous day's decisions</span>
-            {previousSummary && (
-              <span className="text-[11px] text-muted-foreground">
-                {previousSummary.completed} done · {previousSummary.in_progress} in progress · <span className={previousSummary.overdue ? "text-red-600 font-medium" : ""}>{previousSummary.overdue} overdue</span>
-              </span>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            {previousList.slice(0, 5).map((d: any) => (
-              <div key={d.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-foreground truncate">{d.signal_person ? `${d.signal_person} · ` : ""}{d.what_is_happening}{d.owner_name ? <span className="text-muted-foreground"> · {d.owner_name}</span> : null}</span>
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* Sign-off protects the decision snapshot, not access to the underlying signal
-                      — open the exact signal/history even on a signed-off day (brief: "Monitored
-                      signals: history access and typing corrections"). */}
-                  {d.pulse_entry_id && (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/signals/${d.pulse_entry_id}`)}
-                      className="text-[11px] font-medium text-primary hover:underline"
-                    >
-                      Open signal
-                    </button>
-                  )}
-                  <StatusPill s={d.rollup_status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {postSignoff && !readOnly && (
         <div className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">
