@@ -245,10 +245,17 @@ export class LearningService {
 
   // Learning register: recent records across the company (optionally scoped to houses / filtered by
   // state or progress), with author, linked improvement action and scope — for the follow-through view.
-  async list(company_id: string, opts: { houseIds?: string[] | null; state?: string; progress?: string; limit?: number; startDate?: string; endDate?: string } = {}) {
+  async list(company_id: string, opts: { houseIds?: string[] | null; ownerId?: string; state?: string; progress?: string; limit?: number; startDate?: string; endDate?: string } = {}) {
     const params: any[] = [company_id];
     let where = 'lr.company_id = $1';
-    if (opts.houseIds && opts.houseIds.length) { params.push(opts.houseIds); where += ` AND (lr.house_id = ANY($${params.length}::uuid[]) OR lr.house_id IS NULL)`; }
+    if (opts.houseIds && opts.houseIds.length) {
+      params.push(opts.houseIds);
+      const houseClause = `lr.house_id = ANY($${params.length}::uuid[]) OR lr.house_id IS NULL`;
+      // A named accountable owner must see their own deferred assessment even when it sits
+      // against a house outside their own assignment (the RM may name any user as owner).
+      if (opts.ownerId) { params.push(opts.ownerId); where += ` AND (${houseClause} OR lr.owner_id = $${params.length})`; }
+      else { where += ` AND (${houseClause})`; }
+    }
     if (opts.state) { params.push(opts.state); where += ` AND lr.state = $${params.length}`; }
     if (opts.progress) { params.push(opts.progress); where += ` AND lr.progress = $${params.length}`; }
     // 27 Oct developer review ("Finish the learning PDF" — date-basis/range): date basis is
@@ -266,7 +273,7 @@ export class LearningService {
               NULLIF(TRIM(COALESCE(iu.first_name,'') || ' ' || COALESCE(iu.last_name,'')),'') AS implemented_by_name,
               NULLIF(TRIM(COALESCE(vu.first_name,'') || ' ' || COALESCE(vu.last_name,'')),'') AS verified_by_name,
               h.name AS house_name,
-              ra.title AS linked_action_title, ra.status::text AS linked_action_status,
+              ra.title AS linked_action_title, ra.status::text AS linked_action_status, ra.risk_id AS linked_action_risk_id,
               sa.title AS source_action_title,
               aer.outcome::text AS source_review_outcome, aer.reviewed_at AS source_review_at,
               aer.evidence AS source_review_evidence,
@@ -279,7 +286,8 @@ export class LearningService {
               -- context whatsoever -- the exact gap already fixed for frozen reporting earlier in
               -- this revision. Added here for the live review screen.
               esc.reason AS source_escalation_reason, esc.id AS source_escalation_id,
-              sr.strategic_theme AS source_risk_title,
+              sr.id AS source_risk_id, sr.strategic_theme AS source_risk_title,
+              sc.id AS source_pattern_cluster_id,
               -- 29 Oct 2026 live bug report ("we need the whole bundle ... effectiveness maybe
               -- give us a link to the whole escalation history"): an EFFECTIVENESS source action
               -- can itself carry its own escalation_id/risk_id (the governance chain the action
@@ -297,6 +305,7 @@ export class LearningService {
               sa_esc.closed_at AS action_escalation_closed_at,
               COALESCE(sa_esc.closure_evidence, sa_esc.resolution_notes) AS action_escalation_closure_evidence,
               NULLIF(TRIM(COALESCE(sa_esc_to.first_name,'') || ' ' || COALESCE(sa_esc_to.last_name,'')),'') AS action_escalation_to_name,
+              sa_risk.id AS action_risk_id,
               sa_risk.strategic_theme AS action_risk_title, sa_risk.status::text AS action_risk_status,
               sa_risk.severity::text AS action_risk_severity,
               -- 30 Oct 2026 live bug report ("this history is not pulling on learning"): the
@@ -309,6 +318,7 @@ export class LearningService {
               sa_gr.decision AS action_decision, sa_gr.decision_rationale AS action_decision_rationale,
               sa_gr.what_is_happening AS action_decision_instruction, sa_gr.review_date AS action_decision_date,
               NULLIF(TRIM(COALESCE(sa_gr_by.first_name,'') || ' ' || COALESCE(sa_gr_by.last_name,'')),'') AS action_decision_by_name,
+              sa_sig.id AS action_signal_id,
               sa_sig.description AS action_signal_description, sa_sig.entry_date AS action_signal_date,
               sa_sig.severity::text AS action_signal_severity
          FROM learning_records lr
@@ -378,6 +388,7 @@ export class LearningService {
               sa_esc.closed_at AS action_escalation_closed_at,
               COALESCE(sa_esc.closure_evidence, sa_esc.resolution_notes) AS action_escalation_closure_evidence,
               NULLIF(TRIM(COALESCE(sa_esc_to.first_name,'') || ' ' || COALESCE(sa_esc_to.last_name,'')),'') AS action_escalation_to_name,
+              sa_risk.id AS action_risk_id,
               sa_risk.strategic_theme AS action_risk_title, sa_risk.status::text AS action_risk_status,
               sa_risk.severity::text AS action_risk_severity,
               -- 30 Oct 2026 live bug report ("this history is not pulling on learning"): see

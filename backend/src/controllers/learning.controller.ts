@@ -60,6 +60,12 @@ export class LearningController {
       const scoped = ['DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'].includes(role) ? null : (houseIds || null);
       const rows = await learningService.list(company_id, {
         houseIds: scoped,
+        // 11 Dec 2026 field report: an RM can name any user as the accountable owner of a
+        // deferred ("Not yet assessed") learning, not only someone assigned to that house.
+        // Without this, a Team Leader named owner of a learning item outside their own
+        // assigned houses never saw it in their register at all -- there was no way for
+        // them to complete it. Named ownership must be visible regardless of house scope.
+        ownerId: req.user!.user_id,
         state: req.query.state as string | undefined,
         progress: req.query.progress as string | undefined,
       });

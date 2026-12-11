@@ -220,7 +220,17 @@ export function LearningRegister() {
                         )}
                       </p>
                     )}
-                    {r.source_risk_title && <p className="text-muted-foreground"><span className="text-foreground font-medium">From risk:</span> {r.source_risk_title}</p>}
+                    {r.source_risk_title && (
+                      <p className="text-muted-foreground flex items-center gap-2">
+                        <span><span className="text-foreground font-medium">From risk:</span> {r.source_risk_title}</span>
+                        {r.source_risk_id && (
+                          <button onClick={() => navigate(`/risk-register/${r.source_risk_id}`)}
+                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            Open <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                      </p>
+                    )}
                     {/* 29 Oct 2026 live bug report ("we need the whole bundle ... effectiveness
                         maybe give us a link to the whole escalation history"): the source
                         action's OWN escalation/risk — e.g. an effectiveness review of an action
@@ -243,7 +253,17 @@ export function LearningRegister() {
                         {r.action_escalation_closure_evidence && <p className="text-muted-foreground">Closure evidence: {r.action_escalation_closure_evidence}</p>}
                       </div>
                     )}
-                    {r.action_risk_title && <p className="text-muted-foreground"><span className="text-foreground font-medium">Linked risk (from the source action):</span> {r.action_risk_title} — {r.action_risk_status || "status unknown"}{r.action_risk_severity ? `, ${r.action_risk_severity}` : ""}</p>}
+                    {r.action_risk_title && (
+                      <p className="text-muted-foreground flex items-center gap-2">
+                        <span><span className="text-foreground font-medium">Linked risk (from the source action):</span> {r.action_risk_title} — {r.action_risk_status || "status unknown"}{r.action_risk_severity ? `, ${r.action_risk_severity}` : ""}</span>
+                        {r.action_risk_id && (
+                          <button onClick={() => navigate(`/risk-register/${r.action_risk_id}`)}
+                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            Open <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                      </p>
+                    )}
                     {/* 30 Oct 2026 live bug report ("this history is not pulling on learning"):
                         the common case — an action created straight from a decision, with no
                         escalation and no registered risk — still showed nothing until the
@@ -256,14 +276,34 @@ export function LearningRegister() {
                         {r.action_decision_instruction && <p className="text-muted-foreground">Instruction: {r.action_decision_instruction}</p>}
                       </div>
                     )}
-                    {r.action_signal_description && <p className="text-muted-foreground"><span className="text-foreground font-medium">Originating signal:</span> {fmt(r.action_signal_date)}{r.action_signal_severity ? ` · ${r.action_signal_severity}` : ""}: {r.action_signal_description}</p>}
+                    {r.action_signal_description && (
+                      <p className="text-muted-foreground flex items-center gap-2">
+                        <span><span className="text-foreground font-medium">Originating signal:</span> {fmt(r.action_signal_date)}{r.action_signal_severity ? ` · ${r.action_signal_severity}` : ""}: {r.action_signal_description}</span>
+                        {r.action_signal_id && (
+                          <button onClick={() => navigate(`/signals/${r.action_signal_id}`)}
+                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            Open <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                      </p>
+                    )}
                     {r.what_happened && <p className="text-muted-foreground"><span className="text-foreground font-medium">What happened:</span> {r.what_happened}</p>}
                     {r.what_learnt && <p className="text-muted-foreground"><span className="text-foreground font-medium">Learnt:</span> {r.what_learnt}</p>}
                     {r.change_needed && <p className="text-muted-foreground"><span className="text-foreground font-medium">Change:</span> {r.change_needed}</p>}
                     {r.change_needed && (r.success_criteria || r.owner_name || r.review_date) && (
                       <p className="text-muted-foreground"><span className="text-foreground font-medium">Plan:</span> {r.owner_name ? `${r.owner_name} · ` : ""}{r.review_date ? `review ${fmt(r.review_date)}` : ""}{r.plan_deadline ? ` · deadline ${fmt(r.plan_deadline)}` : ""}{r.success_criteria ? ` — success: ${r.success_criteria}` : ""}</p>
                     )}
-                    {r.linked_action_title && <p className="text-muted-foreground"><span className="text-foreground font-medium">Improvement action:</span> {r.linked_action_title} ({r.linked_action_status || "open"})</p>}
+                    {r.linked_action_title && (
+                      <p className="text-muted-foreground flex items-center gap-2">
+                        <span><span className="text-foreground font-medium">Improvement action:</span> {r.linked_action_title} ({r.linked_action_status || "open"})</span>
+                        {r.linked_action_risk_id && (
+                          <button onClick={() => navigate(`/risk-register/${r.linked_action_risk_id}`)}
+                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            Open <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                      </p>
+                    )}
                   </div>
                 )}
                 {r.state === "NONE_IDENTIFIED" && r.no_learning_reason && <p className="mt-2 text-sm text-muted-foreground">Reason: {r.no_learning_reason}</p>}
@@ -295,7 +335,17 @@ export function LearningRegister() {
                             )}
                           </p>
                         )}
-                        {r.source_risk_title && <p className="text-muted-foreground"><span className="text-foreground font-medium">From risk:</span> {r.source_risk_title}</p>}
+                        {r.source_risk_title && (
+                          <p className="text-muted-foreground flex items-center gap-2">
+                            <span><span className="text-foreground font-medium">From risk:</span> {r.source_risk_title}</span>
+                            {r.source_risk_id && (
+                              <button onClick={() => navigate(`/risk-register/${r.source_risk_id}`)}
+                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                Open <ExternalLink className="w-3 h-3" />
+                              </button>
+                            )}
+                          </p>
+                        )}
                         {r.action_escalation_reason && (
                           <div className="rounded-lg bg-background p-2 space-y-0.5">
                             <div className="flex items-start justify-between gap-2">
@@ -313,7 +363,17 @@ export function LearningRegister() {
                             {r.action_escalation_closure_evidence && <p className="text-muted-foreground">Closure evidence: {r.action_escalation_closure_evidence}</p>}
                           </div>
                         )}
-                        {r.action_risk_title && <p className="text-muted-foreground"><span className="text-foreground font-medium">Linked risk (from the source action):</span> {r.action_risk_title} — {r.action_risk_status || "status unknown"}{r.action_risk_severity ? `, ${r.action_risk_severity}` : ""}</p>}
+                        {r.action_risk_title && (
+                          <p className="text-muted-foreground flex items-center gap-2">
+                            <span><span className="text-foreground font-medium">Linked risk (from the source action):</span> {r.action_risk_title} — {r.action_risk_status || "status unknown"}{r.action_risk_severity ? `, ${r.action_risk_severity}` : ""}</span>
+                            {r.action_risk_id && (
+                              <button onClick={() => navigate(`/risk-register/${r.action_risk_id}`)}
+                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                Open <ExternalLink className="w-3 h-3" />
+                              </button>
+                            )}
+                          </p>
+                        )}
                         {r.action_decision && (
                           <div className="rounded-lg bg-background p-2 space-y-0.5">
                             <p className="text-foreground font-medium text-xs">Decision that created the source action</p>
@@ -322,10 +382,30 @@ export function LearningRegister() {
                             {r.action_decision_instruction && <p className="text-muted-foreground">Instruction: {r.action_decision_instruction}</p>}
                           </div>
                         )}
-                        {r.action_signal_description && <p className="text-muted-foreground"><span className="text-foreground font-medium">Originating signal:</span> {fmt(r.action_signal_date)}{r.action_signal_severity ? ` · ${r.action_signal_severity}` : ""}: {r.action_signal_description}</p>}
+                        {r.action_signal_description && (
+                      <p className="text-muted-foreground flex items-center gap-2">
+                        <span><span className="text-foreground font-medium">Originating signal:</span> {fmt(r.action_signal_date)}{r.action_signal_severity ? ` · ${r.action_signal_severity}` : ""}: {r.action_signal_description}</span>
+                        {r.action_signal_id && (
+                          <button onClick={() => navigate(`/signals/${r.action_signal_id}`)}
+                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            Open <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                      </p>
+                    )}
                         {r.what_happened && <p className="text-muted-foreground"><span className="text-foreground font-medium">What happened:</span> {r.what_happened}</p>}
                         {r.source_review_evidence && <p className="text-muted-foreground"><span className="text-foreground font-medium">Evidence examined:</span> {r.source_review_evidence}</p>}
-                        {r.linked_action_title && <p className="text-muted-foreground"><span className="text-foreground font-medium">Improvement action:</span> {r.linked_action_title}{r.linked_action_status ? ` (${r.linked_action_status})` : ""}</p>}
+                        {r.linked_action_title && (
+                          <p className="text-muted-foreground flex items-center gap-2">
+                            <span><span className="text-foreground font-medium">Improvement action:</span> {r.linked_action_title}{r.linked_action_status ? ` (${r.linked_action_status})` : ""}</span>
+                            {r.linked_action_risk_id && (
+                              <button onClick={() => navigate(`/risk-register/${r.linked_action_risk_id}`)}
+                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                Open <ExternalLink className="w-3 h-3" />
+                              </button>
+                            )}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <p className="mt-2 text-xs text-muted-foreground italic">No source detail was recorded for this learning — review against the service's recent governance record for this date.</p>
