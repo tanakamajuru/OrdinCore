@@ -1407,6 +1407,24 @@ export class RisksService {
         [reason, user_id, candidate_id]
       );
 
+      // Field report (11 Dec 2026): a cluster's linked risk_candidate is a 1:1 shadow of the
+      // same underlying concern (uq_risk_candidates_cluster_id), but dismissing the candidate
+      // here never touched signal_clusters itself -- so a Confirmed/Escalated cluster kept
+      // showing on the RM's decision board with "Review for promotion" still live, even though
+      // the RM had already dismissed it moments earlier through this exact screen. Close the
+      // cluster in the same transaction so the two can't drift apart again.
+      if (clusterId) {
+        await lockClient.query(
+          `UPDATE signal_clusters
+              SET cluster_status = 'Resolved', review_outcome = 'Close',
+                  closure_reason = COALESCE(closure_reason, $1), closed_at = COALESCE(closed_at, NOW()),
+                  closed_by = COALESCE(closed_by, $2), last_reviewed_at = NOW(), last_reviewed_by = $2,
+                  updated_at = NOW()
+            WHERE id = $3 AND company_id = $4 AND cluster_status <> 'Resolved'`,
+          [reason, user_id, clusterId, company_id]
+        );
+      }
+
       // Record the decision on the underlying signals: reviewed and deliberately NOT promoted.
       // They move off the live decision queues (which exclude Reviewed) but are NOT hard-closed —
       // they remain in history and can still contribute to a future pattern. Only touch signals

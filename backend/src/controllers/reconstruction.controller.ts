@@ -29,13 +29,20 @@ export class ReconstructionController {
   }
 
   // Distinct service-user references that appear in signals (for the by-person picker).
+  // 11 Dec 2026 field report: the same name appeared twice in this list (e.g. "Jonathan S"
+  // listed twice) -- traced to stray leading/trailing whitespace on related_person from past
+  // data entry ("Jonathan S" vs "Jonathan S "), which DISTINCT treats as two different values.
+  // Trimmed here so visually-identical names collapse to one option. This does NOT merge
+  // genuinely different spellings of the same person (e.g. "Matt H" / "Mathew Hill") -- that
+  // would risk conflating two different people and must stay a human (data-correction)
+  // decision, not something this screen decides silently.
   async listPersons(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;
       const r = await query(
-        `SELECT DISTINCT related_person FROM governance_pulses
-          WHERE company_id = $1 AND related_person IS NOT NULL AND related_person <> ''
-          ORDER BY related_person`,
+        `SELECT DISTINCT TRIM(related_person) AS related_person FROM governance_pulses
+          WHERE company_id = $1 AND related_person IS NOT NULL AND TRIM(related_person) <> ''
+          ORDER BY TRIM(related_person)`,
         [company_id]
       );
       return res.json({ success: true, data: r.rows.map((x) => x.related_person) });
