@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import apiClient from "@/services/apiClient";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Field as SharedField } from "./ui/field";
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "./ui/card";
+import { Badge as SharedBadge } from "./ui/badge";
 
 /* ---------- types ---------- */
 type Overview = {
@@ -38,18 +43,19 @@ const ago = (iso?: string | null) => {
 const rows = (res: any) => { const d = res?.data?.data ?? res?.data ?? []; return Array.isArray(d) ? d : (d.items || d.users || d.houses || []); };
 const errMsg = (e: any, fb: string) => e?.response?.data?.message || fb;
 
-/* ---------- shared UI ---------- */
+/* ---------- shared UI ----------
+   Thin wrappers over the Design Standard's shared ui/* primitives: every call site below
+   keeps its original {title, onClose, children}-style API, but the markup/classes now come
+   from the same Dialog/Card/Field/Badge components the rest of the system uses, instead of
+   this screen's own hand-rolled copies drifting from the standard. */
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: any }) {
   return (
-    <div className="fixed inset-0 z-50 bg-[rgba(0,16,56,.45)] backdrop-blur-[2px] flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="bg-card border border-border rounded-lg w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-          <h3 className="text-base font-bold text-foreground tracking-tight">{title}</h3>
-          <button onClick={onClose} aria-label="Close" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"><X size={18} /></button>
-        </div>
-        <div className="p-5 space-y-3 overflow-y-auto">{children}</div>
-      </div>
-    </div>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+        <div className="space-y-3 overflow-y-auto">{children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }
 const inputCls = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:bg-muted disabled:text-muted-foreground";
@@ -58,26 +64,26 @@ const thRow = "text-left text-xs uppercase tracking-wider text-muted-foreground 
 const rowCls = "border-b border-border/60 hover:bg-muted/40 transition-colors";
 function ModalActions({ onCancel, onOk, okLabel, cancelLabel = "Cancel", busy, danger }: { onCancel: () => void; onOk: () => void; okLabel: string; cancelLabel?: string; busy?: boolean; danger?: boolean }) {
   return (
-    <div className="flex justify-end gap-2 pt-3">
-      <button onClick={onCancel} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">{cancelLabel}</button>
-      <button onClick={onOk} disabled={busy} className={`px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${danger ? "bg-[var(--oc-danger-solid)] text-white hover:bg-[var(--oc-danger-solid)]" : "bg-primary text-primary-foreground hover:brightness-110"}`}>{okLabel}</button>
-    </div>
+    <DialogFooter>
+      <Button variant="outline" onClick={onCancel}>{cancelLabel}</Button>
+      <Button variant={danger ? "destructive" : "default"} onClick={onOk} disabled={busy}>{okLabel}</Button>
+    </DialogFooter>
   );
 }
 function Field({ label, children }: { label: string; children: any }) {
-  return <label className="block"><span className="text-xs font-medium text-muted-foreground">{label}</span><div className="mt-1">{children}</div></label>;
+  return <SharedField label={label}>{children}</SharedField>;
 }
 function Panel({ title, children, right }: { title: string; children: any; right?: any }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,16,56,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h2 className="text-lg font-bold text-foreground tracking-tight">{title}</h2>{right}</div>
-      {children}
-    </div>
+    <Card>
+      <CardHeader><CardTitle>{title}</CardTitle>{right && <CardAction>{right}</CardAction>}</CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 function Badge({ tone, children }: { tone: "green" | "amber" | "red" | "slate" | "blue"; children: any }) {
-  const map = { green: "bg-success-soft text-success-ink border-success-border", amber: "bg-warning-soft text-warning-ink border-warning-border", red: "bg-danger-soft text-danger border-danger-border", slate: "bg-muted text-muted-foreground border-border", blue: "bg-info-soft text-info border-info-border" }[tone];
-  return <span className={`inline-flex items-center rounded-full border px-2 py-1 text-xs font-semibold ${map}`}>{children}</span>;
+  const variant = { green: "success", amber: "warning", red: "danger", slate: "secondary", blue: "info" }[tone] as any;
+  return <SharedBadge variant={variant}>{children}</SharedBadge>;
 }
 function Spinner() { return <div className="py-16 flex justify-center"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" /></div>; }
 
