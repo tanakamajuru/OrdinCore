@@ -21,7 +21,7 @@ const isRising = (t: string) => ["Rising", "Deteriorating", "Critical"].includes
 
 function StatCard({ icon: Icon, label, value, tone, footer }: any) {
   return (
-    <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+    <div className="bg-card border border-border rounded-lg p-4 shadow-sm">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-bold text-muted-foreground">{label}</p>
@@ -29,7 +29,7 @@ function StatCard({ icon: Icon, label, value, tone, footer }: any) {
         </div>
         <div className={`p-2 rounded-lg ${tone}`}><Icon className="w-5 h-5" /></div>
       </div>
-      {footer && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">{footer}</div>}
+      {footer && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">{footer}</div>}
     </div>
   );
 }
@@ -41,8 +41,8 @@ function Donut({ data, centerLabel }: { data: { name: string; value: number; col
       <div className="relative w-32 h-32">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={total ? data : [{ name: "None", value: 1, color: "#e5e7eb" }]} dataKey="value" innerRadius={42} outerRadius={60} paddingAngle={2}>
-              {(total ? data : [{ color: "#e5e7eb" }]).map((d: any, i) => <Cell key={i} fill={d.color} />)}
+            <Pie data={total ? data : [{ name: "None", value: 1, color: "var(--oc-line)" }]} dataKey="value" innerRadius={42} outerRadius={60} paddingAngle={2}>
+              {(total ? data : [{ color: "var(--oc-line)" }]).map((d: any, i) => <Cell key={i} fill={d.color} />)}
             </Pie>
           </PieChart>
         </ResponsiveContainer>
@@ -66,17 +66,17 @@ function Donut({ data, centerLabel }: { data: { name: string; value: number; col
 function HeatCell({ trend, riskCount }: { trend?: string; riskCount?: number }) {
   if (!trend) return <td className="p-2 text-center"><span className="inline-block w-6 h-6 rounded bg-muted" title="No open risk for this service and theme" /></td>;
   const cfg = isRising(trend)
-    ? { bg: "bg-red-500", icon: <ArrowUpRight className="w-4 h-4 text-white" />, word: "Rising — the worst-trending open risk in this cell is deteriorating" }
+    ? { bg: "bg-[var(--oc-danger-solid)]", icon: <ArrowUpRight className="w-4 h-4 text-white" />, word: "Rising — the worst-trending open risk in this cell is deteriorating" }
     : trend === "Improving"
-      ? { bg: "bg-emerald-500", icon: <ArrowDownRight className="w-4 h-4 text-white" />, word: "Improving — every open risk in this cell is improving" }
-      : { bg: "bg-amber-500", icon: <Minus className="w-4 h-4 text-white" />, word: "Stable — no deteriorating or fully-improving signal yet" };
+      ? { bg: "bg-[var(--oc-success-solid)]", icon: <ArrowDownRight className="w-4 h-4 text-white" />, word: "Improving — every open risk in this cell is improving" }
+      : { bg: "bg-[var(--oc-warning-solid)]", icon: <Minus className="w-4 h-4 text-white" />, word: "Stable — no deteriorating or fully-improving signal yet" };
   const title = `${cfg.word}${riskCount ? ` · ${riskCount} open risk${riskCount === 1 ? "" : "s"}` : ""}`;
   return <td className="p-2 text-center"><span className={`inline-flex items-center justify-center w-7 h-7 rounded ${cfg.bg}`} title={title}>{cfg.icon}</span></td>;
 }
 
 const IMPACT_TONE: Record<string, string> = {
-  Critical: "bg-red-100 text-red-700", High: "bg-red-100 text-red-700",
-  Medium: "bg-amber-100 text-amber-700", Low: "bg-emerald-100 text-emerald-700",
+  Critical: "bg-danger-soft text-danger", High: "bg-danger-soft text-danger",
+  Medium: "bg-warning-soft text-warning-ink", Low: "bg-success-soft text-success-ink",
   Unrated: "bg-muted text-muted-foreground",
 };
 
@@ -84,7 +84,7 @@ function ServiceMetric({ label, value, tone, onClick, title }: { label: string; 
   const content = (
     <>
       <div className={`text-lg font-semibold ${tone || "text-foreground"}`}>{value}</div>
-      <div className="text-[11px] text-muted-foreground leading-tight">{label}</div>
+      <div className="text-xs text-muted-foreground leading-tight">{label}</div>
     </>
   );
   return onClick
@@ -114,21 +114,21 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
   useEffect(() => { load(); }, []);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 shadow-sm mt-6">
+    <div className="bg-card border border-border rounded-lg p-5 shadow-sm mt-6">
       <div className="flex items-center justify-between mb-1">
         <h3 className="font-bold">Services Overview</h3>
         <div className="flex items-center gap-3">
           {state === "ready" && overview?.generated_at && (
-            <span className="text-[11px] text-muted-foreground">Updated {new Date(overview.generated_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+            <span className="text-xs text-muted-foreground">Updated {new Date(overview.generated_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
           )}
-          <button onClick={load} className="text-[11px] text-primary hover:underline">Refresh</button>
+          <button onClick={load} className="text-xs text-primary hover:underline">Refresh</button>
         </div>
       </div>
-      <p className="text-[11px] text-muted-foreground mb-4">A factual summary per service — not an overall safety rating. Each count opens the records behind it.</p>
+      <p className="text-xs text-muted-foreground mb-4">A factual summary per service — not an overall safety rating. Each count opens the records behind it.</p>
 
       {state === "loading" && <p className="text-sm text-muted-foreground py-8 text-center">Loading services overview…</p>}
       {state === "unavailable" && (
-        <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between">
+        <div className="text-sm text-danger bg-danger-soft border border-danger-border rounded-lg p-3 flex items-center justify-between">
           <span>Services Overview unavailable — risk counts, ratings and trajectory could not be loaded. This is not confirmation of zero risk.</span>
           <button onClick={load} className="text-xs font-semibold underline shrink-0 ml-3">Retry</button>
         </div>
@@ -141,7 +141,7 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-medium text-foreground">Organisation-wide risk{overview.organisation_wide.open_risks === 1 ? "" : "s"} with unspecified service allocation</span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">{overview.organisation_wide.open_risks} active risk{overview.organisation_wide.open_risks === 1 ? "" : "s"} shown separately — not assigned to every service.</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{overview.organisation_wide.open_risks} active risk{overview.organisation_wide.open_risks === 1 ? "" : "s"} shown separately — not assigned to every service.</p>
                   </div>
                   <button onClick={() => navigate("/risk-register?tab=strategic")} className="text-xs font-semibold text-primary hover:underline shrink-0">View →</button>
                 </div>
@@ -151,7 +151,7 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-medium text-foreground">Promotion decisions with unspecified service allocation</span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">{overview.organisation_wide.pending_decisions} pending{overview.organisation_wide.pending_overdue > 0 ? ` (${overview.organisation_wide.pending_overdue} overdue)` : ""}.</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{overview.organisation_wide.pending_decisions} pending{overview.organisation_wide.pending_overdue > 0 ? ` (${overview.organisation_wide.pending_overdue} overdue)` : ""}.</p>
                   </div>
                   <button onClick={() => navigate("/rm5?stage=patterns")} className="text-xs font-semibold text-primary hover:underline shrink-0">View →</button>
                 </div>
@@ -160,13 +160,13 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {(overview?.services || []).map((s: any) => (
-              <div key={s.id} className="border border-border rounded-xl p-3">
+              <div key={s.id} className="border border-border rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-medium text-sm">{s.name}</span>
-                  <button onClick={() => navigate(`/risk-register?tab=closed&house=${s.id}`)} className="text-[11px] text-primary hover:underline">View risk history →</button>
+                  <button onClick={() => navigate(`/risk-register?tab=closed&house=${s.id}`)} className="text-xs text-primary hover:underline">View risk history →</button>
                 </div>
                 {s.open_risks === 0 && (
-                  <p className="text-[11px] text-muted-foreground mb-2">No open registered risks{(s.pending_decisions > 0 || s.overdue_actions > 0 || s.overdue_reviews > 0) ? " — outstanding work remains below." : "."}</p>
+                  <p className="text-xs text-muted-foreground mb-2">No open registered risks{(s.pending_decisions > 0 || s.overdue_actions > 0 || s.overdue_reviews > 0) ? " — outstanding work remains below." : "."}</p>
                 )}
                 {(() => {
                   // 27 Oct developer review: the register filters strictly by risk.house_id, but
@@ -183,10 +183,10 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
                   {/* 27 Oct developer instructions ("Finish validation of the new Services
                       Overview"): a trajectory read that failed is shown as its own "unavailable"
                       state rather than silently counting toward a confident "0 deteriorating". */}
-                      <ServiceMetric label="Deteriorating" value={s.trajectory_unavailable > 0 ? `${s.deteriorating} (+${s.trajectory_unavailable} unavailable)` : s.deteriorating} tone={s.deteriorating > 0 ? "text-red-600" : s.trajectory_unavailable > 0 ? "text-amber-600" : undefined} onClick={() => navigate(`${openRiskDest}&trend=Deteriorating`)} title={`Authoritative trajectory: risks currently deteriorating${s.trajectory_unavailable ? `. ${s.trajectory_unavailable} risk(s) could not be assessed — not counted as stable.` : ''}`} />
-                      <ServiceMetric label="Promotions pending" value={s.pending_overdue > 0 ? `${s.pending_decisions} (${s.pending_overdue} overdue)` : s.pending_decisions} tone={s.pending_overdue > 0 ? "text-red-600" : s.pending_decisions > 0 ? "text-amber-600" : undefined} onClick={() => navigate(`/rm5?stage=patterns&house=${s.id}`)} title="Concerns awaiting an RM promotion decision for this service" />
-                      <ServiceMetric label="Overdue actions" value={s.overdue_actions} tone={s.overdue_actions > 0 ? "text-red-600" : undefined} onClick={() => navigate(`/governance-compliance?house=${s.id}`)} title="Outstanding follow-through past its due date, including work remaining after risk closure (staff assigned to this service)" />
-                      <ServiceMetric label="Overdue reviews" value={s.overdue_reviews} tone={s.overdue_reviews > 0 ? "text-red-600" : undefined} onClick={() => navigate(`/effectiveness?house=${s.id}&overdue=1`)} title="Effectiveness reviews past their due date" />
+                      <ServiceMetric label="Deteriorating" value={s.trajectory_unavailable > 0 ? `${s.deteriorating} (+${s.trajectory_unavailable} unavailable)` : s.deteriorating} tone={s.deteriorating > 0 ? "text-danger" : s.trajectory_unavailable > 0 ? "text-warning-ink" : undefined} onClick={() => navigate(`${openRiskDest}&trend=Deteriorating`)} title={`Authoritative trajectory: risks currently deteriorating${s.trajectory_unavailable ? `. ${s.trajectory_unavailable} risk(s) could not be assessed — not counted as stable.` : ''}`} />
+                      <ServiceMetric label="Promotions pending" value={s.pending_overdue > 0 ? `${s.pending_decisions} (${s.pending_overdue} overdue)` : s.pending_decisions} tone={s.pending_overdue > 0 ? "text-danger" : s.pending_decisions > 0 ? "text-warning-ink" : undefined} onClick={() => navigate(`/rm5?stage=patterns&house=${s.id}`)} title="Concerns awaiting an RM promotion decision for this service" />
+                      <ServiceMetric label="Overdue actions" value={s.overdue_actions} tone={s.overdue_actions > 0 ? "text-danger" : undefined} onClick={() => navigate(`/governance-compliance?house=${s.id}`)} title="Outstanding follow-through past its due date, including work remaining after risk closure (staff assigned to this service)" />
+                      <ServiceMetric label="Overdue reviews" value={s.overdue_reviews} tone={s.overdue_reviews > 0 ? "text-danger" : undefined} onClick={() => navigate(`/effectiveness?house=${s.id}&overdue=1`)} title="Effectiveness reviews past their due date" />
                     </div>
                   );
                 })()}
@@ -360,28 +360,28 @@ export function DirectorDashboard() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4 mb-6">
-          <StatCard icon={Shield} tone="bg-indigo-100 text-indigo-600" label="Strategic Risks" value={rmRisksOpen}
-            footer={<><span className="text-red-600">↑ {rising}</span><span className="text-amber-600">→ {stable}</span><span className="text-emerald-600">↓ {improving}</span></>} />
-          <StatCard icon={Flag} tone="bg-orange-100 text-orange-600" label="Escalations Open" value={rmEscOpen}
-            footer={<><span className="text-red-600">● {rmEscOverdue} Overdue</span><span className="text-emerald-600">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
-          <StatCard icon={Clock} tone="bg-amber-100 text-amber-600" label="Overdue Reviews" value={overdueReviews}
+          <StatCard icon={Shield} tone="bg-info-soft text-info" label="Strategic Risks" value={rmRisksOpen}
+            footer={<><span className="text-danger">↑ {rising}</span><span className="text-warning-ink">→ {stable}</span><span className="text-success-ink">↓ {improving}</span></>} />
+          <StatCard icon={Flag} tone="bg-warning-soft text-warning-ink" label="Escalations Open" value={rmEscOpen}
+            footer={<><span className="text-danger">● {rmEscOverdue} Overdue</span><span className="text-success-ink">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
+          <StatCard icon={Clock} tone="bg-warning-soft text-warning-ink" label="Overdue Reviews" value={overdueReviews}
             footer={<span className="text-muted-foreground">effectiveness reviews past due</span>} />
-          <StatCard icon={ClipboardCheck} tone="bg-blue-100 text-blue-600" label="Actions Due" value={rmActionsOpen}
+          <StatCard icon={ClipboardCheck} tone="bg-info-soft text-info" label="Actions Due" value={rmActionsOpen}
             footer={<span className="text-muted-foreground">across services</span>} />
-          <StatCard icon={TrendingUp} tone="bg-emerald-100 text-emerald-600" label="Action Effectiveness" value={`${effPct}%`}
-            footer={<><span className="text-amber-600">{finalRatings ? Math.round(effPartial / finalRatings * 100) : 0}% Partial</span><span className="text-red-600">{finalRatings ? Math.round(effNot / finalRatings * 100) : 0}% Not</span><span className="text-sky-600">{effTooEarly} Too early</span></>} />
-          <StatCard icon={Users} tone="bg-rose-100 text-rose-600" label="Services Requiring Attention" value={servicesNeedingAttention}
+          <StatCard icon={TrendingUp} tone="bg-success-soft text-success-ink" label="Action Effectiveness" value={`${effPct}%`}
+            footer={<><span className="text-warning-ink">{finalRatings ? Math.round(effPartial / finalRatings * 100) : 0}% Partial</span><span className="text-danger">{finalRatings ? Math.round(effNot / finalRatings * 100) : 0}% Not</span><span className="text-info">{effTooEarly} Too early</span></>} />
+          <StatCard icon={Users} tone="bg-danger-soft text-danger" label="Services Requiring Attention" value={servicesNeedingAttention}
             footer={<span className="text-muted-foreground">rising risk</span>} />
-          <StatCard icon={CalendarClock} tone={weeklyAgeing && weeklyAgeing.missedThisMonth > 0 ? "bg-red-100 text-red-600" : "bg-emerald-100 text-emerald-600"}
+          <StatCard icon={CalendarClock} tone={weeklyAgeing && weeklyAgeing.missedThisMonth > 0 ? "bg-danger-soft text-danger" : "bg-success-soft text-success-ink"}
             label="Weekly Reviews Missed" value={weeklyAgeing?.missedThisMonth ?? 0}
             footer={<span className="text-muted-foreground">{(weeklyAgeing?.overdue ?? 0)} overdue · this month</span>} />
         </div>
 
         {/* Risk Heat Map — full width so every service row and theme column is visible
             at once, without horizontal scrolling. */}
-        <div className="bg-card border border-border rounded-xl p-5 shadow-sm mb-6">
+        <div className="bg-card border border-border rounded-lg p-5 shadow-sm mb-6">
           <h3 className="font-bold mb-1">Risk Heat Map <span className="text-xs text-muted-foreground font-normal">(By Service & Theme)</span></h3>
-          <p className="text-[11px] text-muted-foreground mb-3">Each cell is the worst-trending open risk for that service and theme. Hover a cell for the open risk count and what the colour means.</p>
+          <p className="text-xs text-muted-foreground mb-3">Each cell is the worst-trending open risk for that service and theme. Hover a cell for the open risk count and what the colour means.</p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-max">
               <thead>
@@ -398,18 +398,18 @@ export function DirectorDashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Risks by Trend <span className="text-xs text-muted-foreground font-normal">({rmRisksOpen} open)</span></h3>
             <Donut data={[
-              { name: "Rising / Deteriorating", value: rising, color: "#ef4444" },
-              { name: "Stable", value: Math.max(stable, 0), color: "#f59e0b" },
-              { name: "Improving", value: improving, color: "#10b981" },
+              { name: "Rising / Deteriorating", value: rising, color: "var(--oc-danger-solid)" },
+              { name: "Stable", value: Math.max(stable, 0), color: "var(--oc-warning-solid)" },
+              { name: "Improving", value: improving, color: "var(--oc-success-solid)" },
             ]} />
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-1">Escalations by Status</h3>
-            <p className="text-[11px] text-muted-foreground mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               Mutually-exclusive lifecycle stages — these bars sum to {Number(escStats.open || 0)} open{Number(escStats.closed || 0) ? ` (+ ${Number(escStats.closed)} closed, not shown)` : ""}.
             </p>
             <ResponsiveContainer width="100%" height={220}>
@@ -423,12 +423,12 @@ export function DirectorDashboard() {
                 ...(Number(escStats.other_open || 0) > 0 ? [{ name: "Other", value: Number(escStats.other_open || 0) }] : []),
               ]} margin={{ left: 20 }}>
                 <XAxis type="number" hide /><YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
-                <Bar dataKey="value" radius={[0, 4, 4, 0]} fill="#6366f1" />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]} fill="var(--oc-chart-1)" />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             {/* 27 Oct developer instructions ("Complete the agreed screen and dashboard
                 change"): renamed from "Top Risk Themes" and now excludes historical plans
                 (t.historical) before ranking/limiting — previously this took the first six
@@ -437,7 +437,7 @@ export function DirectorDashboard() {
                 "top" slot. Ranked by recorded risk rating, then deterioration count, then
                 overdue reviews/actions — a disclosed rule, not an inferred systemic cause. */}
             <h3 className="font-bold mb-1">Current Registered Risk Themes <span className="text-xs text-muted-foreground font-normal">(direction of travel)</span></h3>
-            <p className="text-[11px] text-muted-foreground mb-3">Ranked by highest recorded risk rating, then deterioration, then overdue work. Open the Intervention Panel to act.</p>
+            <p className="text-xs text-muted-foreground mb-3">Ranked by highest recorded risk rating, then deterioration, then overdue work. Open the Intervention Panel to act.</p>
             <div className="space-y-2">
               {(() => {
                 const RANK: Record<string, number> = { Critical: 4, High: 3, Medium: 2, Low: 1 };
@@ -456,8 +456,8 @@ export function DirectorDashboard() {
                 // this used to compare against, which no longer exist.
                 const dir = t.trajectory?.label || t.trajectory?.direction || "Stable";
                 const arrow = dir === "Deteriorating" ? "↗" : dir === "Improving" ? "↘" : "→";
-                const dirTone = dir === "Deteriorating" ? "text-red-600" : dir === "Improving" ? "text-emerald-600" : "text-amber-600";
-                const concernTone = ["Attention", "Review required"].includes(t.concern) ? "bg-red-100 text-red-700" : t.concern === "Controlled" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700";
+                const dirTone = dir === "Deteriorating" ? "text-danger" : dir === "Improving" ? "text-success-ink" : "text-warning-ink";
+                const concernTone = ["Attention", "Review required"].includes(t.concern) ? "bg-danger-soft text-danger" : t.concern === "Controlled" ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink";
                 return (
                   <button key={t.theme} onClick={() => navigate("/risk-register")}
                     className="w-full flex items-center justify-between text-sm border-b border-border/50 pb-2 text-left hover:bg-muted/40 rounded px-1 -mx-1 transition-colors">
@@ -482,7 +482,7 @@ export function DirectorDashboard() {
             could both show "Low") with the server-computed, canonically-defined counts. */}
         <ServicesOverview navigate={navigate} />
 
-        <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+        <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
           <h3 className="font-bold mb-4">Recent Escalations</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -496,7 +496,7 @@ export function DirectorDashboard() {
                     <td className="px-2">{e.service_name || e.house_name || "—"}</td>
                     <td className="px-2 whitespace-nowrap">{new Date(e.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</td>
                     <td className="px-2 whitespace-nowrap">{e.due_by ? new Date(e.due_by).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : "—"}</td>
-                    <td className="px-2"><span className={`text-xs rounded px-2 py-0.5 ${e.overdue ? "bg-red-100 text-red-700" : "bg-muted text-foreground"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
+                    <td className="px-2"><span className={`text-xs rounded px-2 py-0.5 ${e.overdue ? "bg-danger-soft text-danger" : "bg-muted text-foreground"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
                   </tr>
                 ))}
                 {escalations.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground text-xs">No escalations</td></tr>}

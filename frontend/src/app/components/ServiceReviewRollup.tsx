@@ -9,11 +9,11 @@ import { toast } from "sonner";
 // Director/RI read-only roll-up: the week's per-house weekly reviews aggregated into
 // one organisational picture. Authoring stays at the house; leadership reads the whole.
 const POSITION_TONE: Record<string, string> = {
-  Stable: "bg-emerald-100 text-emerald-700",
-  Watch: "bg-sky-100 text-sky-700",
-  Concern: "bg-amber-100 text-amber-700",
-  Escalating: "bg-orange-100 text-orange-700",
-  "Serious Concern": "bg-red-100 text-red-700",
+  Stable: "bg-success-soft text-success-ink",
+  Watch: "bg-info-soft text-info",
+  Concern: "bg-warning-soft text-warning-ink",
+  Escalating: "bg-warning-soft text-warning-ink",
+  "Serious Concern": "bg-danger-soft text-danger",
 };
 
 export function ServiceReviewRollup() {
@@ -110,26 +110,26 @@ export function ServiceReviewRollup() {
         {loading ? (
           <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" /></div>
         ) : !data?.week_ending ? (
-          <div className="bg-card border-2 border-dashed border-border rounded-xl p-12 text-center text-muted-foreground">
+          <div className="bg-card border border-dashed border-border rounded-lg p-12 text-center text-muted-foreground">
             No weekly reviews yet. Once Registered Managers finalise their house reviews, the organisational roll-up appears here.
           </div>
         ) : (
           <>
             {rollup && (
-              <div className="mb-6 bg-card border border-border rounded-xl p-5 shadow-sm">
+              <div className="mb-6 bg-card border border-border rounded-lg p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <h3 className="font-semibold text-foreground">Provider Weekly Assurance — Week ending {rollup.week_ending_label || fmtWeek(rollup.week_ending)}</h3>
                     <p className="text-xs text-muted-foreground">{rollup.director_validated_count ?? 0} of {rollup.included_service_count ?? rollup.sites_total ?? 0} service reviews Director validated{typeof rollup.rm_finalised_count === "number" ? ` · ${rollup.rm_finalised_count} RM finalised` : ""}</p>
                   </div>
                   {rollup.signoff ? (
-                    <span className="text-sm text-emerald-700 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> {rollup.signoff.position ? `${rollup.signoff.position} — ` : ""}signed by {rollup.signoff.acknowledged_by_name}{rollup.signoff.acknowledged_at ? ` on ${new Date(rollup.signoff.acknowledged_at).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</span>
+                    <span className="text-sm text-success-ink flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> {rollup.signoff.position ? `${rollup.signoff.position} — ` : ""}signed by {rollup.signoff.acknowledged_by_name}{rollup.signoff.acknowledged_at ? ` on ${new Date(rollup.signoff.acknowledged_at).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</span>
                   ) : null}
                 </div>
 
                 {/* Gate: assurance is offered to the RI only when every included service is validated. */}
                 {!rollup.signoff && !rollup.assurance_ready && (rollup.blockers?.length > 0) && (
-                  <div className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  <div className="mt-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2 font-medium mb-1"><AlertTriangle className="w-4 h-4 shrink-0" /> Provider assurance not ready</div>
                     <ul className="list-disc pl-5 space-y-0.5">
                       {rollup.blockers.map((b: any) => <li key={b.service_id}>{b.name} — {b.reason}</li>)}
@@ -166,11 +166,11 @@ export function ServiceReviewRollup() {
 
                 {rollup.signoff && (
                   <div className="mt-2 border-l-2 border-border pl-3 space-y-1">
-                    <p className="text-xs text-muted-foreground italic">{rollup.signoff.rationale || rollup.signoff.statement}</p>
+                    <p className="text-xs text-muted-foreground">{rollup.signoff.rationale || rollup.signoff.statement}</p>
                     {rollup.historical_evidence_unavailable ? (
-                      <p className="text-[11px] text-amber-700">Signed evidence snapshot unavailable for this older sign-off — figures below are today's live totals, not what the RI saw at sign-off.</p>
+                      <p className="text-xs text-warning-ink">Signed evidence snapshot unavailable for this older sign-off — figures below are today's live totals, not what the RI saw at sign-off.</p>
                     ) : rollup.evidence_is_historical ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Signed evidence (as reviewed at sign-off): {rollup.evidence_totals?.open_risks ?? 0} open risks ·
                         {" "}{rollup.evidence_totals?.open_escalations ?? 0} open escalations ·
                         {" "}{rollup.evidence_totals?.signals ?? 0} signals ·
@@ -185,10 +185,10 @@ export function ServiceReviewRollup() {
                 {/* Fix list #5: POST /weekly-reviews/:id/remind accepts RM/Director/Admin only — hide for the RI. */}
                 {role !== "RESPONSIBLE_INDIVIDUAL" && rollup.sites?.some((s: any) => s.published) && (
                   <div className="mt-3 pt-3 border-t border-border/50">
-                    <p className="text-[11px] text-muted-foreground mb-1">Chase unread on published sites:</p>
+                    <p className="text-xs text-muted-foreground mb-1">Chase unread on published sites:</p>
                     <div className="flex flex-wrap gap-2">
                       {rollup.sites.filter((s: any) => s.published && s.review_id).map((s: any) => (
-                        <button key={s.review_id} onClick={() => remindUnread(s.review_id)} className="text-[11px] px-2 py-1 rounded border border-border hover:bg-muted">Remind — {s.house}</button>
+                        <button key={s.review_id} onClick={() => remindUnread(s.review_id)} className="text-xs px-2 py-1 rounded border border-border hover:bg-muted">Remind — {s.house}</button>
                       ))}
                     </div>
                   </div>
@@ -197,15 +197,15 @@ export function ServiceReviewRollup() {
             )}
             {/* Org summary */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-              <div className="bg-card border border-border rounded-xl p-4">
+              <div className="bg-card border border-border rounded-lg p-4">
                 <div className="text-2xl font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-primary" /> {data.summary.director_validated_count ?? 0}<span className="text-base text-muted-foreground">/ {data.summary.services_total}</span></div>
                 <div className="text-xs text-muted-foreground mt-1">Director validated{typeof data.summary.rm_finalised_count === "number" ? ` · ${data.summary.rm_finalised_count} RM finalised` : ""}</div>
               </div>
-              <div className="bg-card border border-border rounded-xl p-4">
+              <div className="bg-card border border-border rounded-lg p-4">
                 <div className="text-2xl font-semibold text-foreground flex items-center gap-2"><Activity className="w-5 h-5 text-primary" /> {data.summary.total_signals}</div>
                 <div className="text-xs text-muted-foreground mt-1">Signals across services</div>
               </div>
-              <div className="bg-card border border-border rounded-xl p-4 col-span-2">
+              <div className="bg-card border border-border rounded-lg p-4 col-span-2">
                 <div className="text-xs text-muted-foreground mb-1.5">Positions</div>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(data.summary.positions).map(([p, n]: any) => (
@@ -217,8 +217,8 @@ export function ServiceReviewRollup() {
 
             {/* Awaiting */}
             {data.summary.awaiting?.length > 0 && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-                <p className="text-sm text-amber-800 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Awaiting a review this week: {data.summary.awaiting.map((a: any) => a.house_name).join(", ")}</p>
+              <div className="bg-warning-soft border border-warning-border rounded-lg p-4 mb-6">
+                <p className="text-sm text-warning-ink flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Awaiting a review this week: {data.summary.awaiting.map((a: any) => a.house_name).join(", ")}</p>
               </div>
             )}
 
@@ -228,12 +228,12 @@ export function ServiceReviewRollup() {
                 const hasReview = !!h.review_id;
                 return (
                 <div key={h.review_id || h.house_id} onClick={() => hasReview && navigate(`/weekly-review/${h.review_id}`)}
-                  className={`bg-card border-2 rounded-xl p-5 transition-colors ${hasReview ? "border-border cursor-pointer hover:border-primary/40" : "border-dashed border-amber-300"}`}>
+                  className={`bg-card border rounded-lg p-5 transition-colors ${hasReview ? "border-border cursor-pointer hover:border-primary/40" : "border-dashed border-warning-border"}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h3 className="font-semibold text-foreground">{h.house_name}</h3>
                     <div className="flex items-center gap-2 shrink-0">
                       {h.position && <span className={`text-xs rounded px-2 py-0.5 ${POSITION_TONE[h.position] || "bg-muted text-muted-foreground"}`}>{h.position}</span>}
-                      {hasReview ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <span className="text-[11px] text-amber-700 font-medium">Not started</span>}
+                      {hasReview ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <span className="text-xs text-warning-ink font-medium">Not started</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">

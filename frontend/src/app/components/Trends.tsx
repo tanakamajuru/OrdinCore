@@ -23,7 +23,7 @@ const barHasData = (trends: any[], key: string, total: number): boolean =>
 
 function EmptyChart({ height, message }: { height: number; message: string }) {
   return (
-    <div style={{ height }} className="flex flex-col items-center justify-center text-center border-2 border-dashed border-border rounded-lg bg-muted/20 px-6">
+    <div style={{ height }} className="flex flex-col items-center justify-center text-center border border-dashed border-border rounded-lg bg-muted/20 px-6">
       <Inbox className="w-8 h-8 text-muted-foreground/40 mb-3" />
       <p className="text-sm text-muted-foreground max-w-sm">{message}</p>
     </div>
@@ -83,14 +83,14 @@ export function Trends() {
   // two entries used theme CSS variables (--primary / --secondary), which both resolve to a
   // near-black in this theme, so two houses shared the same colour and were indistinguishable.
   const chartColors = [
-    '#2563EB', // Blue
-    '#F59E0B', // Amber
-    '#10B981', // Emerald
-    '#EF4444', // Red
-    '#8B5CF6', // Violet
-    '#EC4899', // Pink
-    '#0891B2', // Cyan
-    '#65A30D', // Lime
+    'var(--oc-chart-1)',
+    'var(--oc-chart-warning)',
+    'var(--oc-chart-3)',
+    'var(--oc-chart-danger)',
+    'var(--oc-chart-4)',
+    'var(--oc-chart-5)',
+    'var(--oc-chart-2)',
+    'var(--oc-chart-1)',
   ];
 
   // Per-chart data presence + where real history begins (for the "limited history" note).
@@ -127,7 +127,7 @@ export function Trends() {
         </div>
 
         {/* Daily severity-weighted signal burden + 7-day moving average. */}
-        <div className="bg-card border-2 border-border shadow-sm rounded-lg p-6 mb-6">
+        <div className="bg-card border border-border shadow-sm rounded-lg p-6 mb-6">
           <h2 className="text-xl mb-1 text-foreground flex items-center gap-2">
             <span className="w-3 h-3 bg-primary rounded-full"></span>
             Daily Recorded Signal Burden <span className="text-sm text-muted-foreground">(30 days · 7-day average)</span>
@@ -139,22 +139,22 @@ export function Trends() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} interval={4} tickMargin={8} />
                 <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={11} tickMargin={8} />
-                <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "2px solid hsl(var(--border))", color: "hsl(var(--foreground))", borderRadius: "0.5rem" }} />
+                <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--foreground))", borderRadius: "0.5rem" }} />
                 <Legend verticalAlign="top" align="right" iconType="plainline" />
-                <Line type="monotone" dataKey="dailyBurden" name="Daily burden" stroke="#cbd5e1" strokeWidth={1.5} dot={false} connectNulls={false} />
-                <Line type="monotone" dataKey="movingAvg" name="7-day average (available evidence)" stroke="#6366f1" strokeWidth={3} dot={false} connectNulls={false} />
+                <Line type="monotone" dataKey="dailyBurden" name="Daily burden" stroke="var(--oc-line-strong)" strokeWidth={1.5} dot={false} connectNulls={false} />
+                <Line type="monotone" dataKey="movingAvg" name="7-day average (available evidence)" stroke="var(--oc-chart-1)" strokeWidth={3} dot={false} connectNulls={false} />
               </LineChart>
             </ResponsiveContainer>
           ) : (
             <EmptyChart height={260} message="No confirmed signal or completed governance-day evidence is available for this 30-day period." />
           )}
-          {missingDailySubmissions > 0 && <p className="text-[11px] text-amber-700 mt-2">For {missingDailySubmissions} day{missingDailySubmissions===1?'':'s'}, no signals or completed daily governance review were found; these appear as gaps.</p>}
-          {partialCoverageDays > 0 && <p className="text-[11px] text-amber-700 mt-2">For {partialCoverageDays} day{partialCoverageDays===1?'':'s'}, only some services submitted a daily governance review — shown as a zero, but coverage was incomplete, not a confirmed company-wide zero.</p>}
+          {missingDailySubmissions > 0 && <p className="text-xs text-warning-ink mt-2">For {missingDailySubmissions} day{missingDailySubmissions===1?'':'s'}, no signals or completed daily governance review were found; these appear as gaps.</p>}
+          {partialCoverageDays > 0 && <p className="text-xs text-warning-ink mt-2">For {partialCoverageDays} day{partialCoverageDays===1?'':'s'}, only some services submitted a daily governance review — shown as a zero, but coverage was incomplete, not a confirmed company-wide zero.</p>}
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 [&>*]:min-w-0">
           {/* Cross-service signal burden (replaces misleading cumulative risk trajectory). */}
-          <div className="bg-card border-2 border-border shadow-sm rounded-lg p-6">
+          <div className="bg-card border border-border shadow-sm rounded-lg p-6">
             <h2 className="text-xl  mb-6 text-foreground flex items-center gap-2">
               <span className="w-3 h-3 bg-primary rounded-full"></span>
               Cross-Service Recorded Signal Burden
@@ -169,7 +169,7 @@ export function Trends() {
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
-                      border: "2px solid hsl(var(--border))",
+                      border: "1px solid hsl(var(--border))",
                       color: "hsl(var(--foreground))",
                       borderRadius: "0.5rem",
                       boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
@@ -195,12 +195,12 @@ export function Trends() {
               <EmptyChart height={300} message="No recorded signal burden in this six-week period." />
             )}
             {riskLimited && riskFirst && (
-              <p className="text-[11px] text-muted-foreground mt-2">Trend builds as history accumulates — limited data before {riskFirst}.</p>
+              <p className="text-xs text-muted-foreground mt-2">Trend builds as history accumulates — limited data before {riskFirst}.</p>
             )}
           </div>
 
           {/* Incident burden */}
-          <div className="bg-card border-2 border-border shadow-sm rounded-lg p-6">
+          <div className="bg-card border border-border shadow-sm rounded-lg p-6">
             <h2 className="text-xl  mb-6 text-foreground flex items-center gap-2">
               <span className="w-3 h-3 bg-destructive rounded-full"></span>
               Cross-Service Recorded Incident Activity
@@ -215,7 +215,7 @@ export function Trends() {
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
-                      border: "2px solid hsl(var(--border))",
+                      border: "1px solid hsl(var(--border))",
                       color: "hsl(var(--foreground))",
                       borderRadius: "0.5rem",
                     }}
@@ -239,14 +239,14 @@ export function Trends() {
               <EmptyChart height={300} message="No incidents occurred in the last six UK calendar weeks." />
             )}
             {incidentLimited && incidentFirst && (
-              <p className="text-[11px] text-muted-foreground mt-2">Trend builds as history accumulates — limited data before {incidentFirst}.</p>
+              <p className="text-xs text-muted-foreground mt-2">Trend builds as history accumulates — limited data before {incidentFirst}.</p>
             )}
           </div>
 
           {/* Safeguarding Volume */}
-          <div className="bg-card border-2 border-border shadow-sm rounded-lg p-6">
+          <div className="bg-card border border-border shadow-sm rounded-lg p-6">
             <h2 className="text-xl  mb-6 text-foreground flex items-center gap-2">
-              <span className="w-3 h-3 bg-amber-500 rounded-full"></span>
+              <span className="w-3 h-3 bg-[var(--oc-warning-solid)] rounded-full"></span>
               Weekly Safeguarding Signal Volume
             </h2>
             {safeguardingHasData ? (
@@ -268,23 +268,23 @@ export function Trends() {
               <EmptyChart height={250} message="No safeguarding signals recorded in this 6-week period." />
             )}
             <div className="mt-6 grid grid-cols-3 gap-4">
-              <div className="p-3 bg-muted/30 rounded border-2 border-border">
-                <p className="text-[10px] uppercase  text-muted-foreground mb-1">Weekly Avg</p>
+              <div className="p-3 bg-muted/30 rounded border border-border">
+                <p className="text-xs uppercase  text-muted-foreground mb-1">Weekly Avg</p>
                 <p className="text-xl  text-foreground">{safeguardingData?.average || 0}</p>
               </div>
-              <div className="p-3 bg-muted/30 rounded border-2 border-border">
-                <p className="text-[10px] uppercase  text-muted-foreground mb-1">6-Week Total</p>
+              <div className="p-3 bg-muted/30 rounded border border-border">
+                <p className="text-xs uppercase  text-muted-foreground mb-1">6-Week Total</p>
                 <p className="text-xl  text-foreground">{safeguardingData?.total || 0}</p>
               </div>
-              <div className="p-3 bg-primary/10 rounded border-2 border-primary/20">
-                <p className="text-[10px] uppercase  text-primary mb-1">Current</p>
+              <div className="p-3 bg-primary/10 rounded border border-primary/20">
+                <p className="text-xs uppercase  text-primary mb-1">Current</p>
                 <p className="text-xl  text-foreground">{safeguardingData?.currentWeek || 0}</p>
               </div>
             </div>
           </div>
 
           {/* Escalation Velocity */}
-          <div className="bg-card border-2 border-border shadow-sm rounded-lg p-6">
+          <div className="bg-card border border-border shadow-sm rounded-lg p-6">
             <h2 className="text-xl  mb-6 text-foreground flex items-center gap-2">
               <span className="w-3 h-3 bg-secondary rounded-full"></span>
               New escalations raised
@@ -308,16 +308,16 @@ export function Trends() {
               <EmptyChart height={250} message="No escalations recorded in this 6-week period." />
             )}
             <div className="mt-6 grid grid-cols-3 gap-4">
-              <div className="p-3 bg-muted/30 rounded border-2 border-border">
-                <p className="text-[10px] uppercase  text-muted-foreground mb-1">Weekly Avg</p>
+              <div className="p-3 bg-muted/30 rounded border border-border">
+                <p className="text-xs uppercase  text-muted-foreground mb-1">Weekly Avg</p>
                 <p className="text-xl  text-foreground">{escalationData?.average || 0}</p>
               </div>
-              <div className="p-3 bg-muted/30 rounded border-2 border-border">
-                <p className="text-[10px] uppercase  text-muted-foreground mb-1">6-Week Total</p>
+              <div className="p-3 bg-muted/30 rounded border border-border">
+                <p className="text-xs uppercase  text-muted-foreground mb-1">6-Week Total</p>
                 <p className="text-xl  text-foreground">{escalationData?.total || 0}</p>
               </div>
-              <div className="p-3 bg-secondary/10 rounded border-2 border-secondary/20">
-                <p className="text-[10px] uppercase  text-secondary mb-1">Current</p>
+              <div className="p-3 bg-secondary/10 rounded border border-secondary/20">
+                <p className="text-xs uppercase  text-secondary mb-1">Current</p>
                 <p className="text-xl  text-secondary">{escalationData?.currentWeek || 0}</p>
               </div>
             </div>
@@ -327,8 +327,8 @@ export function Trends() {
           Methodology note: weighting supports comparison of recorded activity over time. It is not a validated clinical score, probability of harm or regulatory rating. Absence of recorded activity does not confirm absence of risk.
         </div>
 
-        <div className="mt-6 p-4 bg-primary/5 border-2 border-primary/10 rounded-lg flex items-start gap-3">
-          <div className="w-5 h-5 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-[10px]  mt-0.5">!</div>
+        <div className="mt-6 p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-start gap-3">
+          <div className="w-5 h-5 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs  mt-0.5">!</div>
           <p className="text-xs text-muted-foreground">
             Strategic Telemetry Note: Signal and incident lines show severity-weighted weekly burden using occurrence dates and UK calendar weeks. Safeguarding and escalation bars show recorded weekly volume. These charts provide governance evidence; they do not predict outcomes or replace qualitative review.
           </p>

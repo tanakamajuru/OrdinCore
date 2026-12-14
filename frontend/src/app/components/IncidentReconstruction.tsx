@@ -9,8 +9,8 @@ import { AlertCircle, Home, User, ArrowRight, ArrowLeft, Check, Lock, Clock } fr
 // Read-only assembly: it never alters the record. Backend: GET /reconstruction/:scope/:id
 // builds the timeline; POST /reconstruction/record + /record/:id/lock persist & lock.
 const SEV: Record<string, string> = {
-  Critical: "bg-red-100 text-red-700", High: "bg-amber-100 text-amber-700",
-  Moderate: "bg-blue-100 text-blue-700", Low: "bg-emerald-100 text-emerald-700",
+  Critical: "bg-danger-soft text-danger", High: "bg-warning-soft text-warning-ink",
+  Moderate: "bg-info-soft text-info", Low: "bg-success-soft text-success-ink",
 };
 const sevClass = (s: string) => SEV[s] || "bg-muted text-muted-foreground";
 
@@ -158,13 +158,13 @@ export function IncidentReconstruction() {
     finally { setBusy(false); }
   };
 
-  const card = "bg-card border border-border rounded-xl p-6 shadow-sm";
+  const card = "bg-card border border-border rounded-lg p-6 shadow-sm";
   const area = "w-full px-3 py-2.5 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm resize-none";
   const Header = ({ sub }: { sub: string }) => (
     <div className="flex items-center gap-3 mb-5">
-      <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><AlertCircle size={22} /></div>
+      <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><AlertCircle size={22} /></div>
       <div>
-        <div className="text-[11px] font-semibold tracking-widest uppercase text-primary">Director</div>
+        <div className="text-xs font-semibold tracking-widest uppercase text-primary">Director</div>
         <h1 className="text-2xl font-semibold text-foreground">Incident Reconstruction</h1>
         <p className="text-sm text-muted-foreground">{sub}</p>
       </div>
@@ -182,7 +182,7 @@ export function IncidentReconstruction() {
             <p className="text-sm text-muted-foreground mb-4">Reconstruct everything in a <b>house</b>, or everything concerning one <b>person</b> across services.</p>
             <div className="grid grid-cols-2 gap-3 mb-4">
               {([["house", Home, "By House", "All signals in one service"], ["person", User, "By Person", "One service user across services"]] as const).map(([m, Icon, t, d]) => (
-                <button key={m} onClick={() => setMode(m)} className={`text-left p-4 rounded-xl border ${mode === m ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
+                <button key={m} onClick={() => setMode(m)} className={`text-left p-4 rounded-lg border ${mode === m ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
                   <div className="flex items-center gap-2 mb-1"><Icon size={16} className={mode === m ? "text-primary" : "text-muted-foreground"} /><span className={`font-semibold text-sm ${mode === m ? "text-primary" : ""}`}>{t}</span></div>
                   <div className="text-xs text-muted-foreground">{d}</div>
                 </button>
@@ -223,7 +223,7 @@ export function IncidentReconstruction() {
               {busy ? "Generating…" : <>Generate reconstruction <ArrowRight size={15} /></>}
             </button>
           </div>
-          <div className="mt-4 text-xs text-muted-foreground flex gap-2"><Check size={14} className="text-emerald-600 shrink-0 mt-0.5" /> Read-only history assembled from existing signals — it never alters the record. The lock makes it immutable and CQC-exportable.</div>
+          <div className="mt-4 text-xs text-muted-foreground flex gap-2"><Check size={14} className="text-success-ink shrink-0 mt-0.5" /> Read-only history assembled from existing signals — it never alters the record. The lock makes it immutable and CQC-exportable.</div>
         </div>
       </div>
     );
@@ -234,7 +234,7 @@ export function IncidentReconstruction() {
       {[[1, "Signal timeline"], [2, "Assessment"], [3, "Narrative & lock"]].map(([n, l]) => (
         <button key={n as number} onClick={() => !locked && setStep(n as number)}
           className={`flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-lg border ${step === n ? "border-primary bg-primary/5" : "border-border"} ${locked ? "cursor-default" : ""}`}>
-          <span className={`w-5 h-5 rounded-full grid place-items-center text-[10px] font-semibold ${step > (n as number) ? "bg-emerald-500 text-white" : step === n ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{step > (n as number) ? <Check size={11} /> : n}</span>
+          <span className={`w-5 h-5 rounded-full grid place-items-center text-xs font-semibold ${step > (n as number) ? "bg-[var(--oc-success-solid)] text-white" : step === n ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{step > (n as number) ? <Check size={11} /> : n}</span>
           <span className={`text-sm font-medium ${step === n ? "text-primary" : ""}`}>{l}</span>
         </button>
       ))}
@@ -261,17 +261,17 @@ export function IncidentReconstruction() {
                 <div className="absolute left-1.5 top-2 bottom-8 w-0.5 bg-border" />
                 {timeline.map((s, i) => (
                   <div key={i} className="relative py-2 pl-4">
-                    <div className="absolute -left-[3px] top-3.5 w-2.5 h-2.5 rounded-full border-2 border-background" style={{ background: "var(--primary, #1F6B4A)" }} />
+                    <div className="absolute -left-[3px] top-3.5 w-2.5 h-2.5 rounded-full border-2 border-background" style={{ background: "var(--primary)" }} />
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-muted-foreground w-24 shrink-0">{new Date(s.event_time).toLocaleDateString()}</span>
                       <span className="text-sm flex-1">{s.description || s.theme} <span className="text-muted-foreground">· {s.theme}{s.related_person ? ` · ${s.related_person}` : ""}</span></span>
-                      {s.status && <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${sevClass(s.status)}`}>{s.status}</span>}
+                      {s.status && <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${sevClass(s.status)}`}>{s.status}</span>}
                     </div>
                   </div>
                 ))}
                 <div className="relative py-2 pl-4">
-                  <div className="absolute -left-[5px] top-3 w-3.5 h-3.5 rounded-full bg-red-600 border-2 border-background" />
-                  <span className="text-sm font-bold text-red-700">⚠ Incident — {incidentDate}</span>
+                  <div className="absolute -left-[5px] top-3 w-3.5 h-3.5 rounded-full bg-[var(--oc-danger-solid)] border-2 border-background" />
+                  <span className="text-sm font-bold text-danger">⚠ Incident — {incidentDate}</span>
                 </div>
               </div>
             )}
@@ -305,13 +305,13 @@ export function IncidentReconstruction() {
 
             {/* Governance Outputs — auto-derived findings, recommendations and learning */}
             {outputs && (
-              <div className="mb-4 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
-                <div className="text-[11px] font-bold tracking-widest uppercase text-primary mb-3">Governance Outputs</div>
+              <div className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                <div className="text-xs font-bold tracking-widest uppercase text-primary mb-3">Governance Outputs</div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3 text-center">
-                  <div><div className="text-xl font-bold text-foreground">{outputs.warning_window_days ?? "—"}</div><div className="text-[10px] text-muted-foreground">Warning window (days)</div></div>
-                  <div><div className="text-xl font-bold text-foreground">{outputs.signals_before_escalation ?? 0}</div><div className="text-[10px] text-muted-foreground">Signals before escalation</div></div>
-                  <div><div className="text-xl font-bold text-foreground">{outputs.high_or_critical_signals ?? 0}</div><div className="text-[10px] text-muted-foreground">High/Critical signals</div></div>
-                  <div><div className="text-sm font-bold text-foreground truncate" title={outputs.dominant_theme || ""}>{outputs.dominant_theme || "—"}</div><div className="text-[10px] text-muted-foreground">Dominant theme</div></div>
+                  <div><div className="text-xl font-bold text-foreground">{outputs.warning_window_days ?? "—"}</div><div className="text-xs text-muted-foreground">Warning window (days)</div></div>
+                  <div><div className="text-xl font-bold text-foreground">{outputs.signals_before_escalation ?? 0}</div><div className="text-xs text-muted-foreground">Signals before escalation</div></div>
+                  <div><div className="text-xl font-bold text-foreground">{outputs.high_or_critical_signals ?? 0}</div><div className="text-xs text-muted-foreground">High/Critical signals</div></div>
+                  <div><div className="text-sm font-bold text-foreground truncate" title={outputs.dominant_theme || ""}>{outputs.dominant_theme || "—"}</div><div className="text-xs text-muted-foreground">Dominant theme</div></div>
                 </div>
                 {outputs.recommendations?.length > 0 && (
                   <div className="mb-2">
@@ -341,18 +341,18 @@ export function IncidentReconstruction() {
 
         {step === 3 && (
           <div className={card}>
-            <h2 className="text-base font-semibold mb-1">Governance narrative {locked && <span className="text-emerald-600 text-sm font-normal">· Locked</span>}</h2>
+            <h2 className="text-base font-semibold mb-1">Governance narrative {locked && <span className="text-success-ink text-sm font-normal">· Locked</span>}</h2>
             <p className="text-xs text-muted-foreground mb-3">Auto-drafted from the structured data above. Once locked it becomes immutable and exportable for CQC.</p>
             <div className="bg-muted/40 rounded-lg p-4 text-sm leading-7">{narrative}</div>
             <div className="bg-primary/5 border-l-2 border-primary rounded-lg p-3 mt-3">
-              <div className="text-[10px] font-bold tracking-widest text-primary mb-1">CQC KEY LINE OF ENQUIRY</div>
+              <div className="text-xs font-bold tracking-widest text-primary mb-1">CQC KEY LINE OF ENQUIRY</div>
               <div className="text-xs"><b>S2</b> — How are risks to people assessed, monitored and mitigated?</div>
               <div className="text-xs"><b>W4</b> — How are risks and performance managed and understood across the service?</div>
             </div>
             <div className="mt-4 flex justify-between items-center">
               <button onClick={() => setStep(2)} disabled={locked} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm disabled:opacity-50"><ArrowLeft size={14} /> Back</button>
               {locked ? (
-                <span className="inline-flex items-center gap-2 text-emerald-700 font-medium text-sm">
+                <span className="inline-flex items-center gap-2 text-success-ink font-medium text-sm">
                   <Check size={16} /> Locked{lockedBy?.name ? ` by ${lockedBy.name}` : ""}{lockedBy?.at ? ` on ${new Date(lockedBy.at).toLocaleString("en-GB")}` : ""} & ready for CQC export
                 </span>
               ) : (
