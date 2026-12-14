@@ -154,8 +154,13 @@ export function EscalationLog() {
     if (!progressNote.trim()) { toast.error("Add a brief factual progress note."); return; }
     setProgressBusy(true);
     try {
+      // 14 Dec 2026 field report: the saved entry showed the whole note twice -- once wrapped
+      // in "[URGENT...] (...)" and again straight after. There is no separate "reason" field on
+      // this form, so urgent_reason was always being sent as a second copy of the same note text,
+      // and the backend (escalations.service.ts addProgress) appends BOTH the reason and the note
+      // into one description. There being nothing distinct to say, don't send a reason at all.
       await apiClient.post(`/escalations/${selectedEscalation.id}/progress`, {
-        note: progressNote.trim(), urgent: progressUrgent, urgent_reason: progressUrgent ? progressNote.trim() : undefined,
+        note: progressNote.trim(), urgent: progressUrgent,
       });
       toast.success(progressUrgent ? "Update added and RM attention flagged." : "Progress update added.");
       setProgressNote(""); setProgressUrgent(false);
