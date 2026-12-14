@@ -1338,7 +1338,17 @@ export function EscalationLog() {
         open={!!closeTarget}
         target={{ type: "escalation", id: closeTarget?.id || "", title: closeTarget?.title }}
         evidence={resolutionNotes}
-        linkedActionCount={Number((selectedEscalation as any)?.actions_total_count) || 0}
+        // 14 Dec 2026 field report: closure was blocked outright ("no linked action exists;
+        // select the genuine alternative evidence basis") on escalations that DO have linked
+        // actions, because this previously used actions_total_count (every linked action,
+        // including completion-only ones with no effectiveness requirement) while the server's
+        // closure gate (closure.service.ts) checks control_position.total, which counts only
+        // effectiveness-bearing actions. An escalation whose actions are all completion-only had
+        // actions_total_count > 0 but control_position.total === 0 -- the modal then sent
+        // evidence_basis "LINKED_ACTIONS" (since it thought hasLinkedActions was true) and never
+        // showed the alternate-basis fields, while the server rejected that exact basis for having
+        // no effectiveness-bearing control to point to. Use the same figure the server gates on.
+        linkedActionCount={Number((selectedEscalation as any)?.control_position?.total) || 0}
         onCreateOrLinkAction={() => {
           setCloseTarget(null);
           setReviewDecision('action');

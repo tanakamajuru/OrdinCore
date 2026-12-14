@@ -36,6 +36,16 @@ function fmtDate(v: unknown): string {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+// 14 Dec 2026 field report: escalation PDF entries (opened/closed/history timeline/originating
+// signal) only ever showed the date, losing the time of day a timeline needs to be useful. Used
+// only for escalation entries, below — other report dates stay date-only on purpose.
+function fmtDateTime(v: unknown): string {
+  if (!v) return '—';
+  const d = new Date(String(v));
+  if (Number.isNaN(d.getTime())) return '—';
+  return `${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
 function finish(doc: typeof PDFDocument, buffers: Buffer[], filename: string): Promise<{ content: Buffer; filename: string; contentType: string }> {
   doc.end();
   return new Promise((resolve) => {
@@ -243,7 +253,7 @@ export const governancePdfService = {
       govSectionHeading(doc, 'Escalation history (from the source action)', `Raised: ${lr.action_escalation_reason}`);
       govParagraph(doc, `Raised: ${lr.action_escalation_reason}`);
       govParagraph(doc, `Status: ${lr.action_escalation_lifecycle_status || lr.action_escalation_status || '—'}${lr.action_escalation_to_name ? ` · Escalated to: ${lr.action_escalation_to_name}` : ''}`);
-      govParagraph(doc, `Opened: ${fmtDate(lr.action_escalation_created_at)}${lr.action_escalation_due_by ? ` · Due: ${fmtDate(lr.action_escalation_due_by)}` : ''}${lr.action_escalation_closed_at ? ` · Closed: ${fmtDate(lr.action_escalation_closed_at)}` : ''}`);
+      govParagraph(doc, `Opened: ${fmtDateTime(lr.action_escalation_created_at)}${lr.action_escalation_due_by ? ` · Due: ${fmtDate(lr.action_escalation_due_by)}` : ''}${lr.action_escalation_closed_at ? ` · Closed: ${fmtDateTime(lr.action_escalation_closed_at)}` : ''}`);
       if (lr.action_escalation_closure_evidence) govParagraph(doc, `Closure evidence: ${lr.action_escalation_closure_evidence}`);
     }
     if (lr.action_risk_title) {
@@ -272,15 +282,15 @@ export const governancePdfService = {
     // chronology the same way the action-sourced chain above does — signal first, decisions after.
     if (lr.source_escalation_id) {
       const firstLine = lr.source_escalation_signal_description
-        ? `Originating signal: [${fmtDate(lr.source_escalation_signal_date)}]${lr.source_escalation_signal_severity ? ` ${lr.source_escalation_signal_severity}` : ''} — ${lr.source_escalation_signal_description}`
+        ? `Originating signal: [${fmtDateTime(lr.source_escalation_signal_date)}]${lr.source_escalation_signal_severity ? ` ${lr.source_escalation_signal_severity}` : ''} — ${lr.source_escalation_signal_description}`
         : `Raised: ${lr.source_escalation_reason || 'Not recorded'}`;
       govSectionHeading(doc, 'Escalation (source of this learning)', firstLine);
       if (lr.source_escalation_signal_description) {
-        govParagraph(doc, `Originating signal: [${fmtDate(lr.source_escalation_signal_date)}]${lr.source_escalation_signal_severity ? ` ${lr.source_escalation_signal_severity}` : ''} — ${lr.source_escalation_signal_description}`);
+        govParagraph(doc, `Originating signal: [${fmtDateTime(lr.source_escalation_signal_date)}]${lr.source_escalation_signal_severity ? ` ${lr.source_escalation_signal_severity}` : ''} — ${lr.source_escalation_signal_description}`);
       }
       govParagraph(doc, `Raised: ${lr.source_escalation_reason || 'Not recorded'}`);
       govParagraph(doc, `Status: ${lr.source_escalation_lifecycle_status || lr.source_escalation_status || '—'}${lr.source_escalation_to_name ? ` · Escalated to: ${lr.source_escalation_to_name}` : ''}`);
-      govParagraph(doc, `Opened: ${fmtDate(lr.source_escalation_created_at)}${lr.source_escalation_due_by ? ` · Due: ${fmtDate(lr.source_escalation_due_by)}` : ''}${lr.source_escalation_closed_at ? ` · Closed: ${fmtDate(lr.source_escalation_closed_at)}` : ''}`);
+      govParagraph(doc, `Opened: ${fmtDateTime(lr.source_escalation_created_at)}${lr.source_escalation_due_by ? ` · Due: ${fmtDate(lr.source_escalation_due_by)}` : ''}${lr.source_escalation_closed_at ? ` · Closed: ${fmtDateTime(lr.source_escalation_closed_at)}` : ''}`);
       if (lr.source_escalation_decision_history) govParagraph(doc, `Decisions recorded: ${lr.source_escalation_decision_history}`);
       if (lr.source_escalation_closure_evidence) govParagraph(doc, `Closure evidence: ${lr.source_escalation_closure_evidence}`);
     }
@@ -408,7 +418,7 @@ export const governancePdfService = {
     const history = (Array.isArray(e.actions) ? e.actions : []).filter((a: any) => !a.superseded_by);
     if (history.length) {
       const reversedHistory = [...history].reverse();
-      const firstEntryText = `[${fmtDate(reversedHistory[0].created_at)}] ${escalationEventLabel(reversedHistory[0].action_type)} — ${reversedHistory[0].taken_by_name || 'System'}`;
+      const firstEntryText = `[${fmtDateTime(reversedHistory[0].created_at)}] ${escalationEventLabel(reversedHistory[0].action_type)} — ${reversedHistory[0].taken_by_name || 'System'}`;
       govSectionHeading(doc, 'Monitoring and decision history', firstEntryText);
       // escalation_actions.created_at DESC from the service -- oldest first reads as a timeline.
       reversedHistory.forEach((a: any, idx: number) => {
@@ -418,7 +428,7 @@ export const governancePdfService = {
         }
         // 26 Nov 2026 field report: "put each entry in a border" so a long history reads as
         // discrete dated records rather than running text.
-        govBorderedEntry(doc, `[${fmtDate(a.created_at)}] ${escalationEventLabel(a.action_type)} — ${a.taken_by_name || 'System'}`, a.description || undefined);
+        govBorderedEntry(doc, `[${fmtDateTime(a.created_at)}] ${escalationEventLabel(a.action_type)} — ${a.taken_by_name || 'System'}`, a.description || undefined);
       });
     }
 
@@ -610,7 +620,7 @@ export const governancePdfService = {
         || 'Escalation';
       doc.fontSize(11).font('Helvetica-Bold').text(`${i + 1}. ${rowTitle}`);
       doc.font('Helvetica').fontSize(9);
-      doc.text(`${e.service_name || e.house_name || '—'} · Escalated ${fmtDate(e.created_at)} · ${e.lifecycle_status || e.status || '—'}${e.overdue ? ' (OVERDUE)' : ''} · Due ${fmtDate(e.due_by)}`);
+      doc.text(`${e.service_name || e.house_name || '—'} · Escalated ${fmtDateTime(e.created_at)} · ${e.lifecycle_status || e.status || '—'}${e.overdue ? ' (OVERDUE)' : ''} · Due ${fmtDate(e.due_by)}`);
       doc.moveDown(0.5);
     });
     if (!escalations.length) doc.fontSize(10).text('No escalations match this filter.');

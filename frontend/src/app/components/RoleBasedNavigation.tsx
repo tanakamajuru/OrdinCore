@@ -78,7 +78,7 @@ export function RoleBasedNavigation() {
         ];
       case "REGISTERED_MANAGER":
         // Stage 4 spine rail (10 -> 5). Today · Pipeline · Weekly review · Serious
-        // incidents · Reports. Patterns/Register/Actions/Effectiveness are reached through
+        // incidents · Reports. Patterns/Register/Actions are reached through
         // the pipeline ribbon; Escalations via the risk and /escalation-log (deep links
         // survive — nothing is route-deleted).
         return [
@@ -89,6 +89,9 @@ export function RoleBasedNavigation() {
           // Strategic oversight of escalations, surfaced directly in the rail (was deep-link only).
           { path: "/escalation-log", label: "Escalations", icon: Flag, badgeKey: "open" },
           { path: "/governance-compliance", label: "Action Tracker", icon: ClipboardList },
+          // 14 Dec 2026 field report: restore the Effectiveness screen to the RM rail (it was
+          // only on Director/RI) -- the RM used to have direct access to it.
+          { path: "/effectiveness", label: "Effectiveness", icon: TrendingUp },
           // Service Users hidden from the rail for now (route still reachable directly).
           // { path: "/service-users", label: "Service Users", icon: Users },
           { path: "/weekly-review", label: "Weekly Review", icon: FileText },
