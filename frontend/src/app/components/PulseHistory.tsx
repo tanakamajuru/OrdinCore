@@ -154,7 +154,7 @@ export function PulseHistory() {
                 placeholder="Search history..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-card border-2 border-border focus:border-primary outline-none transition-all "
+                className="w-full pl-10 pr-4 py-2 bg-card border border-input focus:border-primary outline-none transition-all "
               />
             </div>
             <div className="relative flex-1 sm:w-48">
@@ -163,7 +163,7 @@ export function PulseHistory() {
                 type="date"
                 value={searchDate}
                 onChange={(e) => setSearchDate(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-card border-2 border-border focus:border-primary outline-none transition-all  appearance-none"
+                className="w-full pl-10 pr-4 py-2 bg-card border border-input focus:border-primary outline-none transition-all  appearance-none"
               />
               {searchDate && (
                 <button 
@@ -202,7 +202,7 @@ export function PulseHistory() {
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
           </div>
         ) : filteredPulses.length > 0 ? (
-          <div className="bg-card border-2 border-border shadow-xl overflow-hidden">
+          <div className="bg-card border border-border shadow-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -234,7 +234,7 @@ export function PulseHistory() {
                       <td className="p-4">
                         <div className="flex flex-col gap-1">
                           <span className="text-foreground font-medium">{themeOf(pulse)}</span>
-                          <span className="px-1.5 py-0.5 bg-muted text-muted-foreground text-[10px] uppercase tracking-tighter w-fit rounded">
+                          <span className="px-1.5 py-0.5 bg-muted text-muted-foreground text-xs uppercase tracking-tighter w-fit rounded">
                             {pulse.signal_type}
                           </span>
                         </div>
@@ -267,7 +267,7 @@ export function PulseHistory() {
                       <td className="p-4 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); openSignal(pulse.id); }}
-                          className="p-2 hover:bg-primary hover:text-primary-foreground transition-all rounded border-2 border-transparent hover:border-primary group-hover:shadow-md"
+                          className="p-2 hover:bg-primary hover:text-primary-foreground transition-all rounded border border-transparent hover:border-primary group-hover:shadow-md"
                           title="View Details"
                         >
                           <ChevronRight className="w-5 h-5" />
@@ -288,7 +288,7 @@ export function PulseHistory() {
                 <button
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={safePage <= 1}
-                  className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
@@ -296,7 +296,7 @@ export function PulseHistory() {
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={safePage >= totalPages}
-                  className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Next
                 </button>
@@ -304,7 +304,7 @@ export function PulseHistory() {
             </div>
           </div>
         ) : (
-          <div className="text-center py-20 bg-card border-2 border-dashed border-border">
+          <div className="text-center py-20 bg-card border border-dashed border-border">
             <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
             <p className="text-muted-foreground  ">No pulse records found matching your search.</p>
           </div>

@@ -65,7 +65,7 @@ export function DailyGovernanceInbox() {
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-20 max-w-3xl mx-auto">
         <div className="flex items-center gap-3 mb-1">
-          <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><ClipboardList size={22} /></div>
+          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><ClipboardList size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Daily Governance</h1>
             <p className="text-sm text-muted-foreground">The daily briefs published by your Registered Manager. Acknowledge each one to confirm you've reviewed the day's priorities.</p>
@@ -94,8 +94,8 @@ export function DailyGovernanceInbox() {
         {loading ? (
           <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
         ) : filtered.length === 0 ? (
-          <div className="bg-card border-2 border-border rounded-xl p-10 text-center mt-6">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-3"><CheckCircle2 size={24} className="text-emerald-600" /></div>
+          <div className="bg-card border border-border rounded-lg p-10 text-center mt-6">
+            <div className="w-14 h-14 rounded-full bg-[var(--oc-success-solid)]/10 flex items-center justify-center mx-auto mb-3"><CheckCircle2 size={24} className="text-success-ink" /></div>
             <p className="font-semibold text-foreground">{usingRange ? "No briefs in this date range" : "No governance briefs in the last 24 hours"}</p>
             <p className="text-sm text-muted-foreground mt-1">{usingRange ? "Try widening the range." : "Pick a date range above to see earlier briefs, or check back when your RM signs off a day."}</p>
           </div>
@@ -107,7 +107,7 @@ export function DailyGovernanceInbox() {
               // operational Team Leader Daily Brief (priorities, actions, escalations, acknowledge).
               if (nothingNew) {
                 return (
-                  <div key={b.id} className="bg-card border-2 border-border rounded-xl p-5">
+                  <div key={b.id} className="bg-card border border-border rounded-lg p-5">
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <div className="flex items-center gap-2">
                         <ShieldCheck size={16} className="text-primary" />

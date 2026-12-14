@@ -18,20 +18,23 @@ const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? [];
 const asArray = (v: any): any[] => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
 
 const SEVERITY_BADGE: Record<string, string> = {
-  Critical: "bg-red-100 text-red-700", High: "bg-orange-100 text-orange-700",
-  Medium: "bg-amber-100 text-amber-700", Moderate: "bg-amber-100 text-amber-700",
-  Low: "bg-emerald-100 text-emerald-700",
+  Critical: "bg-danger-soft text-danger", High: "bg-warning-soft text-warning-ink",
+  Medium: "bg-warning-soft text-warning-ink", Moderate: "bg-warning-soft text-warning-ink",
+  Low: "bg-success-soft text-success-ink",
 };
 const STATUS_BADGE: Record<string, string> = {
-  New: "bg-blue-50 text-blue-700", Open: "bg-blue-50 text-blue-700",
-  Reviewed: "bg-slate-100 text-slate-700", Escalated: "bg-red-50 text-red-700",
-  Closed: "bg-slate-100 text-slate-500",
+  New: "bg-info-soft text-info", Open: "bg-info-soft text-info",
+  Reviewed: "bg-neutral-soft text-neutral-ink", Escalated: "bg-danger-soft text-danger",
+  Closed: "bg-neutral-soft text-neutral-ink",
 };
-const THEME_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#6b7280", "#ec4899", "#14b8a6"];
+const THEME_COLORS = [
+  "var(--oc-chart-1)", "var(--oc-chart-3)", "var(--oc-chart-4)", "var(--oc-chart-warning)",
+  "var(--oc-chart-danger)", "var(--oc-chart-5)", "var(--oc-chart-2)", "var(--oc-chart-1)",
+];
 
 function StatCard({ icon: Icon, label, value, tone, delta, deltaTone, viewLabel, onView }: any) {
   return (
-    <div className="bg-card border border-border rounded-xl p-4 shadow-sm flex flex-col">
+    <div className="bg-card border border-border rounded-lg p-4 shadow-sm flex flex-col">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-bold text-muted-foreground">{label}</p>
@@ -39,9 +42,9 @@ function StatCard({ icon: Icon, label, value, tone, delta, deltaTone, viewLabel,
         </div>
         <div className={`p-2 rounded-lg ${tone}`}><Icon className="w-5 h-5" /></div>
       </div>
-      {delta && <div className={`mt-2 text-[11px] ${deltaTone || "text-muted-foreground"}`}>{delta}</div>}
+      {delta && <div className={`mt-2 text-xs ${deltaTone || "text-muted-foreground"}`}>{delta}</div>}
       {viewLabel && (
-        <button onClick={onView} className="mt-3 pt-2 border-t border-border/60 text-[11px] text-primary flex items-center gap-1 hover:gap-1.5 transition-all">
+        <button onClick={onView} className="mt-3 pt-2 border-t border-border/60 text-xs text-primary flex items-center gap-1 hover:gap-1.5 transition-all">
           {viewLabel} <ArrowRight className="w-3 h-3" />
         </button>
       )}
@@ -204,13 +207,13 @@ export function TeamLeaderDashboard() {
               <div className="relative">
                 <button onClick={() => setNotifOpen(o => !o)} className="relative p-2 rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted">
                   <Bell className="w-4 h-4" />
-                  {unreadCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] min-w-4 h-4 px-1 rounded-full flex items-center justify-center">{unreadCount}</span>}
+                  {unreadCount > 0 && <span className="absolute -top-1 -right-1 bg-[var(--oc-danger-solid)] text-white text-xs min-w-4 h-4 px-1 rounded-full flex items-center justify-center">{unreadCount}</span>}
                 </button>
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto bg-card border border-border rounded-xl shadow-lg z-50">
+                  <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto bg-card border border-border rounded-lg shadow-lg z-50">
                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-border sticky top-0 bg-card">
                       <span className="text-sm font-semibold">Notifications</span>
-                      {unreadCount > 0 && <button onClick={markAllNotifs} className="text-[11px] text-primary">Mark all read</button>}
+                      {unreadCount > 0 && <button onClick={markAllNotifs} className="text-xs text-primary">Mark all read</button>}
                     </div>
                     {notifications.length === 0 ? (
                       <p className="px-4 py-8 text-center text-xs text-muted-foreground">You're all caught up.</p>
@@ -224,7 +227,7 @@ export function TeamLeaderDashboard() {
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-foreground truncate">{n.title}</p>
                                 {n.body && <p className="text-xs text-muted-foreground line-clamp-2">{n.body}</p>}
-                                <p className="text-[10px] text-muted-foreground mt-0.5">{n.created_at ? new Date(n.created_at).toLocaleString("en-GB") : ""}</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">{n.created_at ? new Date(n.created_at).toLocaleString("en-GB") : ""}</p>
                               </div>
                             </div>
                           </button>
@@ -253,38 +256,38 @@ export function TeamLeaderDashboard() {
 
         {/* Stat cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-          <StatCard icon={Activity} tone="bg-blue-100 text-blue-600" label="Signals This Week" value={signalsThisWeek}
+          <StatCard icon={Activity} tone="bg-info-soft text-info" label="Signals This Week" value={signalsThisWeek}
             delta={weekDelta !== 0 ? `${weekDelta > 0 ? "↑" : "↓"} ${Math.abs(weekDelta)} vs last week` : "No change vs last week"}
-            deltaTone={weekDelta > 0 ? "text-emerald-600" : weekDelta < 0 ? "text-red-600" : "text-muted-foreground"}
+            deltaTone={weekDelta > 0 ? "text-success-ink" : weekDelta < 0 ? "text-danger" : "text-muted-foreground"}
             viewLabel="View my signals" onView={() => navigate("/pulse-history")} />
-          <StatCard icon={ClipboardList} tone="bg-emerald-100 text-emerald-600" label="My Actions" value={myActions.length}
-            delta={`${dueSoon.length} due this week`} deltaTone="text-amber-600"
+          <StatCard icon={ClipboardList} tone="bg-success-soft text-success-ink" label="My Actions" value={myActions.length}
+            delta={`${dueSoon.length} due this week`} deltaTone="text-warning-ink"
             viewLabel="View my actions" onView={() => navigate("/my-actions")} />
-          <StatCard icon={Clock} tone="bg-amber-100 text-amber-600" label="Actions Due Soon" value={dueSoon.length}
+          <StatCard icon={Clock} tone="bg-warning-soft text-warning-ink" label="Actions Due Soon" value={dueSoon.length}
             delta="Due in next 7 days" viewLabel="View due actions" onView={() => navigate("/my-actions")} />
-          <StatCard icon={TrendingUp} tone="bg-orange-100 text-orange-600" label="Escalations" value={myEsc.length}
-            delta="Require your follow up" deltaTone={myEsc.length ? "text-red-600" : "text-muted-foreground"}
+          <StatCard icon={TrendingUp} tone="bg-warning-soft text-warning-ink" label="Escalations" value={myEsc.length}
+            delta="Require your follow up" deltaTone={myEsc.length ? "text-danger" : "text-muted-foreground"}
             viewLabel="View escalations" onView={() => navigate("/escalation-log")} />
-          <StatCard icon={CheckCircle2} tone="bg-emerald-100 text-emerald-600" label="Closed This Month" value={closedThisMonth}
+          <StatCard icon={CheckCircle2} tone="bg-success-soft text-success-ink" label="Closed This Month" value={closedThisMonth}
             delta="Escalations resolved" viewLabel="View closed escalations" onView={() => navigate("/escalation-log?status=Closed")} />
         </div>
 
         {/* Theme donut + Recent signals */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Signals by Theme <span className="text-xs font-normal text-muted-foreground">(This Month)</span></h3>
             <div className="flex items-center gap-4">
               <div className="relative w-32 h-32">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={totalSignals ? themeData : [{ name: "None", value: 1, color: "#e5e7eb" }]} dataKey="value" innerRadius={42} outerRadius={60} paddingAngle={2}>
-                      {(totalSignals ? themeData : [{ color: "#e5e7eb" }]).map((d: any, i) => <Cell key={i} fill={d.color} />)}
+                    <Pie data={totalSignals ? themeData : [{ name: "None", value: 1, color: "var(--oc-line)" }]} dataKey="value" innerRadius={42} outerRadius={60} paddingAngle={2}>
+                      {(totalSignals ? themeData : [{ color: "var(--oc-line)" }]).map((d: any, i) => <Cell key={i} fill={d.color} />)}
                     </Pie>
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-xl font-semibold">{totalSignals}</span>
-                  <span className="text-[10px] text-muted-foreground">Total Signals</span>
+                  <span className="text-xs text-muted-foreground">Total Signals</span>
                 </div>
               </div>
               <div className="space-y-1.5 text-xs flex-1">
@@ -304,7 +307,7 @@ export function TeamLeaderDashboard() {
             <button onClick={() => navigate("/pulse-history")} className="mt-4 w-full text-center text-xs text-primary flex items-center justify-center gap-1">View all signals <ArrowRight className="w-3 h-3" /></button>
           </div>
 
-          <div className="lg:col-span-2 bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="lg:col-span-2 bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Recent Signals</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -335,13 +338,13 @@ export function TeamLeaderDashboard() {
 
         {/* Three panels */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">My Actions</h3>
             <div className="space-y-2">
               {myActions.slice(0, 5).map(a => (
                 <div key={a.id} className="flex items-center justify-between text-sm border-b border-border/50 pb-2 cursor-pointer hover:bg-muted/30" onClick={() => navigate("/my-actions")}>
                   <div><div className="font-medium line-clamp-1">{a.title}</div><div className="text-xs text-muted-foreground">{a.due_date ? `Due ${new Date(a.due_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}` : ""}</div></div>
-                  <span className="text-xs rounded px-2 py-0.5 bg-amber-100 text-amber-700 whitespace-nowrap">{a.status}</span>
+                  <span className="text-xs rounded px-2 py-0.5 bg-warning-soft text-warning-ink whitespace-nowrap">{a.status}</span>
                 </div>
               ))}
               {myActions.length === 0 && <p className="text-xs text-muted-foreground py-6 text-center">No open actions</p>}
@@ -349,7 +352,7 @@ export function TeamLeaderDashboard() {
             <button onClick={() => navigate("/my-actions")} className="mt-4 w-full text-center text-xs text-primary flex items-center justify-center gap-1">View all my actions <ArrowRight className="w-3 h-3" /></button>
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Actions Due Soon</h3>
             <div className="space-y-2">
               {dueSoon.slice(0, 5).map(a => (
@@ -363,13 +366,13 @@ export function TeamLeaderDashboard() {
             <button onClick={() => navigate("/my-actions")} className="mt-4 w-full text-center text-xs text-primary flex items-center justify-center gap-1">View all due actions <ArrowRight className="w-3 h-3" /></button>
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Escalations Requiring Follow Up</h3>
             <div className="space-y-2">
               {myEsc.slice(0, 5).map(e => (
                 <div key={e.id} className="flex items-center justify-between text-sm border-b border-border/50 pb-2 cursor-pointer hover:bg-muted/30" onClick={() => navigate(`/escalation-log?focus=${e.id}`)}>
                   <div><div className="font-medium line-clamp-1">{e.risk_title || e.reason || "Escalation"}</div><div className="text-xs text-muted-foreground">{e.escalated_to_name || ""}</div></div>
-                  <span className={`text-xs rounded px-2 py-0.5 whitespace-nowrap ${e.overdue ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || "Under Review")}</span>
+                  <span className={`text-xs rounded px-2 py-0.5 whitespace-nowrap ${e.overdue ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning-ink"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || "Under Review")}</span>
                 </div>
               ))}
               {myEsc.length === 0 && <p className="text-xs text-muted-foreground py-6 text-center">None</p>}
@@ -380,7 +383,7 @@ export function TeamLeaderDashboard() {
 
         {/* Quick actions + What's new */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
-          <div className="lg:col-span-2 bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="lg:col-span-2 bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Quick Actions</h3>
             {/* De-duplicated: the stat cards + header already link to signals, actions,
                 escalations and Record Signal — only genuinely new entry points remain here. */}
@@ -400,10 +403,10 @@ export function TeamLeaderDashboard() {
             </div>
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">What's New</h3>
             <div className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/15">
-              <span className="px-2 py-0.5 rounded bg-primary/15 text-primary text-[10px] font-semibold mt-0.5">NEW</span>
+              <span className="px-2 py-0.5 rounded bg-primary/15 text-primary text-xs font-semibold mt-0.5">NEW</span>
               <div className="text-sm">
                 <p className="font-medium flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-primary" /> Effectiveness reviews</p>
                 <p className="text-xs text-muted-foreground mt-1">You can now see when actions are working. Learn more in Help &amp; Guides.</p>

@@ -243,7 +243,7 @@ export function MyActions() {
 
         <div className="grid grid-cols-1 gap-6">
           {filteredActions.length === 0 ? (
-            <div className="bg-card border-2 border-dashed border-border p-12 text-center rounded-lg">
+            <div className="bg-card border border-dashed border-border p-12 text-center rounded-lg">
               <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-20" />
               <p className="text-xl text-muted-foreground uppercase tracking-widest opacity-40">{(fromDate || toDate) ? "No actions due in this date range." : (isOversight && view === "all") ? "No open actions across your services." : "No active actions assigned to you."}</p>
             </div>
@@ -255,7 +255,7 @@ export function MyActions() {
                     <div className="space-y-3 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="text-xl font-bold text-foreground">{action.title}</h3>
-                        <span className={`px-3 py-1 text-[10px] uppercase tracking-widest font-bold rounded-full ${
+                        <span className={`px-3 py-1 text-xs uppercase tracking-widest font-bold rounded-full ${
                           action.status === 'Completed' ? 'bg-success/10 text-success border border-success/30' :
                           action.status === 'Overdue' ? 'bg-destructive/10 text-destructive border border-destructive/30' :
                           'bg-warning/10 text-warning border border-warning/30'
@@ -332,9 +332,9 @@ export function MyActions() {
             <div className="flex items-center justify-between gap-4">
               <span className="text-xs text-muted-foreground">Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, actions.length)} of {actions.length}</span>
               <div className="flex items-center gap-2">
-                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40">Previous</button>
+                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Previous</button>
                 <span className="text-sm text-muted-foreground">Page {safePage} of {totalPages}</span>
-                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40">Next</button>
+                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Next</button>
               </div>
             </div>
           )}
@@ -344,7 +344,7 @@ export function MyActions() {
       {/* Completion Modal */}
       {showModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-          <div className="bg-card border-2 border-primary w-full max-w-2xl shadow-2xl overflow-hidden rounded-lg animate-in fade-in zoom-in duration-200">
+          <div className="bg-card border border-primary w-full max-w-2xl shadow-2xl overflow-hidden rounded-lg animate-in fade-in zoom-in duration-200">
             <div className="bg-primary p-6">
               <h2 className="text-2xl font-bold text-primary-foreground uppercase tracking-tighter">Complete Action</h2>
               <p className="text-primary-foreground/70">{selectedAction?.title}</p>
@@ -354,7 +354,7 @@ export function MyActions() {
               <div className="space-y-2">
                 <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Completion Outcome</label>
                 <select 
-                  className="w-full p-4 bg-muted border-2 border-border focus:border-primary outline-none transition-all rounded"
+                  className="w-full p-4 bg-muted border border-input focus:border-primary outline-none transition-all rounded"
                   value={outcome}
                   onChange={(e) => setOutcome(e.target.value)}
                 >
@@ -369,7 +369,7 @@ export function MyActions() {
               <div className="space-y-2">
                 <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Governance Rationale (Min 10 chars)</label>
                 <textarea 
-                  className="w-full p-4 bg-muted border-2 border-border focus:border-primary outline-none transition-all min-h-[120px] rounded"
+                  className="w-full p-4 bg-muted border border-input focus:border-primary outline-none transition-all min-h-[120px] rounded"
                   placeholder="Explain why this outcome was achieved and provide evidence of implementation..."
                   value={rationale}
                   onChange={(e) => setRationale(e.target.value)}
@@ -380,7 +380,7 @@ export function MyActions() {
                 <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Additional Notes (Optional)</label>
                 <input 
                   type="text"
-                  className="w-full p-4 bg-muted border-2 border-border focus:border-primary outline-none transition-all rounded"
+                  className="w-full p-4 bg-muted border border-input focus:border-primary outline-none transition-all rounded"
                   placeholder="Any extra context for the Registered Manager..."
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
@@ -398,11 +398,11 @@ export function MyActions() {
 
       {linkFor && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => !linkBusy && setLinkFor(null)}>
-          <div className="bg-card rounded-xl shadow-xl w-full max-w-lg p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card rounded-lg shadow-xl w-full max-w-lg p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-foreground mb-1">Link to a risk or signal</h3>
             <p className="text-sm text-muted-foreground mb-3 truncate">{linkFor.title || linkFor.description}</p>
             <label className="block text-xs text-muted-foreground mb-1">Choose the risk or signal this action relates to</label>
-            <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value)} className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm">
+            <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background text-sm">
               <option value="">Select…</option>
               {linkOptions.risks.length > 0 && (
                 <optgroup label="Risks">
