@@ -45,7 +45,7 @@ export class ExportsService {
     // Header with Logo
     drawReportHeader(doc as any, `FORENSIC EVIDENCE PACK: ${houseName}`);
     doc.fontSize(10).fillColor('gray').text(`Generated: ${new Date().toLocaleString()}`, { align: 'right' });
-    doc.fillColor('black');
+    doc.fillColor('#001038');
     doc.moveDown();
 
     // 1. Signals

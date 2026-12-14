@@ -77,7 +77,7 @@ function firstDomain(v: unknown): string {
 function stampSnapshot(doc: typeof PDFDocument) {
   doc.fontSize(8).fillColor('gray')
     .text(`Live data snapshot generated ${new Date().toLocaleString('en-GB')}. Not a frozen or published report — figures reflect the current state of the record and may change.`, { align: 'right' });
-  doc.fillColor('black');
+  doc.fillColor('#001038');
   doc.moveDown();
 }
 
@@ -335,8 +335,8 @@ export const governancePdfService = {
     // 27 Oct: "identify outstanding carry-over separately."
     const carryOver = rows.filter((lr: any) => lr.state === 'NOT_YET_ASSESSED' || (lr.state === 'IDENTIFIED' && lr.progress !== 'IMPROVEMENT_VERIFIED'));
     if (carryOver.length) {
-      doc.fontSize(10).font('Helvetica-Bold').fillColor('#92400e').text(`${carryOver.length} record(s) below are outstanding carry-over (not yet assessed, or identified but not yet verified as improved).`);
-      doc.fillColor('black').font('Helvetica');
+      doc.fontSize(10).font('Helvetica-Bold').fillColor('#92400E').text(`${carryOver.length} record(s) below are outstanding carry-over (not yet assessed, or identified but not yet verified as improved).`);
+      doc.fillColor('#001038').font('Helvetica');
       doc.moveDown(0.5);
     }
 

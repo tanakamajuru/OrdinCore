@@ -70,49 +70,49 @@ type PdfOpts = {
 function buildPdfDoc(opts: PdfOpts): PDFKit.PDFDocument {
   const doc = new PDFDocument({ margin: 50, size: 'A4' });
 
-  if (opts.providerName) doc.font('Helvetica-Bold').fontSize(9).fillColor('#0e7490').text(opts.providerName.toUpperCase());
-  doc.font('Helvetica-Bold').fontSize(18).fillColor('#0f172a').text(opts.title);
-  doc.moveDown(0.3).font('Helvetica').fontSize(10).fillColor('#555');
+  if (opts.providerName) doc.font('Helvetica-Bold').fontSize(9).fillColor('#005CF8').text(opts.providerName.toUpperCase());
+  doc.font('Helvetica-Bold').fontSize(18).fillColor('#001038').text(opts.title);
+  doc.moveDown(0.3).font('Helvetica').fontSize(10).fillColor('#4A5876');
   if (opts.serviceName) doc.text(`Scope: ${opts.serviceName}`);
   if (opts.periodLabel) doc.text(`Period: ${opts.periodLabel}`);
   doc.text(`Generated: ${new Date().toLocaleString('en-GB')}`);
   if (opts.kloe && opts.kloe.length) {
     const mapping = opts.kloe.map((k) => (k.label ? `${k.code} · ${k.label}` : k.code)).join('    ');
-    doc.moveDown(0.4).font('Helvetica-Bold').fontSize(9).fillColor('#0e7490')
+    doc.moveDown(0.4).font('Helvetica-Bold').fontSize(9).fillColor('#005CF8')
       .text('CQC key lines of enquiry: ', { continued: true })
-      .font('Helvetica').fillColor('#333').text(mapping);
+      .font('Helvetica').fillColor('#4A5876').text(mapping);
   }
-  doc.fillColor('#000').moveDown(0.5);
-  doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#cccccc');
+  doc.fillColor('#001038').moveDown(0.5);
+  doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#D6E0EE');
   doc.moveDown(1);
 
   if (opts.narrative && opts.narrative.trim()) {
-    doc.font('Helvetica-Bold').fontSize(12).fillColor('#0f172a').text('Governance narrative');
-    doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#000').text(opts.narrative.trim(), { align: 'left' });
+    doc.font('Helvetica-Bold').fontSize(12).fillColor('#001038').text('Governance narrative');
+    doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#001038').text(opts.narrative.trim(), { align: 'left' });
     doc.moveDown(1);
   }
 
   if (opts.rows.length) {
-    doc.font('Helvetica-Bold').fontSize(12).fillColor('#0f172a').text('Evidence');
-    doc.moveDown(0.4).fillColor('#000');
+    doc.font('Helvetica-Bold').fontSize(12).fillColor('#001038').text('Evidence');
+    doc.moveDown(0.4).fillColor('#001038');
     const headers = Object.keys(opts.rows[0]).slice(0, 6);
     drawTable(doc, headers, opts.rows.slice(0, 300));
   } else {
-    doc.font('Helvetica-Oblique').fontSize(10).text('No tabular data for this report in the selected period.');
+    doc.font('Helvetica').fontSize(10).text('No tabular data for this report in the selected period.');
   }
 
   if (opts.acknowledgement && opts.acknowledgement.trim()) {
-    doc.moveDown(1).font('Helvetica-Bold').fontSize(11).fillColor('#0f172a').text('Acknowledgement');
-    doc.moveDown(0.2).font('Helvetica-Oblique').fontSize(9).fillColor('#333').text(opts.acknowledgement.trim());
+    doc.moveDown(1).font('Helvetica-Bold').fontSize(11).fillColor('#001038').text('Acknowledgement');
+    doc.moveDown(0.2).font('Helvetica').fontSize(9).fillColor('#4A5876').text(opts.acknowledgement.trim());
   }
 
-  doc.moveDown(1.5).fillColor('#000');
-  doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#cccccc');
-  doc.moveDown(0.5).font('Helvetica-Bold').fontSize(9).fillColor('#0f172a').text('Prepared and signed');
+  doc.moveDown(1.5).fillColor('#001038');
+  doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke('#D6E0EE');
+  doc.moveDown(0.5).font('Helvetica-Bold').fontSize(9).fillColor('#001038').text('Prepared and signed');
   const sig = opts.signatory || {};
-  doc.font('Helvetica').fontSize(9).fillColor('#333')
+  doc.font('Helvetica').fontSize(9).fillColor('#4A5876')
     .text(`${sig.name || '—'}${sig.role ? ` · ${String(sig.role).replace(/_/g, ' ')}` : ''}${sig.date ? ` · ${sig.date}` : ''}`);
-  doc.fillColor('#777').fontSize(8).text('Traceable to source signal, decision and reason.');
+  doc.fillColor('#4A5876').fontSize(8).text('Traceable to source signal, decision and reason.');
   return doc;
 }
 

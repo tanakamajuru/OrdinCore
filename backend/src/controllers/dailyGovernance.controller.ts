@@ -24,15 +24,15 @@ export class DailyGovernanceController {
       const doc = new PDFDocument({ margin: 50, size: 'A4' });
       doc.pipe(res);
 
-      doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f766e').text('PUBLISHED DAILY GOVERNANCE BRIEF', { characterSpacing: 1 });
-      doc.moveDown(0.3).fillColor('#0f172a').fontSize(20).text('Daily Governance Review');
-      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#555');
+      doc.font('Helvetica-Bold').fontSize(10).fillColor('#005CF8').text('PUBLISHED DAILY GOVERNANCE BRIEF', { characterSpacing: 1 });
+      doc.moveDown(0.3).fillColor('#001038').fontSize(20).text('Daily Governance Review');
+      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#4A5876');
       doc.text(`${b.house_name || 'Service'}${dateLabel ? ' · ' + dateLabel : ''}`);
       doc.text(`Prepared by ${b.prepared_by || 'Registered Manager'}${b.published_at ? ' · published ' + new Date(b.published_at).toLocaleString('en-GB') : ''}`);
-      doc.fillColor('#000').moveDown(0.6);
-      doc.moveTo(50, doc.y).lineTo(545, doc.y).strokeColor('#e2e8f0').stroke().moveDown(0.6);
+      doc.fillColor('#001038').moveDown(0.6);
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).strokeColor('#D6E0EE').stroke().moveDown(0.6);
 
-      const section = (title: string) => { doc.moveDown(0.5).font('Helvetica-Bold').fontSize(12).fillColor('#0f766e').text(title.toUpperCase()); doc.moveDown(0.2).font('Helvetica').fontSize(10.5).fillColor('#000'); };
+      const section = (title: string) => { doc.moveDown(0.5).font('Helvetica-Bold').fontSize(12).fillColor('#005CF8').text(title.toUpperCase()); doc.moveDown(0.2).font('Helvetica').fontSize(10.5).fillColor('#001038'); };
 
       section('Overall position');
       if (!b.material_change || !b.team_brief) {
@@ -51,15 +51,15 @@ export class DailyGovernanceController {
         section('Decisions recorded');
         priorities.forEach((p: any) => {
           const due = p.dueLabel ? ' · due ' + new Date(p.dueLabel).toLocaleDateString('en-GB') : '';
-          doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a').text(`• ${p.decision || 'Decision'}${p.owner ? ' · ' + p.owner : ''}${due}`);
-          if (p.relatedSignal) doc.font('Helvetica-Oblique').fontSize(9.5).fillColor('#475569').text(`   Related signal: ${String(p.relatedSignal).trim()}`);
-          if (p.title) doc.font('Helvetica').fontSize(10).fillColor('#333').text(`   ${String(p.title).trim()}`);
-          if (p.rationale) doc.font('Helvetica-Oblique').fontSize(9.5).fillColor('#555').text(`   Rationale: ${String(p.rationale).trim()}`);
+          doc.font('Helvetica-Bold').fontSize(10).fillColor('#001038').text(`• ${p.decision || 'Decision'}${p.owner ? ' · ' + p.owner : ''}${due}`);
+          if (p.relatedSignal) doc.font('Helvetica').fontSize(9.5).fillColor('#4A5876').text(`   Related signal: ${String(p.relatedSignal).trim()}`);
+          if (p.title) doc.font('Helvetica').fontSize(10).fillColor('#4A5876').text(`   ${String(p.title).trim()}`);
+          if (p.rationale) doc.font('Helvetica').fontSize(9.5).fillColor('#4A5876').text(`   Rationale: ${String(p.rationale).trim()}`);
           doc.moveDown(0.25);
         });
       }
 
-      doc.moveDown(1).font('Helvetica-Oblique').fontSize(8.5).fillColor('#94a3b8')
+      doc.moveDown(1).font('Helvetica').fontSize(8.5).fillColor('#4A5876')
         .text('Generated from the published governance record. Completion records activity; effectiveness is rated separately.', { align: 'center' });
 
       doc.end();

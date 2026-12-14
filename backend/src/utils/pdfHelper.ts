@@ -48,7 +48,7 @@ export function drawReportHeader(doc: typeof PDFDocument, title: string): number
   // Assurance" instead of "Governance & Oversight", to match the frozen-report masthead.
   doc.fontSize(12)
      .font('Helvetica-Bold')
-     .fillColor('#444444')
+     .fillColor(GOV_COLORS.SUPPORT_TEXT)
      .text('Governance, Oversight and Assurance', leftMargin, startY + 5);
 
   if (fs.existsSync(LOGO_PATH)) {
@@ -63,7 +63,7 @@ export function drawReportHeader(doc: typeof PDFDocument, title: string): number
   const titleY = startY + logoH + 16;
   doc.fontSize(22)
      .font('Helvetica-Bold')
-     .fillColor('#000000')
+     .fillColor(GOV_COLORS.NAVY)
      .text(title.toUpperCase(), leftMargin, titleY, {
        width: contentWidth,
        align: 'center'
@@ -73,7 +73,7 @@ export function drawReportHeader(doc: typeof PDFDocument, title: string): number
   const lineY = titleY + 35; // below the title
   doc.moveTo(leftMargin, lineY)
      .lineTo(pageWidth - rightMargin, lineY)
-     .stroke('#cccccc');
+     .stroke(GOV_COLORS.DIVIDER);
 
   // Return the Y position after the header (for subsequent content)
   return lineY + 15;
@@ -109,13 +109,13 @@ export const GOV_FOOTER_DIVIDER_Y = GOV_PAGE.HEIGHT - 47;
 export const GOV_FOOTER_TEXT_BASELINE_Y = GOV_PAGE.HEIGHT - 33;
 
 export const GOV_COLORS = {
-  NAVY: '#18354D',
-  TEAL: '#207D83',
-  SUPPORT_TEXT: '#576571',
-  TABLE_BG: '#F3F6F8',
-  DIVIDER: '#D9E1E7',
-  INK: '#1A1A1A',
-  WARNING: '#92400e',
+  NAVY: '#001038',
+  TEAL: '#005CF8',
+  SUPPORT_TEXT: '#4A5876',
+  TABLE_BG: '#EAF0FA',
+  DIVIDER: '#D6E0EE',
+  INK: '#001038',
+  WARNING: '#92400E',
 };
 
 // This codebase has no embedded TTF font family in its PDFs — every existing exporter

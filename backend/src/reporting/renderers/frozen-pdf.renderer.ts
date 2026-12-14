@@ -9,9 +9,9 @@ import { isDemonstratedEffective, hasWeakEvidence } from '../domain/effectivenes
 // report-specific structured renderer over the immutable snapshot (row.data + data.evidence).
 // Missing information is stated ("Not recorded - follow-up required"); it is never invented.
 
-const NAVY = '#102A43', BLUE = '#2474C6', AQUA = '#14A0A8';
-const INK = '#172B3A', MUTED = '#475D6E', SOFT = '#667A8B';
-const LINE = '#CFDEE8', PALE = '#F0F6FA', HEADER_PALE = '#E8F2F9';
+const NAVY = '#001038', BLUE = '#005CF8', AQUA = '#005CF8';
+const INK = '#001038', MUTED = '#4A5876', SOFT = '#4A5876';
+const LINE = '#D6E0EE', PALE = '#F4F7FC', HEADER_PALE = '#EAF0FA';
 const LEFT = 50, WIDTH = 495, PAGE_BOTTOM = 742;
 
 const MISSING = 'Not recorded - follow-up required';
@@ -194,7 +194,7 @@ function paragraph(doc: PDFKit.PDFDocument, text?: any, italic = false) {
   doc.x = LEFT;
   const blocks = clean(text).split(/\n\s*\n/).filter(Boolean);
   for (const block of blocks) {
-    doc.font(italic ? 'Helvetica-Oblique' : 'Helvetica').fontSize(10.2).fillColor(italic ? MUTED : INK)
+    doc.font('Helvetica').fontSize(10.2).fillColor(italic ? MUTED : INK)
       .text(block, LEFT, doc.y, { width: WIDTH, lineGap: 4 }).moveDown(0.65);
     doc.x = LEFT;
   }

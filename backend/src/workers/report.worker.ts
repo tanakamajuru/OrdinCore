@@ -573,11 +573,11 @@ export function startReportWorker() {
       
       doc.fontSize(10).font('Helvetica').fillColor('gray').text(`Generated: ${new Date().toLocaleString()}`, { align: 'right' });
       doc.text(`Reference ID: ${report_id}`, { align: 'right' });
-      doc.fillColor('black');
+      doc.fillColor('#001038');
       doc.moveDown(1);
 
       if (reportData.summary) {
-        doc.fontSize(12).font('Helvetica-Oblique').fillColor('black').text(reportData.summary);
+        doc.fontSize(12).font('Helvetica').fillColor('#001038').text(reportData.summary);
         doc.moveDown(2);
       }
 
@@ -588,7 +588,7 @@ export function startReportWorker() {
         if (currentY > 650) { doc.addPage(); currentY = 50; }
         
         if (section.title) {
-          doc.fontSize(16).font('Helvetica-Bold').fillColor('#000000').text(section.title, 50, currentY);
+          doc.fontSize(16).font('Helvetica-Bold').fillColor('#001038').text(section.title, 50, currentY);
           currentY += 25;
         }
 
