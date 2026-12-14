@@ -350,6 +350,14 @@ export function EscalationLog() {
       toast.error('Name the monitoring owner — someone must be accountable for the watch.');
       return;
     }
+    if (!monitorEvidence.trim()) {
+      toast.error('Record what evidence is being watched.');
+      return;
+    }
+    if (!monitorTrigger.trim()) {
+      toast.error('Record the trigger for action or further escalation.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await apiClient.post(`/escalations/${selectedEscalation.id}/actions`, {
@@ -357,8 +365,8 @@ export function EscalationLog() {
         description: resolutionNotes,
         next_review_at: nextReviewAt,
         monitoring_owner_id: monitorOwner,
-        monitoring_trigger: monitorTrigger.trim() || undefined,
-        evidence_to_observe: monitorEvidence.trim() || undefined,
+        monitoring_trigger: monitorTrigger.trim(),
+        evidence_to_observe: monitorEvidence.trim(),
         // 2 Nov 2026 ("Learning assignment and review queue routing" §4): the urgent-attention
         // flag this form loaded with — the server only clears rm_attention if it still matches
         // this, so a new urgent update that lands after this form opened is never silently
@@ -380,10 +388,14 @@ export function EscalationLog() {
 
   const handleReturnToRm = async () => {
     if (!selectedEscalation || !returnRm) return;
+    if (!returnInstructions.trim()) {
+      toast.error('Record what they should review.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await apiClient.post(`/escalations/${selectedEscalation.id}/return-to-rm`, {
-        assigned_to: returnRm, reason: resolutionNotes, instructions: returnInstructions || undefined,
+        assigned_to: returnRm, reason: resolutionNotes, instructions: returnInstructions.trim(),
       });
       toast.success('Returned to the Registered Manager with a fresh response deadline');
       setResolutionNotes(""); setReturnRm(""); setReturnInstructions(""); setReviewDecision("");
@@ -1088,23 +1100,23 @@ export function EscalationLog() {
                             </div>
                           </div>
                           <div>
-                            <label className="text-[11px] text-muted-foreground block mb-1">What evidence is being watched? (optional)</label>
+                            <label className="text-[11px] text-muted-foreground block mb-1">What evidence is being watched? {!monitorEvidence.trim() && <span className="text-amber-600">· required</span>}</label>
                             <input type="text" value={monitorEvidence} onChange={(e) => setMonitorEvidence(e.target.value)}
                               placeholder="e.g. no further incidents; GP response received; medication chart clean"
-                              className="w-full p-3 border-2 border-border rounded-lg bg-background text-sm" />
+                              className={`w-full p-3 border-2 rounded-lg bg-background text-sm ${!monitorEvidence.trim() ? 'border-amber-400' : 'border-border'}`} />
                           </div>
                           <div>
-                            <label className="text-[11px] text-muted-foreground block mb-1">Trigger for action / further escalation (optional)</label>
+                            <label className="text-[11px] text-muted-foreground block mb-1">Trigger for action / further escalation {!monitorTrigger.trim() && <span className="text-amber-600">· required</span>}</label>
                             <input type="text" value={monitorTrigger} onChange={(e) => setMonitorTrigger(e.target.value)}
                               placeholder="e.g. any recurrence within 14 days → allocate an action"
-                              className="w-full p-3 border-2 border-border rounded-lg bg-background text-sm" />
+                              className={`w-full p-3 border-2 rounded-lg bg-background text-sm ${!monitorTrigger.trim() ? 'border-amber-400' : 'border-border'}`} />
                           </div>
                           <Button
                             onClick={() => { if (requireNote()) handleUpdateProgress(); }}
                             disabled={isSubmitting}
                             variant="outline"
-                            title={!resolutionNotes ? "Add a note to enable" : !nextReviewAt ? "Set a next review date" : !monitorOwner ? "Name the monitoring owner" : "Keep this escalation open and log progress"}
-                            className={`w-full border-border text-foreground hover:bg-muted ${!resolutionNotes || !nextReviewAt || !monitorOwner ? 'opacity-60' : ''}`}
+                            title={!resolutionNotes ? "Add a note to enable" : !nextReviewAt ? "Set a next review date" : !monitorOwner ? "Name the monitoring owner" : !monitorEvidence.trim() ? "Record what evidence is being watched" : !monitorTrigger.trim() ? "Record the trigger for action or further escalation" : "Keep this escalation open and log progress"}
+                            className={`w-full border-border text-foreground hover:bg-muted ${!resolutionNotes || !nextReviewAt || !monitorOwner || !monitorEvidence.trim() || !monitorTrigger.trim() ? 'opacity-60' : ''}`}
                           >
                             <Clock className="w-4 h-4 mr-2" /> Keep open · continue monitoring
                           </Button>
@@ -1134,16 +1146,16 @@ export function EscalationLog() {
                             </select>
                           </div>
                           <div>
-                            <label className="text-[11px] text-muted-foreground block mb-1">What should they review? (optional)</label>
+                            <label className="text-[11px] text-muted-foreground block mb-1">What should they review? {!returnInstructions.trim() && <span className="text-amber-600">· required</span>}</label>
                             <input type="text" value={returnInstructions} onChange={(e) => setReturnInstructions(e.target.value)}
                               placeholder="e.g. confirm the GP review happened and update the risk rating"
-                              className="w-full p-3 border-2 border-border rounded-lg bg-background text-sm" />
+                              className={`w-full p-3 border-2 rounded-lg bg-background text-sm ${!returnInstructions.trim() ? 'border-amber-400' : 'border-border'}`} />
                           </div>
                           <button
-                            onClick={() => { if (requireNote() && returnRm) handleReturnToRm(); }}
+                            onClick={() => { if (requireNote() && returnRm && returnInstructions.trim()) handleReturnToRm(); }}
                             disabled={isSubmitting}
-                            title={!resolutionNotes ? "Add a reason for the return" : !returnRm ? "Choose the Registered Manager" : "Return to the Registered Manager with a fresh response deadline"}
-                            className={`w-full px-4 py-2 rounded-lg border-2 border-primary/40 text-primary hover:bg-primary/5 text-sm flex items-center justify-center gap-2 disabled:opacity-50 ${!resolutionNotes || !returnRm ? 'opacity-60' : ''}`}
+                            title={!resolutionNotes ? "Add a reason for the return" : !returnRm ? "Choose the Registered Manager" : !returnInstructions.trim() ? "Record what they should review" : "Return to the Registered Manager with a fresh response deadline"}
+                            className={`w-full px-4 py-2 rounded-lg border-2 border-primary/40 text-primary hover:bg-primary/5 text-sm flex items-center justify-center gap-2 disabled:opacity-50 ${!resolutionNotes || !returnRm || !returnInstructions.trim() ? 'opacity-60' : ''}`}
                           >
                             Return to Registered Manager
                           </button>

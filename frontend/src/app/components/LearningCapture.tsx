@@ -30,7 +30,6 @@ export function LearningCapture({
   // One key per capture attempt — a retry (double-click, network retry) is idempotent; a distinct
   // later capture mounts fresh and gets a new key, so legitimate repeat lessons are never blocked.
   const idemKey = useRef<string>(crypto?.randomUUID?.() || String(Date.now() + Math.random()));
-  const [whatHappened, setWhatHappened] = useState("");
   const [whatLearnt, setWhatLearnt] = useState("");
   const [noReason, setNoReason] = useState("");
   const [reviewDate, setReviewDate] = useState("");
@@ -58,7 +57,6 @@ export function LearningCapture({
         source_type: sourceType, source_id: sourceId || null, source_review_id: sourceReviewId || undefined,
         idempotency_key: idemKey.current,
         house_id: houseId || null, state,
-        what_happened: whatHappened.trim() || undefined,
         what_learnt: state === "IDENTIFIED" ? whatLearnt.trim() : undefined,
         no_learning_reason: state === "NONE_IDENTIFIED" ? noReason.trim() : undefined,
         review_date: state === "NOT_YET_ASSESSED" ? reviewDate : undefined,
@@ -101,7 +99,6 @@ export function LearningCapture({
       </div>
       {state === "IDENTIFIED" && (
         <div className="space-y-2">
-          <textarea value={whatHappened} onChange={(e) => setWhatHappened(e.target.value)} rows={2} placeholder="What happened / what was examined (optional)" className="w-full text-sm p-2 border border-border rounded-lg bg-background" />
           <textarea value={whatLearnt} onChange={(e) => setWhatLearnt(e.target.value)} rows={2} placeholder="What was learnt *" className="w-full text-sm p-2 border border-border rounded-lg bg-background" />
         </div>
       )}
