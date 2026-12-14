@@ -547,7 +547,11 @@ export class PulseService {
     // the wrong person was selected. Same permission as editing the note (owner or privileged).
     // The person must be a service user AT the signal's service; passing null clears the person.
     async updatePerson(pulse_id: string, company_id: string, user_id: string, role: string, service_user_id: string | null) {
-        const cur = await query('SELECT created_by, assigned_to, house_id, service_user_id, related_person FROM governance_pulses WHERE id = $1 AND company_id = $2', [pulse_id, company_id]);
+        const cur = await query(
+            `SELECT created_by, assigned_to, house_id, service_user_id, related_person, signal_type, risk_domain, governance_domain
+               FROM governance_pulses WHERE id = $1 AND company_id = $2`,
+            [pulse_id, company_id]
+        );
         if (!cur.rows[0]) throw new Error('Signal not found');
         const r = String(role || '').toUpperCase();
         const isPrivileged = ['REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'DIRECTOR'].includes(r);
@@ -573,6 +577,32 @@ export class PulseService {
              JSON.stringify({ service_user_id: cur.rows[0].service_user_id, related_person: cur.rows[0].related_person }),
              JSON.stringify({ service_user_id: suId, related_person: name })]
         );
+
+        // Duplication fix (13 Dec 2026, user-reported "Matt"/"Matthew" split pattern): pattern
+        // detection only ever reads service_user_id at the moment a signal is first evaluated
+        // (pattern.worker.ts's person-scope lens is keyed strictly on service_user_id, never
+        // free-text name matching). Linking a mistyped/misspelled signal to the correct service
+        // user here used to just rename the row — the signal stayed stuck in whatever cluster it
+        // was first evaluated into (typically the service-wide lens, since it had no
+        // service_user_id yet), while every later correctly-tagged signal for the same person
+        // built up a SEPARATE person-scope cluster. Two clusters for one person is exactly the
+        // "duplicate pattern" a reviewer sees. Re-queuing evaluation after a person correction
+        // lets this signal also land in the right person-scope cluster going forward; linking is
+        // idempotent (ON CONFLICT DO NOTHING on risk_signal_links/signal_clusters), so this is
+        // safe even if the pulse was already evaluated.
+        if (suId && suId !== cur.rows[0].service_user_id && cur.rows[0].signal_type !== 'Positive signal') {
+            const patternDomains = Array.isArray(cur.rows[0].risk_domain) && cur.rows[0].risk_domain.length > 0
+                ? cur.rows[0].risk_domain
+                : (cur.rows[0].governance_domain ? [cur.rows[0].governance_domain] : []);
+            try {
+                await patternQueue.add('pattern:check', {
+                    pulse_id, company_id, house_id: cur.rows[0].house_id,
+                    risk_domain: patternDomains, related_person: name, service_user_id: suId,
+                }, { jobId: `person-correction:${pulse_id}:${suId}` });
+            } catch (err) {
+                logger.error(`Failed to queue re-evaluation after person correction for pulse ${pulse_id}`, err);
+            }
+        }
         return pulsesRepo.findById(pulse_id, company_id);
     }
 
