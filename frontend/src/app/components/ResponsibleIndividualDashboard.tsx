@@ -21,12 +21,12 @@ const isRising = (t: string) => ["Rising", "Deteriorating", "Critical"].includes
 
 function StatCard({ icon: Icon, label, value, tone, footer }: any) {
   return (
-    <div className="bg-card border border-border rounded-xl p-4 shadow-sm">
+    <div className="bg-card border border-border rounded-lg p-4 shadow-sm">
       <div className="flex items-start justify-between">
         <div><p className="text-xs font-bold text-muted-foreground">{label}</p><p className="text-2xl font-bold mt-1 text-foreground">{value}</p></div>
         <div className={`p-2 rounded-lg ${tone}`}><Icon className="w-5 h-5" /></div>
       </div>
-      {footer && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">{footer}</div>}
+      {footer && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">{footer}</div>}
     </div>
   );
 }
@@ -69,7 +69,7 @@ function ProviderWeeklyAssuranceCard() {
   const fmtWhen = (v: any) => v ? new Date(v).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : null;
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 shadow-sm mb-6">
+    <div className="bg-card border border-border rounded-lg p-5 shadow-sm mb-6">
       <h3 className="text-lg font-bold text-primary mb-3">Provider Weekly Assurance</h3>
       {status === "loading" && <p className="text-sm text-muted-foreground">Loading the signed weekly decision…</p>}
       {status === "error" && (
@@ -93,14 +93,14 @@ function ProviderWeeklyAssuranceCard() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Week ending {fmtWeek(weekEnding)}</p>
-            <p className={`inline-block text-lg font-bold mt-0.5 px-2.5 py-0.5 rounded-lg ${/^assured\b/i.test(String(rollup.signoff.position || "")) ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{rollup.signoff.position || "—"}</p>
+            <p className={`inline-block text-lg font-bold mt-0.5 px-2.5 py-0.5 rounded-lg ${/^assured\b/i.test(String(rollup.signoff.position || "")) ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink"}`}>{rollup.signoff.position || "—"}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {rollup.director_validated_count ?? 0} of {rollup.included_service_count ?? rollup.sites_total ?? 0} Director validated
               {" | "}Signed {fmtWhen(rollup.signoff.acknowledged_at) || "—"}
             </p>
             <p className="text-xs text-muted-foreground">Signed by: {rollup.signoff.acknowledged_by_name || "—"}</p>
             {(rollup.signoff.rationale || rollup.signoff.statement) && (
-              <p className="text-sm text-foreground mt-2 italic">{rollup.signoff.rationale || rollup.signoff.statement}</p>
+              <p className="text-sm text-foreground mt-2">{rollup.signoff.rationale || rollup.signoff.statement}</p>
             )}
             {rollup.historical_evidence_unavailable ? (
               <p className="text-xs text-muted-foreground mt-2">Signed evidence snapshot unavailable for this decision.</p>
@@ -125,8 +125,8 @@ function Donut({ data, centerLabel }: { data: { name: string; value: number; col
       <div className="relative w-32 h-32">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={total ? data : [{ name: "None", value: 1, color: "#e5e7eb" }]} dataKey="value" innerRadius={42} outerRadius={60} paddingAngle={2}>
-              {(total ? data : [{ color: "#e5e7eb" }]).map((d: any, i) => <Cell key={i} fill={d.color} />)}
+            <Pie data={total ? data : [{ name: "None", value: 1, color: "var(--oc-line)" }]} dataKey="value" innerRadius={42} outerRadius={60} paddingAngle={2}>
+              {(total ? data : [{ color: "var(--oc-line)" }]).map((d: any, i) => <Cell key={i} fill={d.color} />)}
             </Pie>
           </PieChart>
         </ResponsiveContainer>
@@ -168,7 +168,7 @@ function ReturnToRmModal({ escalation, rms, onClose, onSaved }: { escalation: an
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-card border border-border rounded-xl p-5 w-full max-w-md shadow-lg">
+      <div className="bg-card border border-border rounded-lg p-5 w-full max-w-md shadow-lg">
         <h3 className="font-bold mb-1">Return to Registered Manager for review</h3>
         <p className="text-xs text-muted-foreground mb-4">{escalation.risk_title || escalation.reason || 'Escalation'}{escalation.service_name ? ` · ${escalation.service_name}` : ''}</p>
         <label className="text-xs font-bold text-muted-foreground">Registered Manager</label>
@@ -298,10 +298,10 @@ export function ResponsibleIndividualDashboard() {
   const overallAssurance: { state: string; basis: string } =
     assuranceSummary?.overall || { state: 'Insufficient evidence', basis: 'Assurance evidence is still loading.' };
   const assuranceTone: Record<string, string> = {
-    'Assured': 'bg-emerald-100 text-emerald-600',
-    'Partially assured': 'bg-amber-100 text-amber-600',
-    'Not assured': 'bg-red-100 text-red-600',
-    'Insufficient evidence': 'bg-slate-100 text-slate-600',
+    'Assured': 'bg-success-soft text-success-ink',
+    'Partially assured': 'bg-warning-soft text-warning-ink',
+    'Not assured': 'bg-danger-soft text-danger',
+    'Insufficient evidence': 'bg-neutral-soft text-neutral-ink',
   };
 
   return (
@@ -321,19 +321,19 @@ export function ResponsibleIndividualDashboard() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-          <StatCard icon={Shield} tone="bg-indigo-100 text-indigo-600" label="Strategic Risks" value={rmRisksOpen}
-            footer={<><span className="text-red-600">↑ {rising}</span><span className="text-amber-600">→ {stable}</span><span className="text-emerald-600">↓ {improving}</span></>} />
-          <StatCard icon={Flag} tone="bg-orange-100 text-orange-600" label="Escalations Open" value={rmEscOpen}
-            footer={<><span className="text-red-600">● {rmEscOverdue} Overdue</span><span className="text-emerald-600">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
-          <StatCard icon={ClipboardCheck} tone="bg-blue-100 text-blue-600" label="Governance Reviews" value={reviewsCompleted + reviewsPending}
-            footer={<><span className="text-emerald-600">{reviewsCompleted} Completed</span><span className="text-amber-600">{reviewsPending} Pending</span></>} />
-          <StatCard icon={TrendingUp} tone="bg-violet-100 text-violet-600" label="Effectiveness Reviews" value={effectivenessReviewed}
-            footer={<><span className="text-emerald-600">{effEffective} Effective</span><span className="text-amber-600">{effPartial} Partial</span><span className="text-red-600">{effNot} Not effective</span><span className="text-sky-600">{effTooEarly} Too early</span></>} />
-          <StatCard icon={RefreshCw} tone="bg-rose-100 text-rose-600" label="Reopened / Recurring Concerns" value={reopened}
+          <StatCard icon={Shield} tone="bg-info-soft text-info" label="Strategic Risks" value={rmRisksOpen}
+            footer={<><span className="text-danger">↑ {rising}</span><span className="text-warning-ink">→ {stable}</span><span className="text-success-ink">↓ {improving}</span></>} />
+          <StatCard icon={Flag} tone="bg-warning-soft text-warning-ink" label="Escalations Open" value={rmEscOpen}
+            footer={<><span className="text-danger">● {rmEscOverdue} Overdue</span><span className="text-success-ink">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
+          <StatCard icon={ClipboardCheck} tone="bg-info-soft text-info" label="Governance Reviews" value={reviewsCompleted + reviewsPending}
+            footer={<><span className="text-success-ink">{reviewsCompleted} Completed</span><span className="text-warning-ink">{reviewsPending} Pending</span></>} />
+          <StatCard icon={TrendingUp} tone="bg-neutral-soft text-neutral-ink" label="Effectiveness Reviews" value={effectivenessReviewed}
+            footer={<><span className="text-success-ink">{effEffective} Effective</span><span className="text-warning-ink">{effPartial} Partial</span><span className="text-danger">{effNot} Not effective</span><span className="text-info">{effTooEarly} Too early</span></>} />
+          <StatCard icon={RefreshCw} tone="bg-danger-soft text-danger" label="Reopened / Recurring Concerns" value={reopened}
             footer={<span className="text-muted-foreground">risks & escalations</span>} />
           {/* 20 Nov 2026 developer brief ("RI Assurance screen"): renamed from "Overall Assurance"
               and scope/period made explicit, so the RI knows what drives the displayed status. */}
-          <StatCard icon={ShieldCheck} tone={assuranceTone[overallAssurance.state] || "bg-slate-100 text-slate-600"} label="Live assurance indicators" value={overallAssurance.state}
+          <StatCard icon={ShieldCheck} tone={assuranceTone[overallAssurance.state] || "bg-neutral-soft text-neutral-ink"} label="Live assurance indicators" value={overallAssurance.state}
             footer={<span className="text-muted-foreground">Company-wide · all records to date — {overallAssurance.basis}</span>} />
         </div>
 
@@ -341,10 +341,10 @@ export function ResponsibleIndividualDashboard() {
 
         {assuranceSummary && (() => {
           const stateTone: Record<string, string> = {
-            'Assured': 'bg-emerald-50 border-emerald-200 text-emerald-800',
-            'Partially assured': 'bg-amber-50 border-amber-200 text-amber-800',
-            'Not assured': 'bg-red-50 border-red-200 text-red-800',
-            'Insufficient evidence': 'bg-slate-50 border-slate-200 text-slate-600',
+            'Assured': 'bg-success-soft border-success-border text-success-ink',
+            'Partially assured': 'bg-warning-soft border-warning-border text-warning-ink',
+            'Not assured': 'bg-danger-soft border-danger-border text-danger',
+            'Insufficient evidence': 'bg-neutral-soft border-neutral-border text-neutral-ink',
           };
           const questions: Array<[string, any]> = [
             ['Are material concerns identified and evidence-linked?', assuranceSummary.risks_identified_early],
@@ -353,7 +353,7 @@ export function ResponsibleIndividualDashboard() {
             ['Is closure appropriately evidenced?', assuranceSummary.closures_evidenced],
           ].filter(([, v]) => v && v.state);
           return (
-            <div className="bg-card border border-border rounded-xl p-5 shadow-sm mb-6">
+            <div className="bg-card border border-border rounded-lg p-5 shadow-sm mb-6">
               <div className="flex items-baseline justify-between mb-3">
                 <h3 className="font-bold">Assurance questions</h3>
                 <span className="text-xs text-muted-foreground">{assuranceSummary.scope} · {assuranceSummary.period} · the system supplies evidence; the RI records the conclusion</span>
@@ -372,15 +372,15 @@ export function ResponsibleIndividualDashboard() {
         })()}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">Strategic Risk Summary <span className="text-xs text-muted-foreground font-normal">(All Services)</span></h3>
             <Donut data={[
-              { name: "Rising", value: rising, color: "#ef4444" },
-              { name: "Stable", value: Math.max(stable, 0), color: "#f59e0b" },
-              { name: "Improving", value: improving, color: "#10b981" },
+              { name: "Rising", value: rising, color: "var(--oc-danger-solid)" },
+              { name: "Stable", value: Math.max(stable, 0), color: "var(--oc-warning-solid)" },
+              { name: "Improving", value: improving, color: "var(--oc-success-solid)" },
             ]} />
           </div>
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-1">Governance cycle status</h3>
             <p className="text-sm text-foreground mb-3">
               {reviewsPending === 0
@@ -388,11 +388,11 @@ export function ResponsibleIndividualDashboard() {
                 : `${reviewsPending} review${reviewsPending === 1 ? '' : 's'} ${reviewsPending === 1 ? 'is' : 'are'} not yet complete.`}
             </p>
             <Donut centerLabel={`${reviewPct}%`} data={[
-              { name: "Completed", value: reviewsCompleted, color: "#10b981" },
-              { name: "Pending", value: reviewsPending, color: "#f59e0b" },
+              { name: "Completed", value: reviewsCompleted, color: "var(--oc-success-solid)" },
+              { name: "Pending", value: reviewsPending, color: "var(--oc-warning-solid)" },
             ]} />
           </div>
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-1">Escalation assurance</h3>
             <p className="text-sm text-foreground mb-3">
               {overdueEsc === 0
@@ -400,11 +400,11 @@ export function ResponsibleIndividualDashboard() {
                 : `${overdueEsc} escalation${overdueEsc === 1 ? '' : 's'} ${overdueEsc === 1 ? 'is' : 'are'} overdue and require${overdueEsc === 1 ? 's' : ''} leadership attention.`}
             </p>
             <Donut data={[
-              { name: "Overdue", value: overdueEsc, color: "#ef4444" },
-              { name: "Under Review", value: Number(escStats.under_review || 0), color: "#f59e0b" },
-              { name: "Actions Implemented", value: Number(escStats.actions_implemented || 0), color: "#3b82f6" },
-              { name: "Monitoring", value: Number(escStats.monitoring_effectiveness || 0), color: "#8b5cf6" },
-              { name: "Closed", value: Number(escStats.closed || 0), color: "#10b981" },
+              { name: "Overdue", value: overdueEsc, color: "var(--oc-danger-solid)" },
+              { name: "Under Review", value: Number(escStats.under_review || 0), color: "var(--oc-warning-solid)" },
+              { name: "Actions Implemented", value: Number(escStats.actions_implemented || 0), color: "var(--oc-chart-1)" },
+              { name: "Monitoring", value: Number(escStats.monitoring_effectiveness || 0), color: "var(--oc-chart-5)" },
+              { name: "Closed", value: Number(escStats.closed || 0), color: "var(--oc-success-solid)" },
             ]} />
             <p className="text-xs text-muted-foreground mt-3">A count of closed escalations is supporting evidence, not itself an assurance conclusion.</p>
           </div>
@@ -414,7 +414,7 @@ export function ResponsibleIndividualDashboard() {
             escalation. The canonical Assurance Questions section above is the single assurance
             framework — there is deliberately no second "Key Assurance Questions" panel here
             (RI Assurance Interface correction, 14 Oct 2026). */}
-        <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
+        <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
           <div className="flex items-center justify-between mb-1">
             <h3 className="font-bold">Open Escalations Requiring RI Oversight</h3>
             <button onClick={() => navigate('/escalation-log')} className="text-primary text-xs font-medium hover:underline shrink-0">View full Escalation Log →</button>
@@ -438,9 +438,9 @@ export function ResponsibleIndividualDashboard() {
                     </td>
                     <td className="px-2 border-r border-border max-w-[200px] truncate text-muted-foreground">{e.oversightReason}</td>
                     <td className="px-2 border-r border-border">{e.oversightOwnerName}</td>
-                    <td className="px-2 border-r border-border"><span className={`text-xs rounded px-2 py-0.5 ${e.overdue ? "bg-red-100 text-red-700" : "bg-muted"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
+                    <td className="px-2 border-r border-border"><span className={`text-xs rounded px-2 py-0.5 ${e.overdue ? "bg-danger-soft text-danger" : "bg-muted"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
                     <td className="px-2">
-                      <span className={`text-xs font-medium rounded px-2 py-0.5 ${e.oversightIsDecision ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-blue-700"}`}>
+                      <span className={`text-xs font-medium rounded px-2 py-0.5 ${e.oversightIsDecision ? "bg-warning-soft text-warning-ink" : "bg-info-soft text-info"}`}>
                         {e.oversightIsDecision ? "Review escalation" : "View escalation"}
                       </span>
                       {e.oversightIsDecision && (
