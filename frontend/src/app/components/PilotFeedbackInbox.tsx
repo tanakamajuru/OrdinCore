@@ -151,7 +151,7 @@ export function PilotFeedbackInbox() {
         </div>
 
         {showCreate && (
-          <div className="rounded-xl border border-border bg-card p-4 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+          <div className="rounded-lg border border-border bg-card p-4 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
             <label className="text-xs text-muted-foreground md:col-span-2">Company
               <select value={form.company_id} onChange={e => setForm(f => ({ ...f, company_id: e.target.value }))} className="mt-1 w-full p-2 border border-border rounded bg-background text-sm text-foreground">
                 <option value="">Choose…</option>
@@ -164,11 +164,11 @@ export function PilotFeedbackInbox() {
               <label className="text-xs text-muted-foreground flex-1">Weeks<input type="number" min={1} max={52} value={form.weeks} onChange={e => setForm(f => ({ ...f, weeks: e.target.value }))} className="mt-1 w-full p-2 border border-border rounded bg-background text-sm text-foreground" /></label>
               <button onClick={createProgramme} disabled={!form.company_id || !form.start_date} className="self-end px-3 py-2 rounded bg-primary text-primary-foreground text-sm disabled:opacity-50">Create</button>
             </div>
-            <p className="md:col-span-5 text-[11px] text-muted-foreground">Responses are deleted automatically 12 months after the pilot's last week. Note the pilot survey in your privacy notice.</p>
+            <p className="md:col-span-5 text-xs text-muted-foreground">Responses are deleted automatically 12 months after the pilot's last week. Note the pilot survey in your privacy notice.</p>
           </div>
         )}
 
-        <div className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-end gap-3">
+        <div className="rounded-lg border border-border bg-card p-4 flex flex-wrap items-end gap-3">
           <label className="text-xs text-muted-foreground">Pilot
             <select value={pid} onChange={e => setPid(e.target.value)} className="mt-1 block p-2 border border-border rounded bg-background text-sm text-foreground min-w-[260px]">
               {programmes.length === 0 && <option value="">No pilots yet</option>}
@@ -195,13 +195,13 @@ export function PilotFeedbackInbox() {
         {loading && <div className="flex justify-center py-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}
 
         {pid && people && (
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-lg border border-border bg-card p-4">
             <h2 className="font-semibold mb-2">Participants ({people.participants.length})</h2>
             <div className="flex flex-wrap gap-2 mb-3">
               {people.participants.map(p => (
                 <span key={p.user_id} className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs">
                   {p.name || p.email} · {roleLabel(p.role)}
-                  <button onClick={() => removePerson(p.user_id)} aria-label="Remove" className="hover:text-red-600"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removePerson(p.user_id)} aria-label="Remove" className="hover:text-danger"><X className="w-3 h-3" /></button>
                 </span>
               ))}
               {people.participants.length === 0 && <span className="text-sm text-muted-foreground">Nobody yet — only participants see the survey.</span>}
@@ -220,9 +220,9 @@ export function PilotFeedbackInbox() {
         {inbox && (
           <>
             {flagged.length > 0 && (
-              <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4">
-                <h2 className="font-semibold text-red-800 flex items-center gap-2"><AlertTriangle className="w-5 h-5" />Serious faults reported ({flagged.length})</h2>
-                <ul className="mt-2 space-y-1 text-sm text-red-900">
+              <div className="rounded-lg border border-danger-border bg-danger-soft p-4">
+                <h2 className="font-semibold text-danger flex items-center gap-2"><AlertTriangle className="w-5 h-5" />Serious faults reported ({flagged.length})</h2>
+                <ul className="mt-2 space-y-1 text-sm text-danger">
                   {flagged.map((r: any) => (
                     <li key={r.id}>Week {r.pilot_week} · {roleLabel(r.role)} · {r.name || r.email}: {(r.answers?.core_problems || []).join(", ")}{r.answers?.core_problems__followup ? ` — screen: ${r.answers.core_problems__followup}` : ""}</li>
                   ))}
@@ -230,7 +230,7 @@ export function PilotFeedbackInbox() {
               </div>
             )}
 
-            <div className="rounded-xl border border-border bg-card p-4 overflow-x-auto">
+            <div className="rounded-lg border border-border bg-card p-4 overflow-x-auto">
               <h2 className="font-semibold mb-2">Response rate by role and week</h2>
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-3">Role</th>{Array.from({ length: weeks }, (_, n) => <th key={n} className="py-1 px-2">Wk {n + 1}</th>)}</tr></thead>
@@ -241,7 +241,7 @@ export function PilotFeedbackInbox() {
                       {Array.from({ length: weeks }, (_, n) => {
                         const cell = (inbox.participation || []).find((p: any) => p.role === r && Number(p.pilot_week) === n + 1);
                         const pct = cell?.participants ? Math.round((cell.submitted / cell.participants) * 100) : null;
-                        return <td key={n} className={`py-1.5 px-2 ${pct != null && pct < 80 ? "text-amber-700" : ""}`} title={cell ? `${cell.shown} shown · ${cell.remind_later} remind-later taps` : ""}>
+                        return <td key={n} className={`py-1.5 px-2 ${pct != null && pct < 80 ? "text-warning-ink" : ""}`} title={cell ? `${cell.shown} shown · ${cell.remind_later} remind-later taps` : ""}>
                           {cell?.participants ? `${cell.submitted}/${cell.participants} (${pct}%)` : "—"}
                         </td>;
                       })}
@@ -249,13 +249,13 @@ export function PilotFeedbackInbox() {
                   ))}
                 </tbody>
               </table>
-              <p className="text-[11px] text-muted-foreground mt-2">Launch bar: 80% or more of pilot users each week. Hover a cell for shown / remind-later counts.</p>
+              <p className="text-xs text-muted-foreground mt-2">Launch bar: 80% or more of pilot users each week. Hover a cell for shown / remind-later counts.</p>
               {week && (inbox.not_submitted || []).length > 0 && (
                 <p className="text-xs text-muted-foreground mt-2">Not yet submitted for week {week}: {(inbox.not_submitted as any[]).map(n => `${n.name || "Unnamed"} (${roleLabel(n.role)})`).join(", ")}</p>
               )}
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4 overflow-x-auto">
+            <div className="rounded-lg border border-border bg-card p-4 overflow-x-auto">
               <h2 className="font-semibold mb-2">Core questions week by week</h2>
               {CORE.map(c => (
                 <div key={c.id} className="mb-3">
@@ -276,11 +276,11 @@ export function PilotFeedbackInbox() {
               ))}
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4">
+            <div className="rounded-lg border border-border bg-card p-4">
               <h2 className="font-semibold mb-2">Responses ({(inbox.responses || []).length})</h2>
               <div className="space-y-2">
                 {(inbox.responses || []).map((r: any) => (
-                  <details key={r.id} className={`rounded-lg border p-3 ${r.flagged ? "border-red-300 bg-red-50/50" : "border-border"}`}>
+                  <details key={r.id} className={`rounded-lg border p-3 ${r.flagged ? "border-danger-border bg-danger-soft/50" : "border-border"}`}>
                     <summary className="cursor-pointer text-sm">Week {r.pilot_week} · {roleLabel(r.role)} · {r.name || r.email} · {fmtDate(r.submitted_at)}{r.flagged ? " · serious fault" : ""}</summary>
                     <dl className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-xs">
                       {Object.entries(r.answers || {}).map(([k, v]) => (

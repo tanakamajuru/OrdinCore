@@ -243,6 +243,13 @@
   --color-neutral: var(--oc-neutral-ink);
   --color-success-ink: var(--oc-success-ink);
   --color-warning-ink: var(--oc-warning-ink);
+  /* Status border colours, for status callouts/badges that need their own
+     border (as distinct from the generic --border/--input line colours). */
+  --color-success-border: var(--oc-success-border);
+  --color-warning-border: var(--oc-warning-border);
+  --color-danger-border: var(--oc-danger-border);
+  --color-info-border: var(--oc-info-border);
+  --color-neutral-border: var(--oc-neutral-border);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

@@ -128,7 +128,7 @@ export default function ImmediateRulesAdmin() {
   const RuleRow = ({ r }: { r: Rule }) => {
     const isDefault = r.company_id === null;
     return (
-      <div className={`border rounded-xl p-4 ${isDefault ? 'border-border bg-muted/30' : 'border-border bg-card'}`}>
+      <div className={`border rounded-lg p-4 ${isDefault ? 'border-border bg-muted/30' : 'border-border bg-card'}`}>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-primary" />
@@ -136,7 +136,7 @@ export default function ImmediateRulesAdmin() {
               {r.domain_name === '*' ? 'Any domain' : r.domain_name} · {r.sector.replace('_', ' ').toLowerCase()}
             </span>
             {isDefault && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded">
                 <Lock className="h-3 w-3" /> PLATFORM DEFAULT
               </span>
             )}
@@ -235,7 +235,7 @@ export default function ImmediateRulesAdmin() {
           </Button>
         </div>
 
-        <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-start gap-2">
+        <div className="rounded-lg bg-warning-soft border border-warning-border px-4 py-3 text-xs text-warning-ink flex items-start gap-2">
           <Info className="h-4 w-4 mt-0.5 shrink-0" />
           <span>
             Lowering a threshold catches more, earlier — but too low floods the queue and erodes trust.
@@ -246,7 +246,7 @@ export default function ImmediateRulesAdmin() {
 
         {/* Draft / create panel */}
         {draft && (
-          <div className="border-2 border-primary/40 rounded-xl p-4 bg-card">
+          <div className="border border-primary/40 rounded-lg p-4 bg-card">
             <h3 className="font-semibold text-sm mb-3">New company rule</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Field label="Sector">
