@@ -1,0 +1,378 @@
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================================
+   OrdinCore Design Standard v1.0 (11 Dec 2026) — single token source.
+   Replaces theme.css + premium-skin.css's colour/type/radius/shadow variables.
+   Section references below match ORDINCORE_DESIGN_STANDARD.md.
+   ========================================================================== */
+
+/* ── Section 3: colour, Section 7.1: spacing scale, Section 8.3/8.5: radius/shadow ── */
+:root {
+  --font-size: 16px;
+
+  /* 3.1 Brand and surfaces */
+  --oc-navy: #001038;
+  --oc-brand: #005CF8;
+  --oc-cta: #005CF8;
+  --oc-cta-hover: #0047C2;
+  --oc-cta-press: #003A9E;
+  --oc-on-cta: #FFFFFF;
+  --oc-bg: #F4F7FC;
+  --oc-surface: #FFFFFF;
+  --oc-surface-2: #EAF0FA;
+  --oc-line: #D6E0EE;
+  --oc-line-strong: #A9B9D0;
+  --oc-accent-soft: #E5EEFF;
+  --oc-accent-ink: #0047C2;
+
+  /* 3.2 Text */
+  --oc-text: #001038;
+  --oc-text-2: #33415E;
+  --oc-muted: #4A5876;
+  --oc-link: #0050D8;
+  --oc-disabled: #8A97B0;
+
+  /* 3.3 Status (one set only) */
+  --oc-success-ink: #166534;
+  --oc-success-soft: #DCFCE7;
+  --oc-success-border: #BBE5C8;
+  --oc-success-solid: #16A34A;
+  --oc-warning-ink: #92400E;
+  --oc-warning-soft: #FEF3C7;
+  --oc-warning-border: #F2D59A;
+  --oc-warning-solid: #D97706;
+  --oc-danger-ink: #B91C1C;
+  --oc-danger-soft: #FDE8E8;
+  --oc-danger-border: #F0C8C8;
+  --oc-danger-solid: #DC2626;
+  --oc-info-ink: #0047C2;
+  --oc-info-soft: #E5EEFF;
+  --oc-info-border: #C7DBFF;
+  --oc-info-solid: #005CF8;
+  --oc-neutral-ink: #4A5876;
+  --oc-neutral-soft: #EAF0FA;
+  --oc-neutral-border: #D6E0EE;
+  --oc-neutral-solid: #8A97B0;
+
+  /* 3.4 Chart / data colours */
+  --oc-chart-1: #005CF8;
+  --oc-chart-2: #001038;
+  --oc-chart-3: #7AA8FF;
+  --oc-chart-4: #0047C2;
+  --oc-chart-5: #A9B9D0;
+  --oc-chart-warning: #D97706;
+  --oc-chart-danger: #DC2626;
+
+  /* 7.1 Spacing scale (4px grid) */
+  --space-1: 4px;  --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 20px; --space-6: 24px;  --space-8: 32px;  --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-20: 80px; --space-24: 96px;
+
+  /* 8.3 Radius scale (only these) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* 8.5 Shadows (only these) */
+  --shadow-card: 0 1px 2px rgba(0,16,56,.04);
+  --shadow-pop: 0 8px 24px -8px rgba(0,16,56,.18);
+  --shadow-modal: 0 24px 60px -24px rgba(0,16,56,.45);
+
+  /* ── shadcn/ui variable mapping (12.1 point 3) — same names existing
+     components already read, now backed by the Design Standard tokens. ── */
+  --background: var(--oc-bg);
+  --foreground: var(--oc-text);
+  --card: var(--oc-surface);
+  --card-foreground: var(--oc-text);
+  --popover: var(--oc-surface);
+  --popover-foreground: var(--oc-text);
+  --primary: var(--oc-cta);
+  --primary-foreground: var(--oc-on-cta);
+  --secondary: var(--oc-surface-2);
+  --secondary-foreground: var(--oc-text);
+  --muted: var(--oc-surface-2);
+  --muted-foreground: var(--oc-muted);
+  --accent: var(--oc-accent-soft);
+  --accent-foreground: var(--oc-accent-ink);
+  --success: var(--oc-success-solid);
+  --success-foreground: #FFFFFF;
+  --warning: var(--oc-warning-solid);
+  --warning-foreground: #FFFFFF;
+  --destructive: var(--oc-danger-solid);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--oc-line);
+  --input: var(--oc-line-strong);
+  --input-background: var(--oc-surface);
+  --switch-background: var(--oc-line-strong);
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: var(--oc-brand);
+  --chart-1: var(--oc-chart-1);
+  --chart-2: var(--oc-chart-4);
+  --chart-3: var(--oc-chart-3);
+  --chart-4: var(--oc-chart-warning);
+  --chart-5: var(--oc-chart-danger);
+  --radius: var(--radius-md);
+  --radius-card: var(--radius-lg);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-card);
+  --shadow-lg: var(--shadow-pop);
+  --sidebar: var(--oc-navy);
+  --sidebar-foreground: #E8EEFB;
+  --sidebar-primary: var(--oc-cta);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--oc-accent-soft);
+  --sidebar-accent-foreground: var(--oc-accent-ink);
+  --sidebar-border: var(--oc-line-strong);
+  --sidebar-ring: var(--oc-brand);
+}
+
+/* ── Dark theme (.dark class) ── */
+.dark, :root.dark {
+  --oc-navy: #000820;
+  --oc-brand: #3D86FF;
+  --oc-cta: #1A66F5;
+  --oc-cta-hover: #2F76FF;
+  --oc-cta-press: #4A88FF;
+  --oc-bg: #020B24;
+  --oc-surface: #0B1A3D;
+  --oc-surface-2: #12244F;
+  --oc-line: #1F3363;
+  --oc-line-strong: #34508A;
+  --oc-accent-soft: #0F2A66;
+  --oc-accent-ink: #8DB8FF;
+
+  --oc-text: #E8EEFB;
+  --oc-text-2: #BAC7E3;
+  --oc-muted: #9DAED3;
+  --oc-link: #7AA8FF;
+  --oc-disabled: #5D6E94;
+
+  --oc-success-ink: #86EFAC; --oc-success-soft: #12352A;
+  --oc-warning-ink: #FCD34D; --oc-warning-soft: #3A2D0E;
+  --oc-danger-ink: #FCA5A5;  --oc-danger-soft: #3D1D27;
+  --oc-info-ink: #8DB8FF;    --oc-info-soft: #0F2A66;
+  --oc-neutral-ink: #9DAED3; --oc-neutral-soft: #12244F;
+
+  --oc-chart-1: #3D86FF; --oc-chart-2: #5C9BFF; --oc-chart-3: #7AA8FF;
+  --oc-chart-warning: #FCD34D; --oc-chart-danger: #FCA5A5;
+
+  --shadow-card: 0 1px 2px rgba(0,0,0,.2);
+  --shadow-pop: 0 8px 24px -8px rgba(0,0,0,.35);
+  --shadow-modal: 0 24px 60px -24px rgba(0,0,0,.5);
+
+  --background: var(--oc-bg);
+  --foreground: var(--oc-text);
+  --card: var(--oc-surface);
+  --card-foreground: var(--oc-text);
+  --popover: var(--oc-surface);
+  --popover-foreground: var(--oc-text);
+  --primary: var(--oc-cta);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--oc-surface-2);
+  --secondary-foreground: var(--oc-text);
+  --muted: var(--oc-surface-2);
+  --muted-foreground: var(--oc-muted);
+  --accent: var(--oc-accent-soft);
+  --accent-foreground: var(--oc-accent-ink);
+  --border: var(--oc-line);
+  --input: var(--oc-line-strong);
+  --input-background: var(--oc-surface);
+  --switch-background: var(--oc-line-strong);
+  --ring: var(--oc-brand);
+  --chart-1: var(--oc-chart-1);
+  --chart-2: var(--oc-chart-4, #5C9BFF);
+  --chart-3: var(--oc-chart-3);
+  --chart-4: var(--oc-chart-warning);
+  --chart-5: var(--oc-chart-danger);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-card);
+  --shadow-lg: var(--shadow-pop);
+  --sidebar: #000820;
+  --sidebar-foreground: #E8EEFB;
+  --sidebar-primary: var(--oc-cta);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--oc-accent-soft);
+  --sidebar-accent-foreground: var(--oc-accent-ink);
+  --sidebar-border: var(--oc-line-strong);
+  --sidebar-ring: var(--oc-brand);
+}
+
+/* ── Tailwind mapping (12.2) ── */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Status soft/ink pairs (Section 3.3), used as bg-success-soft text-success etc. */
+  --color-success-soft: var(--oc-success-soft);
+  --color-warning-soft: var(--oc-warning-soft);
+  --color-danger-soft: var(--oc-danger-soft);
+  --color-info-soft: var(--oc-info-soft);
+  --color-neutral-soft: var(--oc-neutral-soft);
+  --color-danger: var(--oc-danger-ink);
+  --color-info: var(--oc-info-ink);
+  --color-neutral: var(--oc-neutral-ink);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-lg);
+  --radius-2xl: var(--radius-lg);
+  --radius-card: var(--radius-card);
+  --radius-full: var(--radius-full);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-modal: var(--shadow-modal);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* 4.1 Typography sizes, as text-h1 / text-h2 / ... utilities */
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+  --text-h1--font-weight: 700;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: 20px;
+  --text-h2--line-height: 28px;
+  --text-h2--font-weight: 600;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: 17px;
+  --text-h3--line-height: 24px;
+  --text-h3--font-weight: 600;
+  --text-h3--letter-spacing: -0.005em;
+  --text-h4: 15px;
+  --text-h4--line-height: 22px;
+  --text-h4--font-weight: 600;
+  --text-lead: 15px;
+  --text-lead--line-height: 24px;
+  --text-lead--font-weight: 400;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-xs--font-weight: 500;
+  --text-xs--letter-spacing: 0.01em;
+  --text-overline: 12px;
+  --text-overline--line-height: 16px;
+  --text-overline--font-weight: 600;
+  --text-overline--letter-spacing: 0.06em;
+  --text-kpi: 28px;
+  --text-kpi--line-height: 32px;
+  --text-kpi--font-weight: 700;
+  --text-kpi--letter-spacing: -0.02em;
+  --text-kpi-lg: 36px;
+  --text-kpi-lg--line-height: 40px;
+  --text-kpi-lg--font-weight: 700;
+  --text-kpi-lg--letter-spacing: -0.02em;
+}
+
+/* ── Section 2/4/5: one font family, system base type, no bold/shadow/italic
+     fights. This replaces theme.css's and premium-skin.css's conflicting
+     `!important` layers with a single, non-contradictory base. ── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html, body, button, input, select, textarea, label, table, code, pre, kbd, samp {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  html {
+    font-size: var(--font-size);
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--oc-text-2);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--foreground);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  h1 { font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
+  h3 { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.005em; }
+  h4 { font-size: 15px; line-height: 22px; font-weight: 600; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--foreground);
+  }
+
+  button, [role="button"] {
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  input, select, textarea {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+  }
+
+  b, strong {
+    font-weight: 600;
+  }
+
+  i, em {
+    font-style: normal; /* Section 5: italics are not used anywhere in the product */
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--oc-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* ── Numbers: tabular figures in tables/KPIs/dates (Section 2) ── */
+.tabular-nums, table td, .text-kpi, .text-kpi-lg {
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}

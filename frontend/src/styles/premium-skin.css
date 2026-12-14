@@ -15,187 +15,51 @@
    can standardise legacy utility-colour usage without touching component logic.
    ========================================================================== */
 
+/* Colour/radius/shadow tokens and typography now live in tokens.css (OrdinCore
+   Design Standard v1.0, 11 Dec 2026). This file keeps only the behavioural/
+   presentational rules that aren't tokens themselves (transitions, the
+   raw-Tailwind-colour bridge, sidebar skin, scrollbars). References below to
+   --oc-ink / --oc-canvas / --oc-border-strong etc. resolve to tokens.css's
+   --oc-text / --oc-bg / --oc-line-strong via the shared variable names. */
 :root {
-  /* Brand (23 Nov 2026 — logo-derived palette: navy #001038, electric blue #005CF8) */
+  --oc-ink: var(--oc-text);
+  --oc-ink-soft: var(--oc-text-2);
+  --oc-canvas: var(--oc-bg);
+  --oc-border: var(--oc-line);
+  --oc-border-strong: var(--oc-line-strong);
+  --oc-cobalt-600: var(--oc-brand);
+  --oc-cobalt-700: var(--oc-cta-hover);
+  --oc-navy-900: var(--oc-navy);
   --oc-navy-950: #000820;
-  --oc-navy-900: #001038;
-  --oc-navy-800: #0B1A3D;
-  --oc-cobalt-700: #0047C2;
-  --oc-cobalt-600: #005CF8;
-  --oc-cobalt-500: #1A66F5;
-  --oc-sky-300: #7AA8FF;
-  --oc-aqua-600: #148B94;
-  --oc-aqua-500: #14A0A8;
-
-  /* Surfaces — logo-derived palette */
-  --oc-canvas: #F4F7FC;        /* Palette: bg — main page background */
-  --oc-surface: #FFFFFF;       /* White cards */
-  --oc-surface-soft: #EAF0FA;  /* Palette: surface-2 — alternating sections */
-  --oc-ice: #EAF0FA;
-  --oc-ice-strong: #D6E0EE;
-  --oc-border: #D6E0EE;        /* Palette: line */
-  --oc-border-strong: #A9B9D0; /* Palette: line-strong */
-
-  /* Ink */
-  --oc-ink: #001038;           /* Palette: text — headings & primary text */
-  --oc-ink-soft: #33415E;      /* Palette: text-2 */
-  --oc-muted: #4A5876;         /* Palette: muted */
-
-  /* Semantic governance states */
-  --oc-success: #2B7A57;
-  --oc-success-bg: #EAF6F0;
-  --oc-success-border: #C6E7D6;
-  --oc-warning: #A9680A;
-  --oc-warning-bg: #FFF4DE;
-  --oc-warning-border: #F2D59A;
-  --oc-danger: #B83B3B;
-  --oc-danger-bg: #FCEDED;
-  --oc-danger-border: #F0C8C8;
-  --oc-info: #0047C2;          /* Palette: accent-ink */
-  --oc-info-bg: #E5EEFF;       /* Palette: accent-soft */
-  --oc-info-border: #C7DBFF;
-  --oc-neutral: #5D6C7B;
-  --oc-neutral-bg: #EEF2F5;
-  --oc-neutral-border: #DCE3E9;
+  --oc-success: var(--oc-success-ink);
+  --oc-success-bg: var(--oc-success-soft);
+  --oc-warning: var(--oc-warning-ink);
+  --oc-warning-bg: var(--oc-warning-soft);
+  --oc-danger: var(--oc-danger-ink);
+  --oc-danger-bg: var(--oc-danger-soft);
+  --oc-info: var(--oc-info-ink);
+  --oc-info-bg: var(--oc-info-soft);
+  --oc-neutral: var(--oc-neutral-ink);
+  --oc-neutral-bg: var(--oc-neutral-soft);
+  --oc-neutral-border: var(--oc-line);
+  --oc-radius-sm: var(--radius-md);
+  --oc-aqua-600: var(--oc-info-ink);
+  --oc-shadow-1: var(--shadow-card);
+  --oc-shadow-2: var(--shadow-pop);
+  --oc-shadow-focus: 0 0 0 3px rgba(0, 92, 248, 0.16);
+  /* Section 3.4: violet/purple are retired for RAG/status use, but a handful of
+     chart-legend call sites still reference these names pending their migration. */
   --oc-violet: #6E5AA8;
   --oc-violet-bg: #F2EEFA;
-
-  /* Radius / depth */
-  --oc-radius-sm: 8px;
-  --oc-radius-md: 10px;
-  --oc-radius-lg: 12px;
-  --oc-radius-xl: 16px;
-  --oc-shadow-1: 0 1px 2px rgba(8, 27, 46, 0.05), 0 4px 12px rgba(8, 27, 46, 0.04);
-  --oc-shadow-2: 0 8px 24px rgba(8, 27, 46, 0.07);
-  --oc-shadow-focus: 0 0 0 3px rgba(0, 92, 248, 0.16);
-
-  /* Spacing rhythm */
-  --oc-space-1: 4px;
-  --oc-space-2: 8px;
-  --oc-space-3: 12px;
-  --oc-space-4: 16px;
-  --oc-space-5: 20px;
-  --oc-space-6: 24px;
-  --oc-space-8: 32px;
-
-  /* Map existing theme vars onto premium skin. */
-  --background: var(--oc-canvas);
-  --foreground: var(--oc-ink);
-  --card: var(--oc-surface);
-  --card-foreground: var(--oc-ink);
-  --popover: var(--oc-surface);
-  --popover-foreground: var(--oc-ink);
-  --primary: #005CF8;            /* Palette: cta — primary buttons */
-  --primary-foreground: #FFFFFF;
-  --secondary: #EAF0FA;          /* Palette: surface-2 — alternating sections */
-  --secondary-foreground: var(--oc-ink);
-  --muted: #EAF0FA;
-  --muted-foreground: var(--oc-ink-soft);
-  --accent: #005CF8;              /* Palette: accent — small highlights & selected states */
-  --accent-foreground: #FFFFFF;
-  --success: var(--oc-success);
-  --warning: var(--oc-warning);
-  --destructive: var(--oc-danger);
-  --border: var(--oc-border);
-  --input: var(--oc-border-strong);
-  --input-background: #FFFFFF;
-  --ring: #005CF8;
-  --radius: var(--oc-radius-sm);
-  --radius-card: var(--oc-radius-lg);
-  --shadow-sm: var(--oc-shadow-1);
-  --shadow-md: var(--oc-shadow-1);
-  --shadow-lg: var(--oc-shadow-2);
-  --sidebar: var(--oc-navy-900);
-  --sidebar-foreground: #E8EEFB;
-  --sidebar-primary: var(--oc-cobalt-600);
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #12244F;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: rgba(255,255,255,.10);
-  --sidebar-ring: #7AA8FF;
 }
 
-.dark,
-:root.dark {
-  --background: #020B24;        /* Palette: bg (dark) */
-  --foreground: #E8EEFB;        /* Palette: text (dark) */
-  --card: #0B1A3D;              /* Palette: surface (dark) */
-  --card-foreground: #E8EEFB;
-  --popover: #0B1A3D;
-  --popover-foreground: #E8EEFB;
-  --secondary: #12244F;         /* Palette: surface-2 (dark) */
-  --secondary-foreground: #E8EEFB;
-  --muted: #12244F;
-  --muted-foreground: #9DAED3;  /* Palette: muted (dark) */
-  --accent: #5C9BFF;            /* Palette: accent (dark) */
-  --accent-foreground: #001038;
-  --border: #1F3363;            /* Palette: line (dark) */
-  --input: #34508A;             /* Palette: line-strong (dark) */
-  --input-background: #0B1A3D;
-  --sidebar: #000820;
-  --sidebar-foreground: #E8EEFB;
-  --sidebar-accent: #0F2A66;
-  --sidebar-accent-foreground: #8DB8FF;
-  --oc-shadow-1: 0 1px 2px rgba(0,0,0,.16), 0 6px 18px rgba(0,0,0,.14);
-  --oc-shadow-2: 0 14px 34px rgba(0,0,0,.24);
-}
-
-/* --------------------------------------------------------------------------
-   Typography — restore hierarchy flattened by the legacy global 400 rule.
-   -------------------------------------------------------------------------- */
-html,
-body,
-button,
-input,
-select,
-textarea,
-label,
-table {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  line-height: 1.5;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--foreground);
+h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
-}
-
-h1 { font-size: 28px !important; line-height: 1.2 !important; font-weight: 700 !important; letter-spacing: -0.025em !important; }
-h2 { font-size: 22px !important; line-height: 1.25 !important; font-weight: 700 !important; letter-spacing: -0.02em !important; }
-h3 { font-size: 18px !important; line-height: 1.35 !important; font-weight: 650 !important; letter-spacing: -0.012em !important; }
-h4 { font-size: 16px !important; line-height: 1.4 !important; font-weight: 650 !important; }
-h5, h6 { font-weight: 600 !important; }
-
-.font-black,
-.font-extrabold { font-weight: 750 !important; }
-.font-bold { font-weight: 700 !important; }
-.font-semibold { font-weight: 600 !important; }
-.font-medium { font-weight: 500 !important; }
-.font-normal { font-weight: 400 !important; }
-
-strong,
-b { font-weight: 650 !important; }
-
-label {
-  font-weight: 600 !important;
-  color: var(--foreground);
-}
-
-button,
-[role="button"] {
-  font-weight: 600 !important;
 }
 
 /* --------------------------------------------------------------------------
