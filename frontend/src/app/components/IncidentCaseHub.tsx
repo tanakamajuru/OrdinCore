@@ -58,22 +58,22 @@ function EvidenceLinkPicker({
         placeholder={`Search ${label.toLowerCase()}...`}
         value={searchTerm}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="w-full mb-2 px-3 py-2 border-2 border-border rounded bg-background text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+        className="w-full mb-2 px-3 py-2 border border-border rounded bg-background text-sm focus:ring-2 focus:ring-primary focus:outline-none"
       />
       {status === 'loading' && (
-        <p className="text-xs text-muted-foreground border-2 border-border rounded-lg px-3 py-3">Loading…</p>
+        <p className="text-xs text-muted-foreground border border-border rounded-lg px-3 py-3">Loading…</p>
       )}
       {status === 'error' && (
-        <div className="flex items-center justify-between gap-2 text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-3">
-          <span className="text-amber-800">Unavailable — this list couldn't be loaded (connection or access issue).</span>
-          {onRetry && <button type="button" onClick={onRetry} className="font-semibold text-amber-900 underline shrink-0">Retry</button>}
+        <div className="flex items-center justify-between gap-2 text-xs bg-warning-soft border border-warning-border rounded-lg px-3 py-3">
+          <span className="text-warning-ink">Unavailable — this list couldn't be loaded (connection or access issue).</span>
+          {onRetry && <button type="button" onClick={onRetry} className="font-semibold text-warning-ink underline shrink-0">Retry</button>}
         </div>
       )}
       {status === 'ready' && items.length === 0 && (
-        <p className="text-xs text-muted-foreground border-2 border-dashed border-border rounded-lg px-3 py-3">{emptyHint || 'No matching records found.'}</p>
+        <p className="text-xs text-muted-foreground border border-dashed border-border rounded-lg px-3 py-3">{emptyHint || 'No matching records found.'}</p>
       )}
       {status === 'ready' && items.length > 0 && (
-        <div className="border-2 border-border rounded-lg max-h-56 overflow-y-auto divide-y divide-border">
+        <div className="border border-border rounded-lg max-h-56 overflow-y-auto divide-y divide-border">
           {items.map((item) => (
             <label key={item.id} className="flex items-start gap-3 px-3 py-3 min-h-[44px] cursor-pointer hover:bg-muted/50 text-sm active:bg-muted">
               <input
@@ -87,7 +87,7 @@ function EvidenceLinkPicker({
           ))}
         </div>
       )}
-      {hint && <p className="text-[11px] text-muted-foreground mt-1.5 ml-1">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground mt-1.5 ml-1">{hint}</p>}
     </div>
   );
 }
@@ -749,7 +749,7 @@ export function IncidentCaseHub() {
 
           {/* Filters */}
           {userRole !== 'REGISTERED_MANAGER' && (
-            <Card className="border-2 border-border mb-6 bg-card shadow-sm">
+            <Card className="border border-border mb-6 bg-card shadow-sm">
               <CardContent className="p-6">
                 <div className="flex gap-4 items-center">
                   <div className="flex-1 relative">
@@ -764,7 +764,7 @@ export function IncidentCaseHub() {
                   <select
                     value={houseFilter}
                     onChange={(e) => setHouseFilter(e.target.value)}
-                    className="px-3 py-2 border-2 border-border rounded bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="px-3 py-2 border border-border rounded bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     {houses.map(house => (
                       <option key={house} value={house}>
@@ -775,7 +775,7 @@ export function IncidentCaseHub() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 py-2 border-2 border-border rounded bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="px-3 py-2 border border-border rounded bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="All">All Statuses</option>
                     <option value="Open">Open</option>
@@ -790,7 +790,7 @@ export function IncidentCaseHub() {
 
           {/* Search only for RM */}
           {userRole === 'REGISTERED_MANAGER' && (
-            <Card className="border-2 border-border mb-6 bg-card shadow-sm">
+            <Card className="border border-border mb-6 bg-card shadow-sm">
               <CardContent className="p-6">
                 <div className="relative">
                   <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
@@ -808,7 +808,7 @@ export function IncidentCaseHub() {
           {/* Incident List */}
           <div className="space-y-4">
             {paginatedIncidents.map((incident) => (
-              <Card key={incident.id} className="border-2 border-border bg-card shadow-sm hover:shadow-md transition-shadow">
+              <Card key={incident.id} className="border border-border bg-card shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
@@ -822,14 +822,14 @@ export function IncidentCaseHub() {
                         >
                           {incident.title}
                         </h3>
-                        <span className={`px-2 py-1 rounded text-[10px]  shadow-sm ${getStatusColor(incident.status)}`}>
+                        <span className={`px-2 py-1 rounded text-xs  shadow-sm ${getStatusColor(incident.status)}`}>
                           {incident.status.replace('-', ' ').toUpperCase()}
                         </span>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => navigate(`/incidents/${incident.id}`)}
-                          className="h-6 px-2 text-[10px] border-primary text-primary hover:bg-primary/10"
+                          className="h-6 px-2 text-xs border-primary text-primary hover:bg-primary/10"
                         >
                           CLICK TO VIEW PROGRESS
                         </Button>
@@ -944,7 +944,7 @@ export function IncidentCaseHub() {
 
           {/* Empty State with Add Button */}
           {canCreateIncident && filteredIncidents.length === 0 && (
-            <div className="text-center py-12 bg-card border-2 border-dashed border-border rounded-lg shadow-inner">
+            <div className="text-center py-12 bg-card border border-dashed border-border rounded-lg shadow-inner">
               <div className="text-muted-foreground mb-6">
                 <Ambulance className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
                 <h3 className="text-xl  text-foreground mb-2">No incidents found</h3>
@@ -968,7 +968,7 @@ export function IncidentCaseHub() {
           {/* Create Serious Incident Modal */}
           {showCreateModal && (
             <div className="fixed inset-0 backdrop-blur-sm bg-primary/50 flex items-center justify-center z-50 p-4">
-              <div className="bg-card border-2 border-border shadow-2xl rounded-xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="bg-card border border-border shadow-2xl rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center mb-6 sticky top-0 bg-card pb-4 border-b border-border z-10">
                   <h2 className="text-2xl  text-foreground">Case Management</h2>
                   <Button
@@ -994,7 +994,7 @@ export function IncidentCaseHub() {
                         <select
                           value={incidentForm.case_type}
                           onChange={(e) => setIncidentForm({ ...incidentForm, case_type: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
                           <option value="Serious Incident">Case Management</option>
                           <option value="Complex Ongoing Concern">Complex Ongoing Concern</option>
@@ -1005,7 +1005,7 @@ export function IncidentCaseHub() {
                         <select
                           value={incidentForm.initial_route}
                           onChange={(e) => setIncidentForm({ ...incidentForm, initial_route: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
                           <option value="">Not yet decided</option>
                           <option value="Internal investigation">Internal investigation</option>
@@ -1013,14 +1013,14 @@ export function IncidentCaseHub() {
                           <option value="Safeguarding referral">Safeguarding referral</option>
                           <option value="Other">Other</option>
                         </select>
-                        <p className="text-[11px] text-muted-foreground mt-1.5 ml-1">An internal investigation can start before a professionals' meeting or safeguarding referral — it does not need to finish first.</p>
+                        <p className="text-xs text-muted-foreground mt-1.5 ml-1">An internal investigation can start before a professionals' meeting or safeguarding referral — it does not need to finish first.</p>
                       </div>
                       <div>
                         <label className="block text-sm text-foreground mb-1">Case scope *</label>
                         <select
                           value={incidentForm.case_scope}
                           onChange={(e) => setIncidentForm({ ...incidentForm, case_scope: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
                           <option value="Person">Person</option>
                           <option value="Service">Service</option>
@@ -1055,7 +1055,7 @@ export function IncidentCaseHub() {
                             value={incidentForm.case_management_reason}
                             onChange={(e) => setIncidentForm({ ...incidentForm, case_management_reason: e.target.value })}
                             rows={2}
-                            className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                            className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                           />
                         </div>
                         <div>
@@ -1064,7 +1064,7 @@ export function IncidentCaseHub() {
                             value={incidentForm.current_risks_text}
                             onChange={(e) => setIncidentForm({ ...incidentForm, current_risks_text: e.target.value })}
                             rows={2}
-                            className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                            className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                           />
                         </div>
                         <div>
@@ -1073,7 +1073,7 @@ export function IncidentCaseHub() {
                             value={incidentForm.what_tried_text}
                             onChange={(e) => setIncidentForm({ ...incidentForm, what_tried_text: e.target.value })}
                             rows={2}
-                            className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                            className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                           />
                         </div>
                       </div>
@@ -1103,7 +1103,7 @@ export function IncidentCaseHub() {
                           id="incident-house"
                           value={incidentForm.house_id}
                           onChange={(e) => setIncidentForm({ ...incidentForm, house_id: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
                           {/* 22 Nov 2026 brief: this had no placeholder option, so with
                               incidentForm.house_id starting as '' (every role except RM/TL, which
@@ -1120,7 +1120,7 @@ export function IncidentCaseHub() {
                           ))}
                         </select>
                         {(userRole === 'REGISTERED_MANAGER' || userRole === 'TEAM_LEADER') && (
-                          <p className="text-[11px] text-muted-foreground mt-1.5 ml-1 ">Only services you are assigned to are shown</p>
+                          <p className="text-xs text-muted-foreground mt-1.5 ml-1 ">Only services you are assigned to are shown</p>
                         )}
                       </div>
                       <div>
@@ -1139,7 +1139,7 @@ export function IncidentCaseHub() {
                           id="incident-type"
                           value={incidentForm.type}
                           onChange={(e) => setIncidentForm({ ...incidentForm, type: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
                           <option value="">Select type...</option>
                           <option value="safeguarding">Safeguarding</option>
@@ -1167,7 +1167,7 @@ export function IncidentCaseHub() {
                           id="severity-level"
                           value={incidentForm.severity}
                           onChange={(e) => setIncidentForm({ ...incidentForm, severity: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-destructive focus:outline-none text-sm  text-destructive"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-destructive focus:outline-none text-sm  text-destructive"
                         >
                           <option value="">Select severity...</option>
                           <option value="Critical">Critical</option>
@@ -1197,9 +1197,9 @@ export function IncidentCaseHub() {
                         "Show directory loading/error/retry." */}
                     {peopleStatus === 'loading' && <p className="text-xs text-muted-foreground mb-2">Loading staff and service user directory…</p>}
                     {peopleStatus === 'error' && (
-                      <div className="flex items-center justify-between gap-2 mb-2 text-xs bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
-                        <span className="text-amber-800">Could not load the directory — you can still add people by name below.</span>
-                        <button type="button" onClick={loadPeopleDirectory} className="font-semibold text-amber-900 underline shrink-0">Retry</button>
+                      <div className="flex items-center justify-between gap-2 mb-2 text-xs bg-warning-soft border border-warning-border rounded-lg px-2.5 py-2">
+                        <span className="text-warning-ink">Could not load the directory — you can still add people by name below.</span>
+                        <button type="button" onClick={loadPeopleDirectory} className="font-semibold text-warning-ink underline shrink-0">Retry</button>
                       </div>
                     )}
                     <label className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
@@ -1217,7 +1217,7 @@ export function IncidentCaseHub() {
                                   {p.id
                                     ? ' · directory match'
                                     : (p.type === 'client' || p.type === 'staff') && (
-                                        <span className="text-amber-700"> · no directory match — evidence won't be scoped to this person</span>
+                                        <span className="text-warning-ink"> · no directory match — evidence won't be scoped to this person</span>
                                       )}
                                 </span>
                                 <button type="button" onClick={() => setIncidentPersons(incidentPersons.filter((_, idx) => idx !== i))} className="text-muted-foreground hover:text-destructive shrink-0">Remove</button>
@@ -1288,7 +1288,7 @@ export function IncidentCaseHub() {
                                 .filter((p) => !term || p.name.toLowerCase().includes(term))
                                 .slice(0, 8);
                               return matches.length > 0 ? (
-                                <div className="mt-1 w-full border-2 border-border rounded-lg bg-background shadow-lg max-h-56 overflow-y-auto divide-y divide-border">
+                                <div className="mt-1 w-full border border-border rounded-lg bg-background shadow-lg max-h-56 overflow-y-auto divide-y divide-border">
                                   {matches.map((p, i) => (
                                     <button
                                       key={i}
@@ -1303,7 +1303,7 @@ export function IncidentCaseHub() {
                                   ))}
                                 </div>
                               ) : (
-                                <p className="text-[11px] text-muted-foreground mt-1">No directory match for "{personDraftName.trim()}" — check the spelling, or switch to External/Unknown if this person genuinely isn't in the directory.</p>
+                                <p className="text-xs text-muted-foreground mt-1">No directory match for "{personDraftName.trim()}" — check the spelling, or switch to External/Unknown if this person genuinely isn't in the directory.</p>
                               );
                             })()}
                           </div>
@@ -1335,12 +1335,12 @@ export function IncidentCaseHub() {
                       </>
                     )}
                     {noIndividualAffected && (
-                      <p className="text-xs text-muted-foreground border-2 border-dashed border-border rounded-lg px-3 py-2">
+                      <p className="text-xs text-muted-foreground border border-dashed border-border rounded-lg px-3 py-2">
                         No individual recorded — the history below will show service-level evidence only.
                       </p>
                     )}
                     {people.length > 0 && (
-                      <p className="text-[11px] text-muted-foreground mt-1">{people.filter(p => p.kind === 'Service User').length} service users · {people.filter(p => p.kind === 'Staff').length} staff available</p>
+                      <p className="text-xs text-muted-foreground mt-1">{people.filter(p => p.kind === 'Service User').length} service users · {people.filter(p => p.kind === 'Staff').length} staff available</p>
                     )}
                   </div>
 
@@ -1349,9 +1349,9 @@ export function IncidentCaseHub() {
                       evidence when "no individual affected" was confirmed -- the two are labelled
                       separately below rather than merged into one undifferentiated list. */}
                   {(detecting || patterns || patternsError) && (
-                    <div className={`rounded-lg border-2 p-4 mb-6 ${patterns?.recurring ? 'border-amber-500/40 bg-amber-500/10' : 'border-border bg-muted/40'}`}>
+                    <div className={`rounded-lg border p-4 mb-6 ${patterns?.recurring ? 'border-warning-border/40 bg-[var(--oc-warning-solid)]/10' : 'border-border bg-muted/40'}`}>
                       <div className="flex items-center gap-2 mb-2">
-                        <AlertTriangle className={`w-4 h-4 ${patterns?.recurring ? 'text-amber-600' : 'text-muted-foreground'}`} />
+                        <AlertTriangle className={`w-4 h-4 ${patterns?.recurring ? 'text-warning-ink' : 'text-muted-foreground'}`} />
                         <span className="text-sm font-semibold text-foreground">
                           {detecting ? 'Checking for related history…'
                             : patternsError ? 'Related history'
@@ -1362,7 +1362,7 @@ export function IncidentCaseHub() {
                       {/* "Unavailable" (the lookup failed) is never shown as if it were "no
                           matches" (the lookup ran and genuinely found nothing). */}
                       {patternsError && !detecting && (
-                        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
+                        <p className="text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg px-2.5 py-2">
                           Unavailable — related history couldn't be checked. This does not mean none exists; you can still submit and link evidence manually below.
                         </p>
                       )}
@@ -1425,7 +1425,7 @@ export function IncidentCaseHub() {
                             className="border-border bg-background focus:ring-primary rounded-lg"
                           />
                         </div>
-                        <p className="text-[11px] text-muted-foreground -mt-2 col-span-2">Narrows the risk, escalation, signal and pattern lists below to records created in this date range. Leave blank to see all.</p>
+                        <p className="text-xs text-muted-foreground -mt-2 col-span-2">Narrows the risk, escalation, signal and pattern lists below to records created in this date range. Leave blank to see all.</p>
                       </div>
                       <div>
                         {/* 22 Nov 2026 brief: "Ask about warning signs AFTER history is shown" --
@@ -1438,7 +1438,7 @@ export function IncidentCaseHub() {
                           id="warning-signals"
                           value={incidentForm.warning_signals}
                           onChange={(e) => setIncidentForm({ ...incidentForm, warning_signals: e.target.value })}
-                          className="w-full border-2 border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                          className="w-full border border-border rounded-lg p-2.5 bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
                         >
                           <option value="">Select...</option>
                           <option value="yes">Yes - risks were identified</option>
@@ -1450,7 +1450,7 @@ export function IncidentCaseHub() {
                           <textarea
                             value={incidentForm.warning_signals_reason}
                             onChange={(e) => setIncidentForm({ ...incidentForm, warning_signals_reason: e.target.value })}
-                            className="w-full mt-2 border-2 border-border rounded p-2 h-16 resize-none text-sm"
+                            className="w-full mt-2 border border-border rounded p-2 h-16 resize-none text-sm"
                             placeholder="Why isn't this known yet (e.g. investigation not started, awaiting records)?"
                           />
                         )}
@@ -1540,7 +1540,7 @@ export function IncidentCaseHub() {
                           id="incident-description"
                           value={incidentForm.description}
                           onChange={(e) => setIncidentForm({ ...incidentForm, description: e.target.value })}
-                          className="w-full border-2 border-border rounded p-2 h-24 resize-none"
+                          className="w-full border border-border rounded p-2 h-24 resize-none"
                           placeholder="Jot the key points, then use “Draft narrative from notes” to expand into a formal account — or write it yourself."
                         />
                       </div>
@@ -1550,7 +1550,7 @@ export function IncidentCaseHub() {
                           id="immediate-actions"
                           value={incidentForm.immediate_action}
                           onChange={(e) => setIncidentForm({ ...incidentForm, immediate_action: e.target.value })}
-                          className="w-full border-2 border-border rounded p-2 h-20 resize-none"
+                          className="w-full border border-border rounded p-2 h-20 resize-none"
                           placeholder="Describe immediate response and actions taken..."
                         />
                       </div>
@@ -1617,7 +1617,7 @@ export function IncidentCaseHub() {
                         <label htmlFor="is-foreseeable" className="block text-sm  text-foreground mb-1">Was this case foreseeable?</label>
                         <select 
                           id="is-foreseeable"
-                          className="w-full border-2 border-border rounded p-2"
+                          className="w-full border border-border rounded p-2"
                           value={incidentForm.is_foreseeable}
                           onChange={(e) => setIncidentForm({ ...incidentForm, is_foreseeable: e.target.value })}
                         >
@@ -1631,7 +1631,7 @@ export function IncidentCaseHub() {
                         <label htmlFor="risk-factors" className="block text-sm  text-foreground mb-1">Related Risk Factors</label>
                         <textarea
                           id="risk-factors"
-                          className="w-full border-2 border-border rounded p-2 h-20 resize-none"
+                          className="w-full border border-border rounded p-2 h-20 resize-none"
                           placeholder="Any risk factors that contributed to this case..."
                           value={incidentForm.risk_factors}
                           onChange={(e) => setIncidentForm({ ...incidentForm, risk_factors: e.target.value })}
@@ -1641,7 +1641,7 @@ export function IncidentCaseHub() {
                         <label htmlFor="preventive-measures" className="block text-sm  text-foreground mb-1">Preventive Measures Needed</label>
                         <textarea
                           id="preventive-measures"
-                          className="w-full border-2 border-border rounded p-2 h-20 resize-none"
+                          className="w-full border border-border rounded p-2 h-20 resize-none"
                           placeholder="Measures needed to prevent similar cases..."
                           value={incidentForm.preventive_measures}
                           onChange={(e) => setIncidentForm({ ...incidentForm, preventive_measures: e.target.value })}
@@ -1651,7 +1651,7 @@ export function IncidentCaseHub() {
                         <label htmlFor="leadership-commentary" className="block text-sm  text-foreground mb-1">Leadership Commentary</label>
                         <textarea
                           id="leadership-commentary"
-                          className="w-full border-2 border-border rounded p-2 h-20 resize-none"
+                          className="w-full border border-border rounded p-2 h-20 resize-none"
                           placeholder="Leadership perspective on the case and implications..."
                           value={incidentForm.leadership_commentary}
                           onChange={(e) => setIncidentForm({ ...incidentForm, leadership_commentary: e.target.value })}
@@ -1661,7 +1661,7 @@ export function IncidentCaseHub() {
                         <label htmlFor="lessons-learned" className="block text-sm  text-foreground mb-1">Lessons Learned</label>
                         <textarea
                           id="lessons-learned"
-                          className="w-full border-2 border-border rounded p-2 h-20 resize-none"
+                          className="w-full border border-border rounded p-2 h-20 resize-none"
                           placeholder="What has the service learned, and what will change as a result?"
                           value={incidentForm.lessons_learned}
                           onChange={(e) => setIncidentForm({ ...incidentForm, lessons_learned: e.target.value })}

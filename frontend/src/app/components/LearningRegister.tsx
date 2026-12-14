@@ -169,7 +169,7 @@ export function LearningRegister() {
               className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground">
               Download
             </button>
-            <span className="text-[11px] text-muted-foreground">No date range = all dates. Current status filter ({filter ? STATE_LABEL[filter] : "All"}) is included.</span>
+            <span className="text-xs text-muted-foreground">No date range = all dates. Current status filter ({filter ? STATE_LABEL[filter] : "All"}) is included.</span>
           </div>
         )}
 
@@ -182,19 +182,19 @@ export function LearningRegister() {
         {loading ? (
           <div className="py-16 text-center text-muted-foreground">Loading…</div>
         ) : rows.length === 0 ? (
-          <div className="py-16 text-center text-muted-foreground border-2 border-dashed border-border rounded-xl">No learning recorded yet. It appears here as lessons are captured at effectiveness reviews and closures.</div>
+          <div className="py-16 text-center text-muted-foreground border border-dashed border-border rounded-lg">No learning recorded yet. It appears here as lessons are captured at effectiveness reviews and closures.</div>
         ) : (
           <div className="space-y-3">
             {rows.map((r) => (
-              <div key={r.id} id={`learning-${r.id}`} className={`bg-card border rounded-xl p-4 ${assessing === r.id ? "border-primary" : "border-border"}`}>
+              <div key={r.id} id={`learning-${r.id}`} className={`bg-card border rounded-lg p-4 ${assessing === r.id ? "border-primary" : "border-border"}`}>
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div className="min-w-0">
-                    <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{SOURCE_LABEL[r.source_type] || r.source_type}{r.house_name ? ` · ${r.house_name}` : (r.house_id ? "" : " · Organisation-wide")}</span>
+                    <span className="text-xs uppercase tracking-wide text-muted-foreground">{SOURCE_LABEL[r.source_type] || r.source_type}{r.house_name ? ` · ${r.house_name}` : (r.house_id ? "" : " · Organisation-wide")}</span>
                     <p className="text-sm font-semibold text-foreground">{STATE_LABEL[r.state] || r.state}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {r.is_ai_suggested && <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">AI suggestion</span>}
-                    <span className="text-[11px] text-muted-foreground">{r.author_name || "—"} · {fmt(r.created_at)}</span>
+                    {r.is_ai_suggested && <span className="text-xs font-bold px-2 py-0.5 rounded bg-warning-soft text-warning-ink">AI suggestion</span>}
+                    <span className="text-xs text-muted-foreground">{r.author_name || "—"} · {fmt(r.created_at)}</span>
                     <button onClick={() => downloadPdf(`/learning/${r.id}/pdf`, `Learning_${r.id}.pdf`)} title="Download this record as a PDF" className="p-1 rounded hover:bg-muted text-muted-foreground">
                       <Download className="w-3.5 h-3.5" />
                     </button>
@@ -214,7 +214,7 @@ export function LearningRegister() {
                         <span><span className="text-foreground font-medium">From escalation:</span> {r.source_escalation_reason}</span>
                         {r.source_escalation_id && (
                           <button onClick={() => navigate(`/escalation-log?escalationId=${r.source_escalation_id}`)}
-                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
                         )}
@@ -225,7 +225,7 @@ export function LearningRegister() {
                         <span><span className="text-foreground font-medium">From risk:</span> {r.source_risk_title}</span>
                         {r.source_risk_id && (
                           <button onClick={() => navigate(`/risk-register/${r.source_risk_id}`)}
-                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
                         )}
@@ -242,7 +242,7 @@ export function LearningRegister() {
                           <p className="text-foreground font-medium text-xs">Escalation history (from the source action)</p>
                           {r.action_escalation_id && (
                             <button onClick={() => navigate(`/escalation-log?escalationId=${r.action_escalation_id}`)}
-                              className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                              className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                               Open escalation <ExternalLink className="w-3 h-3" />
                             </button>
                           )}
@@ -258,7 +258,7 @@ export function LearningRegister() {
                         <span><span className="text-foreground font-medium">Linked risk (from the source action):</span> {r.action_risk_title} — {r.action_risk_status || "status unknown"}{r.action_risk_severity ? `, ${r.action_risk_severity}` : ""}</span>
                         {r.action_risk_id && (
                           <button onClick={() => navigate(`/risk-register/${r.action_risk_id}`)}
-                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
                         )}
@@ -281,7 +281,7 @@ export function LearningRegister() {
                         <span><span className="text-foreground font-medium">Originating signal:</span> {fmt(r.action_signal_date)}{r.action_signal_severity ? ` · ${r.action_signal_severity}` : ""}: {r.action_signal_description}</span>
                         {r.action_signal_id && (
                           <button onClick={() => navigate(`/signals/${r.action_signal_id}`)}
-                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
                         )}
@@ -298,7 +298,7 @@ export function LearningRegister() {
                         <span><span className="text-foreground font-medium">Improvement action:</span> {r.linked_action_title} ({r.linked_action_status || "open"})</span>
                         {r.linked_action_risk_id && (
                           <button onClick={() => navigate(`/risk-register/${r.linked_action_risk_id}`)}
-                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
                         )}
@@ -311,7 +311,7 @@ export function LearningRegister() {
                   <div className="mt-2">
                     <p className="text-sm text-muted-foreground">
                       Assessment due: {fmt(r.review_date)}
-                      {r.review_date && new Date(r.review_date) <= new Date() ? <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">DUE</span> : null}
+                      {r.review_date && new Date(r.review_date) <= new Date() ? <span className="ml-2 text-xs font-bold px-2 py-0.5 rounded bg-warning-soft text-warning-ink">DUE</span> : null}
                       {r.owner_name ? <span> · owner: {r.owner_name}</span> : null}
                     </p>
                     {/* Context so the reviewer knows WHAT this learning is about before assessing it —
@@ -329,7 +329,7 @@ export function LearningRegister() {
                             <span><span className="text-foreground font-medium">From escalation:</span> {r.source_escalation_reason}</span>
                             {r.source_escalation_id && (
                               <button onClick={() => navigate(`/escalation-log?escalationId=${r.source_escalation_id}`)}
-                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                                 Open <ExternalLink className="w-3 h-3" />
                               </button>
                             )}
@@ -340,7 +340,7 @@ export function LearningRegister() {
                             <span><span className="text-foreground font-medium">From risk:</span> {r.source_risk_title}</span>
                             {r.source_risk_id && (
                               <button onClick={() => navigate(`/risk-register/${r.source_risk_id}`)}
-                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                                 Open <ExternalLink className="w-3 h-3" />
                               </button>
                             )}
@@ -352,7 +352,7 @@ export function LearningRegister() {
                               <p className="text-foreground font-medium text-xs">Escalation history (from the source action)</p>
                               {r.action_escalation_id && (
                                 <button onClick={() => navigate(`/escalation-log?escalationId=${r.action_escalation_id}`)}
-                                  className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                  className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                                   Open escalation <ExternalLink className="w-3 h-3" />
                                 </button>
                               )}
@@ -368,7 +368,7 @@ export function LearningRegister() {
                             <span><span className="text-foreground font-medium">Linked risk (from the source action):</span> {r.action_risk_title} — {r.action_risk_status || "status unknown"}{r.action_risk_severity ? `, ${r.action_risk_severity}` : ""}</span>
                             {r.action_risk_id && (
                               <button onClick={() => navigate(`/risk-register/${r.action_risk_id}`)}
-                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                                 Open <ExternalLink className="w-3 h-3" />
                               </button>
                             )}
@@ -387,7 +387,7 @@ export function LearningRegister() {
                         <span><span className="text-foreground font-medium">Originating signal:</span> {fmt(r.action_signal_date)}{r.action_signal_severity ? ` · ${r.action_signal_severity}` : ""}: {r.action_signal_description}</span>
                         {r.action_signal_id && (
                           <button onClick={() => navigate(`/signals/${r.action_signal_id}`)}
-                            className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                            className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                             Open <ExternalLink className="w-3 h-3" />
                           </button>
                         )}
@@ -400,7 +400,7 @@ export function LearningRegister() {
                             <span><span className="text-foreground font-medium">Improvement action:</span> {r.linked_action_title}{r.linked_action_status ? ` (${r.linked_action_status})` : ""}</span>
                             {r.linked_action_risk_id && (
                               <button onClick={() => navigate(`/risk-register/${r.linked_action_risk_id}`)}
-                                className="shrink-0 text-[11px] text-primary flex items-center gap-1 hover:underline">
+                                className="shrink-0 text-xs text-primary flex items-center gap-1 hover:underline">
                                 Open <ExternalLink className="w-3 h-3" />
                               </button>
                             )}
@@ -446,7 +446,7 @@ export function LearningRegister() {
                         const currentIdx = PROGRESS.findIndex((x) => x.v === r.progress);
                         const reached = i <= currentIdx;
                         return (
-                          <span key={p.v} className={`text-[11px] px-2.5 py-1 rounded-full border ${reached ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700" : "border-border text-muted-foreground"}`}>
+                          <span key={p.v} className={`text-xs px-2.5 py-1 rounded-full border ${reached ? "bg-[var(--oc-success-solid)]/15 border-success-border/40 text-success-ink" : "border-border text-muted-foreground"}`}>
                             {reached ? "✓ " : ""}{p.label}
                           </span>
                         );
@@ -478,20 +478,20 @@ export function LearningRegister() {
                             yet confirmed) with its own follow-up due date, rather than the
                             previous outcome disappearing once a new attempt is due. */}
                         {r.verification_outcome && (
-                          <p className="mt-1 text-xs font-medium text-amber-700 bg-amber-50 rounded px-2 py-1">
+                          <p className="mt-1 text-xs font-medium text-warning-ink bg-warning-soft rounded px-2 py-1">
                             Last verification: {r.verification_outcome}{r.verified_by_name ? ` (${r.verified_by_name}, ${fmt(r.verified_at)})` : ""} — {r.verification_evidence}
                             {r.verification_review_due_at && <> · Follow-up due {fmt(r.verification_review_due_at)}</>}
                           </p>
                         )}
                         {Array.isArray(r.verification_history) && r.verification_history.length > 1 && (
                           <div className="mt-1">
-                            <button onClick={() => setExpandedHistory(expandedHistory === r.id ? null : r.id)} className="text-[11px] text-primary hover:underline">
+                            <button onClick={() => setExpandedHistory(expandedHistory === r.id ? null : r.id)} className="text-xs text-primary hover:underline">
                               {expandedHistory === r.id ? "Hide" : "Show"} all {r.verification_history.length} verification attempts
                             </button>
                             {expandedHistory === r.id && (
                               <div className="mt-1.5 space-y-1.5 border-l-2 border-border pl-3">
                                 {[...r.verification_history].reverse().map((h: any, i: number) => (
-                                  <p key={i} className="text-[11px] text-muted-foreground">
+                                  <p key={i} className="text-xs text-muted-foreground">
                                     <span className="font-medium text-foreground">{h.outcome}</span>{h.reviewed_at ? ` · ${fmt(h.reviewed_at)}` : ""} — {h.evidence}
                                     {h.review_due_at && <> · follow-up was due {fmt(h.review_due_at)}</>}
                                   </p>
@@ -542,17 +542,17 @@ export function LearningRegister() {
                         {r.verification_outcome && r.verification_evidence ? (
                           <p className="text-xs text-muted-foreground">Verified {r.verification_outcome}{r.verified_by_name ? ` by ${r.verified_by_name}, ${fmt(r.verified_at)}` : ""}: {r.verification_evidence}</p>
                         ) : (
-                          <p className="text-xs font-medium text-amber-700 bg-amber-50 rounded px-2 py-1">Verification evidence missing — record requires review.</p>
+                          <p className="text-xs font-medium text-warning-ink bg-warning-soft rounded px-2 py-1">Verification evidence missing — record requires review.</p>
                         )}
                         {Array.isArray(r.verification_history) && r.verification_history.length > 1 && (
                           <div className="mt-1">
-                            <button onClick={() => setExpandedHistory(expandedHistory === r.id ? null : r.id)} className="text-[11px] text-primary hover:underline">
+                            <button onClick={() => setExpandedHistory(expandedHistory === r.id ? null : r.id)} className="text-xs text-primary hover:underline">
                               {expandedHistory === r.id ? "Hide" : "Show"} all {r.verification_history.length} verification attempts
                             </button>
                             {expandedHistory === r.id && (
                               <div className="mt-1.5 space-y-1.5 border-l-2 border-border pl-3">
                                 {[...r.verification_history].reverse().map((h: any, i: number) => (
-                                  <p key={i} className="text-[11px] text-muted-foreground">
+                                  <p key={i} className="text-xs text-muted-foreground">
                                     <span className="font-medium text-foreground">{h.outcome}</span>{h.reviewed_at ? ` · ${fmt(h.reviewed_at)}` : ""} — {h.evidence}
                                     {h.review_due_at && <> · follow-up was due {fmt(h.review_due_at)}</>}
                                   </p>

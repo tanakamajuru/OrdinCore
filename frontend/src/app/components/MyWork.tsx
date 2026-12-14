@@ -17,8 +17,8 @@ type GuidedWorkItem={
 };
 type QueueData={needsYou:GuidedWorkItem[];waiting:GuidedWorkItem[];completedToday:GuidedWorkItem[];counts:{needsYou:number;waiting:number;completedToday:number};next?:GuidedWorkItem|null;degraded?:boolean;degradedSources?:string[]};
 
-const priorityClass:Record<Priority,string>={URGENT:'border-red-300 bg-red-50',DUE:'border-amber-300 bg-amber-50',NORMAL:'border-border bg-card'};
-const priorityText:Record<Priority,string>={URGENT:'text-red-700',DUE:'text-amber-700',NORMAL:'text-primary'};
+const priorityClass:Record<Priority,string>={URGENT:'border-danger-border bg-danger-soft',DUE:'border-warning-border bg-warning-soft',NORMAL:'border-border bg-card'};
+const priorityText:Record<Priority,string>={URGENT:'text-danger',DUE:'text-warning-ink',NORMAL:'text-primary'};
 const fmt=(v?:string|null)=>v?new Date(v).toLocaleString(undefined,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 
 export function MyWork(){
@@ -74,14 +74,14 @@ export function MyWork(){
     const due=new Date(item.dueAt).toISOString().slice(0,10);
     return due<today?'Overdue':due===today?'Due today':'Upcoming';
   };
-  const stageLabelClass:Record<string,string>={Overdue:'bg-red-100 text-red-700','Due today':'bg-amber-100 text-amber-700',Upcoming:'bg-primary/10 text-primary'};
-  const card=(item:GuidedWorkItem)=>{const stage=stageLabel(item);return <article key={item.id} className={`rounded-xl border p-4 ${item.state==='NEEDS_YOU'?priorityClass[item.priority]:'border-border bg-card'}`}>
+  const stageLabelClass:Record<string,string>={Overdue:'bg-danger-soft text-danger','Due today':'bg-warning-soft text-warning-ink',Upcoming:'bg-primary/10 text-primary'};
+  const card=(item:GuidedWorkItem)=>{const stage=stageLabel(item);return <article key={item.id} className={`rounded-lg border p-4 ${item.state==='NEEDS_YOU'?priorityClass[item.priority]:'border-border bg-card'}`}>
         <div className="flex gap-4 items-start">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.priority==='URGENT'?'bg-red-600 text-white':item.priority==='DUE'?'bg-amber-500 text-white':'bg-primary/10 text-primary'}`}>{item.state==='WAITING'?<Clock3 size={18}/>:item.priority==='URGENT'?<AlertTriangle size={18}/>:<ListChecks size={18}/>}</div>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.priority==='URGENT'?'bg-[var(--oc-danger-solid)] text-white':item.priority==='DUE'?'bg-[var(--oc-warning-solid)] text-white':'bg-primary/10 text-primary'}`}>{item.state==='WAITING'?<Clock3 size={18}/>:item.priority==='URGENT'?<AlertTriangle size={18}/>:<ListChecks size={18}/>}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2"><span className={`text-xs font-bold ${priorityText[item.priority]}`}>{item.priority}</span>{stage&&<span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stageLabelClass[stage]}`}>{stage}</span>}{item.serviceName&&<span className="text-xs text-muted-foreground">• {item.serviceName}</span>}{item.id===nextId&&tab==='NEEDS_YOU'&&<span className="rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-semibold">Next</span>}</div>
             <h2 className="font-semibold text-foreground mt-1">{item.title}</h2><p className="text-sm text-muted-foreground mt-1">{item.summary}</p>
-            {item.followUp&&<div className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${item.followUp.status==='DONE'?'border-emerald-300 bg-emerald-50 text-emerald-800':'border-red-300 bg-red-50 text-red-800'}`}>{item.followUp.status==='DONE'?<CheckCircle2 size={14}/>:<Clock3 size={14}/>}{item.followUp.label}</div>}
+            {item.followUp&&<div className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${item.followUp.status==='DONE'?'border-success-border bg-success-soft text-success-ink':'border-danger-border bg-danger-soft text-danger'}`}>{item.followUp.status==='DONE'?<CheckCircle2 size={14}/>:<Clock3 size={14}/>}{item.followUp.label}</div>}
             {item.completedAt?<div className="text-xs text-muted-foreground mt-2">Completed: {fmt(item.completedAt)}{item.completedByName?` · by ${item.completedByName}`:' · Completed by: Not recorded'}</div>
               :item.dueAt&&<div className="text-xs text-muted-foreground mt-2">{item.taskType==='EVALUATION_FAILED'?'Raised':'Due/review'}: {fmt(item.dueAt)}</div>}
             {expanded===item.id&&<div className="mt-3 rounded-lg bg-background/70 border border-border p-3 text-sm"><div className="font-semibold">Why am I seeing this?</div><div className="text-muted-foreground mt-1">{item.whyAmISeeingThis}</div><div className="font-semibold mt-3">What happens next?</div><div className="text-muted-foreground mt-1">Open the existing canonical screen and complete the normal Ordin Core function there.</div></div>}
@@ -106,24 +106,24 @@ export function MyWork(){
 
       <div className="mt-6"><CanonicalEvidenceStrip summary={evidenceSummary} compact /></div>
 
-      {data.degraded && <div className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 flex items-start gap-3"><AlertTriangle size={20} className="text-red-600 shrink-0 mt-0.5"/><div><div className="font-semibold text-red-800">Work list incomplete — data unavailable</div><div className="text-sm text-red-700 mt-0.5">Some governance sources could not be loaded, so this list may be missing work. This is not a "nothing due" state. Refresh; if it persists, report it.</div></div></div>}
+      {data.degraded && <div className="mt-6 rounded-lg border border-danger-border bg-danger-soft p-4 flex items-start gap-3"><AlertTriangle size={20} className="text-danger shrink-0 mt-0.5"/><div><div className="font-semibold text-danger">Work list incomplete — data unavailable</div><div className="text-sm text-danger mt-0.5">Some governance sources could not be loaded, so this list may be missing work. This is not a "nothing due" state. Refresh; if it persists, report it.</div></div></div>}
 
-      {canDoDailyGovernance && !loading && <button onClick={()=>navigate('/governance-dashboard')} className="mt-6 w-full text-left bg-primary/5 border border-primary/30 rounded-xl p-4 flex items-center gap-4 hover:bg-primary/10">
+      {canDoDailyGovernance && !loading && <button onClick={()=>navigate('/governance-dashboard')} className="mt-6 w-full text-left bg-primary/5 border border-primary/30 rounded-lg p-4 flex items-center gap-4 hover:bg-primary/10">
         <div className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center"><ShieldCheck size={20}/></div><div className="flex-1"><div className="font-semibold">Do Daily Governance</div><div className="text-xs text-muted-foreground">Existing RM Daily Oversight functions remain unchanged.</div></div><ChevronRight size={18} className="text-primary"/>
       </button>}
 
       <div className="mt-6 grid grid-cols-3 gap-3">
-        <button onClick={()=>goTab('NEEDS_YOU')} className={`rounded-xl border p-4 text-left ${tab==='NEEDS_YOU'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">NEEDS YOU</div><div className="text-3xl font-bold mt-1">{data.counts.needsYou}</div></button>
-        <button onClick={()=>goTab('WAITING')} className={`rounded-xl border p-4 text-left ${tab==='WAITING'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">WAITING</div><div className="text-3xl font-bold mt-1">{data.counts.waiting}</div></button>
-        <button onClick={()=>goTab('COMPLETE')} className={`rounded-xl border p-4 text-left ${tab==='COMPLETE'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">COMPLETED TODAY</div><div className="text-3xl font-bold mt-1">{data.counts.completedToday}</div></button>
+        <button onClick={()=>goTab('NEEDS_YOU')} className={`rounded-lg border p-4 text-left ${tab==='NEEDS_YOU'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">NEEDS YOU</div><div className="text-3xl font-bold mt-1">{data.counts.needsYou}</div></button>
+        <button onClick={()=>goTab('WAITING')} className={`rounded-lg border p-4 text-left ${tab==='WAITING'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">WAITING</div><div className="text-3xl font-bold mt-1">{data.counts.waiting}</div></button>
+        <button onClick={()=>goTab('COMPLETE')} className={`rounded-lg border p-4 text-left ${tab==='COMPLETE'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">COMPLETED TODAY</div><div className="text-3xl font-bold mt-1">{data.counts.completedToday}</div></button>
       </div>
 
       {loading?<div className="py-20 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"/></div>:
-      list.length===0?(data.degraded?<div className="mt-6 rounded-xl border border-red-200 bg-card p-10 text-center"><AlertTriangle size={30} className="mx-auto text-red-600"/><h2 className="text-xl font-semibold mt-3">List incomplete</h2><p className="text-muted-foreground mt-1">Governance data could not be loaded — this is not confirmation that nothing is due.</p></div>:<div className="mt-6 rounded-xl border border-border bg-card p-10 text-center"><CheckCircle2 size={30} className="mx-auto text-emerald-600"/><h2 className="text-xl font-semibold mt-3">Nothing in this queue</h2><p className="text-muted-foreground mt-1">There is no work in this state right now.</p></div>):
+      list.length===0?(data.degraded?<div className="mt-6 rounded-lg border border-danger-border bg-card p-10 text-center"><AlertTriangle size={30} className="mx-auto text-danger"/><h2 className="text-xl font-semibold mt-3">List incomplete</h2><p className="text-muted-foreground mt-1">Governance data could not be loaded — this is not confirmation that nothing is due.</p></div>:<div className="mt-6 rounded-lg border border-border bg-card p-10 text-center"><CheckCircle2 size={30} className="mx-auto text-success-ink"/><h2 className="text-xl font-semibold mt-3">Nothing in this queue</h2><p className="text-muted-foreground mt-1">There is no work in this state right now.</p></div>):
       tab==='NEEDS_YOU'?<div>{section('My Work','assigned to you',myWork,pMy,setPMy)}{section('Decisions Due','governance decisions you own',decisions,pDec,setPDec)}</div>:
       <div className="mt-6"><div className="space-y-3">{paged(list,pList).map(card)}</div>{pager(pList,setPList,list.length)}</div>}
 
-      <div className="mt-6 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">Guided Work only <strong>reads, prioritises, routes and refreshes</strong>. Governance decisions, completions, escalations, effectiveness ratings, closures and approvals still occur through the existing canonical Ordin Core screens and APIs.</div>
+      <div className="mt-6 rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground">Guided Work only <strong>reads, prioritises, routes and refreshes</strong>. Governance decisions, completions, escalations, effectiveness ratings, closures and approvals still occur through the existing canonical Ordin Core screens and APIs.</div>
     </div>
   </div>
 }

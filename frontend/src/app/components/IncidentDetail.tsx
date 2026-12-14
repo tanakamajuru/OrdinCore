@@ -261,19 +261,19 @@ export function IncidentDetail() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "In Progress": return "bg-primary text-primary-foreground";
-      case "Closed": return "bg-gray-200 text-foreground";
+      case "Closed": return "bg-[var(--oc-neutral-solid)] text-foreground";
       case "Archived": return "bg-muted text-muted-foreground";
-      default: return "bg-gray-200 text-foreground";
+      default: return "bg-[var(--oc-neutral-solid)] text-foreground";
     }
   };
 
   const getSeverityColor = (severity: string) => {
     switch (severity?.toLowerCase()) {
       case "critical": return "bg-primary text-primary-foreground";
-      case "serious": return "bg-gray-800 text-primary-foreground";
-      case "moderate": return "border-2 border-border";
-      case "low": return "bg-gray-200";
-      default: return "bg-gray-200";
+      case "serious": return "bg-[var(--oc-neutral-solid)] text-primary-foreground";
+      case "moderate": return "border border-border";
+      case "low": return "bg-[var(--oc-neutral-solid)]";
+      default: return "bg-[var(--oc-neutral-solid)]";
     }
   };
 
@@ -281,7 +281,7 @@ export function IncidentDetail() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-border mx-auto"></div>
           <p className="mt-2 text-muted-foreground">Loading incident details...</p>
         </div>
       </div>
@@ -295,7 +295,7 @@ export function IncidentDetail() {
           <h2 className="text-xl  text-foreground mb-4">Incident not found</h2>
           <button
             onClick={() => navigate("/incidents")}
-            className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors"
+            className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors"
           >
             Back to Incidents
           </button>
@@ -338,11 +338,11 @@ export function IncidentDetail() {
             outcome status/owner/contact date shown only when applicable and always under its
             own separate label so it is never confused with the internal review date. */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-card border-2 border-border p-4">
+          <div className="bg-card border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Case lead</p>
             <p className="text-sm font-medium text-foreground">{incident.assigned_to_name || 'Unassigned'}</p>
           </div>
-          <div className="bg-card border-2 border-border p-4">
+          <div className="bg-card border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Reviewer / review status</p>
             <p className="text-sm font-medium text-foreground">
               {activeReview
@@ -352,13 +352,13 @@ export function IncidentDetail() {
                   : 'Review unassigned'}
             </p>
           </div>
-          <div className="bg-card border-2 border-border p-4">
+          <div className="bg-card border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Next internal review</p>
             <p className="text-sm font-medium text-foreground">
               {activeReview?.due_at ? new Date(activeReview.due_at).toLocaleDateString('en-GB') : 'Not set'}
             </p>
           </div>
-          <div className="bg-card border-2 border-border p-4">
+          <div className="bg-card border border-border p-4">
             <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Open / overdue actions</p>
             <p className="text-sm font-medium text-foreground">
               {incident.open_actions ?? 0} open{(incident.overdue_actions ?? 0) > 0 ? ` • ${incident.overdue_actions} overdue` : ''}
@@ -366,15 +366,15 @@ export function IncidentDetail() {
           </div>
           {incident.external_outcome_status && (
             <>
-              <div className="bg-card border-2 border-border p-4">
+              <div className="bg-card border border-border p-4">
                 <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">External outcome status</p>
                 <p className="text-sm font-medium text-foreground">{incident.external_outcome_status}</p>
               </div>
-              <div className="bg-card border-2 border-border p-4">
+              <div className="bg-card border border-border p-4">
                 <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Follow-up owner</p>
                 <p className="text-sm font-medium text-foreground">{incident.follow_up_owner_name || 'Not assigned'}</p>
               </div>
-              <div className="bg-card border-2 border-border p-4">
+              <div className="bg-card border border-border p-4">
                 <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Next external contact</p>
                 <p className="text-sm font-medium text-foreground">
                   {incident.external_contact_date ? new Date(incident.external_contact_date).toLocaleDateString('en-GB') : 'Not set'}
@@ -385,10 +385,10 @@ export function IncidentDetail() {
         </div>
 
         {needsFollowUpRetry && (
-          <div className="bg-yellow-50 border-2 border-yellow-400 p-4 mb-6 rounded-lg flex flex-wrap gap-4 items-center justify-between">
+          <div className="bg-warning-soft border border-warning-border p-4 mb-6 rounded-lg flex flex-wrap gap-4 items-center justify-between">
             <div>
               <h3 className="text-base text-foreground flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-yellow-700" />
+                <AlertTriangle className="w-5 h-5 text-warning-ink" />
                 Required follow-up work could not be created
               </h3>
               <p className="text-sm text-muted-foreground">{lastIncomplete?.description}</p>
@@ -407,7 +407,7 @@ export function IncidentDetail() {
             incident's review permanently unreachable. Matches incidentReviews.service.ts's
             OPEN_INCIDENT_STATUSES: only Closed excludes it. */}
         {['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'].includes(userRole) && ['Open', 'In Progress', 'Resolved'].includes(incident.status) && (
-          <div className="bg-card border-2 border-border p-4 mb-6 rounded-lg">
+          <div className="bg-card border border-border p-4 mb-6 rounded-lg">
             <div className="flex flex-wrap gap-4 items-center justify-between">
               <div>
                 <h3 className="text-base text-foreground flex items-center gap-2">
@@ -438,7 +438,7 @@ export function IncidentDetail() {
             "Closed" — compare case-insensitively. Status buttons below are shown only to roles the server
             accepts on PATCH /incidents/:id (RM/TL); RI/Director sign off via /ri-governance instead. */}
         {['REGISTERED_MANAGER', 'RESPONSIBLE_INDIVIDUAL', 'DIRECTOR'].includes(userRole) && String(incident.status || '').toLowerCase() !== 'closed' && (
-          <div className="bg-primary/5 border-2 border-primary/20 p-6 mb-6 rounded-lg flex flex-wrap gap-4 items-center justify-between">
+          <div className="bg-primary/5 border border-primary/20 p-6 mb-6 rounded-lg flex flex-wrap gap-4 items-center justify-between">
             <div>
               <h3 className="text-lg  text-foreground flex items-center gap-2">
                 <Shield className="w-5 h-5" />
@@ -506,14 +506,14 @@ export function IncidentDetail() {
 
         <div className="space-y-6">
           {/* Description */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <h2 className="text-xl  mb-3 text-foreground">Incident Description</h2>
             <p className="text-foreground">{incident.description}</p>
           </div>
 
           {/* Incident Details Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <div className="flex items-center gap-2 mb-2">
                 <MapPin className="w-4 h-4 text-muted-foreground" />
                 <h3 className=" text-foreground">Location</h3>
@@ -521,7 +521,7 @@ export function IncidentDetail() {
               <p className="text-foreground">{incident.location || 'Not specified'}</p>
             </div>
             
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <div className="flex items-center gap-2 mb-2">
                 <AlertTriangle className="w-4 h-4 text-muted-foreground" />
                 <h3 className=" text-foreground">Category</h3>
@@ -529,7 +529,7 @@ export function IncidentDetail() {
               <p className="text-foreground">{incident.category_name || 'General'}</p>
             </div>
             
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="w-4 h-4 text-muted-foreground" />
                 <h3 className=" text-foreground">Date & Time</h3>
@@ -539,7 +539,7 @@ export function IncidentDetail() {
               </p>
             </div>
             
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <div className="flex items-center gap-2 mb-2">
                 <User className="w-4 h-4 text-muted-foreground" />
                 <h3 className=" text-foreground">Persons Involved</h3>
@@ -563,7 +563,7 @@ export function IncidentDetail() {
 
           {/* Immediate Actions */}
           {incident.immediate_action && (
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <h2 className="text-xl  mb-3 text-foreground">Immediate Actions Taken</h2>
               <p className="text-foreground">{incident.immediate_action}</p>
             </div>
@@ -572,7 +572,7 @@ export function IncidentDetail() {
           {/* Linked Risks & Escalations */}
           {((incident.linked_risks?.length ?? 0) > 0 || (incident.linked_escalations?.length ?? 0) > 0) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-card border-2 border-border p-6">
+              <div className="bg-card border border-border p-6">
                 <h2 className="text-xl  mb-4 text-foreground flex items-center gap-2">
                   < Shield className="w-5 h-5 text-primary" />
                   Linked Risks
@@ -594,7 +594,7 @@ export function IncidentDetail() {
                 </div>
               </div>
 
-              <div className="bg-card border-2 border-border p-6">
+              <div className="bg-card border border-border p-6">
                 <h2 className="text-xl  mb-4 text-foreground flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-warning" />
                   Linked Escalations
@@ -621,7 +621,7 @@ export function IncidentDetail() {
           {/* External References & Leadership Assessment */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {(incident.la_referral || incident.cqc_notification || incident.police_reference || incident.other_references) && (
-              <div className="bg-card border-2 border-border p-6">
+              <div className="bg-card border border-border p-6">
                 <h2 className="text-xl  mb-4 text-foreground flex items-center gap-2">
                   <Clock className="w-5 h-5 text-muted-foreground" />
                   External References
@@ -656,7 +656,7 @@ export function IncidentDetail() {
             )}
 
             {(incident.is_foreseeable || incident.risk_factors || incident.preventive_measures || incident.leadership_commentary) && (
-              <div className="bg-card border-2 border-border p-6">
+              <div className="bg-card border border-border p-6">
                 <h2 className="text-xl  mb-4 text-foreground flex items-center gap-2">
                   <Shield className="w-5 h-5 text-primary" />
                   Leadership Assessment
@@ -695,7 +695,7 @@ export function IncidentDetail() {
               being picked from here"): captured on the Report Serious Incident form but never
               rendered anywhere on this page. */}
           {(incident.lessons_learned || incident.warning_signals) && (
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <h2 className="text-xl  mb-4 text-foreground flex items-center gap-2">
                 <Shield className="w-5 h-5 text-primary" />
                 Lessons Learned
@@ -727,7 +727,7 @@ export function IncidentDetail() {
           )}
 
           {/* Attachments */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl text-foreground">Evidence & Attachments</h2>
               {['SUPER_ADMIN', 'ADMIN', 'REGISTERED_MANAGER', 'TEAM_LEADER'].includes(userRole) && (
@@ -759,7 +759,7 @@ export function IncidentDetail() {
           </div>
 
           {/* Timeline */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <div className="flex items-center gap-2 mb-4">
               <Clock className="w-5 h-5" />
               <h2 className="text-xl  text-foreground">Incident Timeline</h2>
@@ -775,7 +775,7 @@ export function IncidentDetail() {
                     <div className="relative">
                       <div className="w-3 h-3 bg-primary mt-1.5" />
                       {idx < timeline.length - 1 && (
-                        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-gray-300" />
+                        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-[var(--oc-neutral-solid)]" />
                       )}
                     </div>
                     <div className="flex-1 pb-6">
@@ -792,7 +792,7 @@ export function IncidentDetail() {
           </div>
 
           {/* Incident Metadata */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <h2 className="text-xl  mb-4 text-foreground">Incident Information</h2>
             <div className="grid grid-cols-2 gap-4">
               <div>

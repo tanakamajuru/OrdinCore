@@ -173,11 +173,11 @@ export function GovernanceTimeline() {
   const getSourceColor = (sourceType: string) => {
     switch (sourceType) {
       case "pulse": return "bg-primary text-primary-foreground";
-      case "risk": return "bg-gray-800 text-primary-foreground";
+      case "risk": return "bg-[var(--oc-neutral-solid)] text-primary-foreground";
       case "escalation": return "bg-primary text-primary-foreground";
-      case "weekly-review": return "bg-gray-700 text-primary-foreground";
+      case "weekly-review": return "bg-[var(--oc-neutral-solid)] text-primary-foreground";
       case "incident": return "bg-primary text-primary-foreground";
-      default: return "bg-gray-600 text-primary-foreground";
+      default: return "bg-[var(--oc-neutral-solid)] text-primary-foreground";
     }
   };
 
@@ -257,7 +257,7 @@ export function GovernanceTimeline() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-border mx-auto"></div>
           <p className="mt-2 text-muted-foreground">Loading governance timeline...</p>
         </div>
       </div>
@@ -271,7 +271,7 @@ export function GovernanceTimeline() {
           <h2 className="text-xl  text-foreground mb-4">Incident not found</h2>
           <button
             onClick={() => navigate('/incidents')}
-            className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors"
+            className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors"
           >
             Back to Incidents
           </button>
@@ -314,7 +314,7 @@ export function GovernanceTimeline() {
         })()}
 
         {/* Incident Summary */}
-        <Card className="border-2 border-border mb-6">
+        <Card className="border border-border mb-6">
           <CardContent className="p-6">
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               <div className="flex items-center gap-2">
@@ -359,7 +359,7 @@ export function GovernanceTimeline() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Timeline */}
           <div>
-            <Card className="border-2 border-border">
+            <Card className="border border-border">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Clock className="w-5 h-5" />
@@ -368,7 +368,7 @@ export function GovernanceTimeline() {
               </CardHeader>
               <CardContent className="p-6">
                 {frozenAt && (
-                  <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-900">
+                  <div className="mb-4 p-3 bg-warning-soft border border-warning-border rounded text-sm text-warning-ink">
                     This timeline was locked as part of a completed reconstruction on {new Date(frozenAt).toLocaleString('en-GB')}. It shows the evidence as it stood at that point — any risk, escalation or signal linked to this incident afterwards will not appear here unless the reconstruction is redone.
                   </div>
                 )}
@@ -385,7 +385,7 @@ export function GovernanceTimeline() {
                           {getSourceIcon(event.sourceType)}
                         </div>
                         {index < events.length - 1 && (
-                          <div className="w-0.5 h-16 bg-gray-300 mt-2"></div>
+                          <div className="w-0.5 h-16 bg-[var(--oc-neutral-solid)] mt-2"></div>
                         )}
                       </div>
                       
@@ -437,7 +437,7 @@ export function GovernanceTimeline() {
           {/* Side Panel */}
           <div className="space-y-6">
             {/* Oversight Summary */}
-            <Card className="border-2 border-border">
+            <Card className="border border-border">
               <CardHeader>
                 <CardTitle className="text-lg">Oversight Summary</CardTitle>
               </CardHeader>
@@ -481,7 +481,7 @@ export function GovernanceTimeline() {
             </Card>
 
             {/* Cross-House Signals */}
-            <Card className="border-2 border-border">
+            <Card className="border border-border">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <TrendingUp className="w-5 h-5" />
@@ -515,7 +515,7 @@ export function GovernanceTimeline() {
             </Card>
 
             {incident.leadership_commentary && (
-              <Card className="border-2 border-border">
+              <Card className="border border-border">
                 <CardHeader>
                   <CardTitle className="text-lg">Leadership Commentary</CardTitle>
                 </CardHeader>
@@ -532,7 +532,7 @@ export function GovernanceTimeline() {
             )}
 
             {/* Actions */}
-            <Card className="border-2 border-border">
+            <Card className="border border-border">
               <CardHeader>
                 <CardTitle className="text-lg">Actions</CardTitle>
               </CardHeader>
@@ -540,7 +540,7 @@ export function GovernanceTimeline() {
                 <div className="space-y-3">
                   <Button
                     onClick={() => navigate(`/incidents/${incidentId}/report`)}
-                    className="w-full bg-primary text-primary-foreground hover:bg-[#008394]"
+                    className="w-full bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)]"
                   >
                     <Download className="w-4 h-4 mr-2" />
                     Generate Reconstruction Report
@@ -570,7 +570,7 @@ export function GovernanceTimeline() {
 
       {showCommentary && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border-2 border-border p-6 w-full max-w-lg rounded-xl">
+          <div className="bg-card border border-border p-6 w-full max-w-lg rounded-lg">
             <h2 className="text-xl font-semibold text-foreground mb-1">Leadership Commentary</h2>
             <p className="text-sm text-muted-foreground mb-4">Record the leadership interpretation of this reconstruction — it is saved to the incident record.</p>
             <textarea
@@ -578,10 +578,10 @@ export function GovernanceTimeline() {
               onChange={(e) => setCommentary(e.target.value)}
               rows={6}
               placeholder="What does leadership conclude from this timeline? Contributing factors, oversight judgement, and next steps."
-              className="w-full border-2 border-border bg-card p-3 text-sm mb-4 rounded focus:outline-none focus:border-primary"
+              className="w-full border border-input bg-card p-3 text-sm mb-4 rounded focus:outline-none focus:border-primary"
             />
             <div className="flex justify-end gap-3">
-              <button onClick={() => { setShowCommentary(false); setCommentary(''); }} className="px-5 py-2 border-2 border-border rounded text-foreground hover:bg-muted">Cancel</button>
+              <button onClick={() => { setShowCommentary(false); setCommentary(''); }} className="px-5 py-2 border border-border rounded text-foreground hover:bg-muted">Cancel</button>
               <button onClick={saveCommentary} disabled={savingCommentary || !commentary.trim()} className="px-5 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 disabled:opacity-50">{savingCommentary ? 'Saving…' : 'Save Commentary'}</button>
             </div>
           </div>

@@ -12,7 +12,7 @@ const SCOPE_LABEL: Record<ScopeType, string> = {
   PERSON: "Person", SITE: "Site", SERVICE: "Service", REGION: "Region", ORGANISATION: "Organisation",
 };
 const STATUS_TONE: Record<string, string> = {
-  STABLE: "text-emerald-600 bg-emerald-500/10", ATTENTION: "text-amber-600 bg-amber-500/10", CRITICAL: "text-red-600 bg-red-500/10",
+  STABLE: "text-success-ink bg-[var(--oc-success-solid)]/10", ATTENTION: "text-warning-ink bg-[var(--oc-warning-solid)]/10", CRITICAL: "text-danger bg-[var(--oc-danger-solid)]/10",
 };
 const unwrap = (r: any) => r?.data?.data ?? r?.data ?? r;
 const iso = (d: string) => new Date(d).toISOString();
@@ -152,7 +152,7 @@ export function FrozenReports() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Report catalogue */}
-          <div className="bg-card border-2 border-border rounded-xl p-3">
+          <div className="bg-card border border-border rounded-lg p-3">
             <p className="text-xs uppercase tracking-widest text-muted-foreground px-2 py-1">Reports</p>
             {catalog.map((r) => (
               <button key={r.key} onClick={() => pickReport(r)}
@@ -165,10 +165,10 @@ export function FrozenReports() {
           {/* Configure + generate */}
           <div className="lg:col-span-2 space-y-4">
             {!report ? (
-              <div className="bg-card border-2 border-border rounded-xl p-10 text-center text-muted-foreground">Select a report to begin.</div>
+              <div className="bg-card border border-border rounded-lg p-10 text-center text-muted-foreground">Select a report to begin.</div>
             ) : (
               <>
-                <div className="bg-card border-2 border-border rounded-xl p-5">
+                <div className="bg-card border border-border rounded-lg p-5">
                   <h2 className="text-lg font-semibold text-foreground mb-3">{report.title}</h2>
                   <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Scope</label>
                   <div className="flex flex-wrap gap-2 mb-4">
@@ -215,11 +215,11 @@ export function FrozenReports() {
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div>
                       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">From</label>
-                      <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full p-2.5 border-2 border-border rounded-lg bg-background" />
+                      <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background" />
                     </div>
                     <div>
                       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">To</label>
-                      <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="w-full p-2.5 border-2 border-border rounded-lg bg-background" />
+                      <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background" />
                     </div>
                   </div>
 
@@ -231,7 +231,7 @@ export function FrozenReports() {
 
                 {/* Draft preview */}
                 {snapshot && (
-                  <div className="bg-card border-2 border-border rounded-xl p-5">
+                  <div className="bg-card border border-border rounded-lg p-5">
                     <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
                       <div className="flex items-center gap-2">
                         <span className={`text-sm font-bold uppercase px-2.5 py-1 rounded ${STATUS_TONE[d.organisation?.status] || ""}`}>{d.organisation?.status}</span>
@@ -239,7 +239,7 @@ export function FrozenReports() {
                       </div>
                       <div className="flex items-center gap-2">
                         {snapshot.status !== "APPROVED" && (
-                          <button onClick={() => approve(snapshot.id)} className="px-3 py-1.5 rounded-lg border-2 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/5 text-sm flex items-center gap-1.5">
+                          <button onClick={() => approve(snapshot.id)} className="px-3 py-1.5 rounded-lg border border-success-border/40 text-success-ink hover:bg-[var(--oc-success-solid)]/5 text-sm flex items-center gap-1.5">
                             <CheckCircle2 className="w-4 h-4" /> Approve
                           </button>
                         )}
@@ -251,7 +251,7 @@ export function FrozenReports() {
                     <p className="text-xs text-muted-foreground mb-3">{d.scope_label} · {new Date(d.period?.start).toLocaleDateString("en-GB")}–{new Date(d.period?.end).toLocaleDateString("en-GB")} · {d.site_count} site(s)</p>
 
                     {d.organisation?.status === "CRITICAL" && (
-                      <div className="flex items-start gap-2 text-sm text-red-700 bg-red-500/10 border border-red-500/30 rounded-lg p-3 mb-3">
+                      <div className="flex items-start gap-2 text-sm text-danger bg-[var(--oc-danger-solid)]/10 border border-danger-border/30 rounded-lg p-3 mb-3">
                         <AlertTriangle className="w-4 h-4 mt-0.5" /> A site is CRITICAL — the organisation position reflects that exception and is not an average.
                       </div>
                     )}
@@ -289,7 +289,7 @@ export function FrozenReports() {
 
             {/* History */}
             {history.length > 0 && (
-              <div className="bg-card border-2 border-border rounded-xl p-4">
+              <div className="bg-card border border-border rounded-lg p-4">
                 <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Recent reports</p>
                 <div className="divide-y divide-border">
                   {history.slice(0, 8).map((h) => (
@@ -299,7 +299,7 @@ export function FrozenReports() {
                         <p className="text-xs text-muted-foreground">{h.scope_type} · {new Date(h.created_at).toLocaleDateString("en-GB")} · {h.status}{h.approved_by_name ? ` by ${h.approved_by_name}` : ""}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {h.status !== "APPROVED" && <button onClick={() => approve(h.id)} className="text-xs text-emerald-600 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />Approve</button>}
+                        {h.status !== "APPROVED" && <button onClick={() => approve(h.id)} className="text-xs text-success-ink flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />Approve</button>}
                         <button onClick={() => download(h.id)} className="text-xs text-primary flex items-center gap-1"><Download className="w-3.5 h-3.5" />PDF</button>
                       </div>
                     </div>
@@ -311,7 +311,7 @@ export function FrozenReports() {
               const visible = showViewedReconstructions ? lockedReconstructions : lockedReconstructions.filter((r: any) => !viewedIds.has(r.id));
               const viewedCount = lockedReconstructions.length - lockedReconstructions.filter((r: any) => !viewedIds.has(r.id)).length;
               return (
-                <div className="bg-card border-2 border-border rounded-xl p-4">
+                <div className="bg-card border border-border rounded-lg p-4">
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs uppercase tracking-widest text-muted-foreground">Locked reconstructions</p>
                     {viewedCount > 0 && (
@@ -344,7 +344,7 @@ function SelectRow({ label, value, onChange, options }: { label: string; value: 
   return (
     <div className="mb-4">
       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">{label}</label>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full p-2.5 border-2 border-border rounded-lg bg-background">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background">
         <option value="">Select {label.toLowerCase()}…</option>
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>

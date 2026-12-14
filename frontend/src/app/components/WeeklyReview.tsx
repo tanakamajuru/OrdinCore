@@ -448,7 +448,7 @@ export function WeeklyReview() {
     finally { setIsSaving(false); }
   };
 
-  const card = "bg-card border border-border rounded-xl p-6 shadow-sm";
+  const card = "bg-card border border-border rounded-lg p-6 shadow-sm";
   const area = "w-full h-32 px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary resize-none";
   const isAuto = step >= 1 && step <= 9;
 
@@ -478,7 +478,7 @@ export function WeeklyReview() {
       <RoleBasedNavigation />
       <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><Shield size={22} /></div>
+          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Weekly Governance Review</h1>
             <p className="text-sm text-muted-foreground">Published reviews for your service — open one to read and acknowledge.</p>
@@ -505,13 +505,13 @@ export function WeeklyReview() {
         </div>
 
         {wkFiltered.length === 0 ? (
-          <div className="bg-card border-2 border-dashed border-border rounded-xl p-12 text-center text-muted-foreground">
+          <div className="bg-card border border-dashed border-border rounded-lg p-12 text-center text-muted-foreground">
             {tlReviews.length === 0
               ? "No weekly review has been published for your service yet. When your Registered Manager finalises and publishes it, it will appear here to read and acknowledge."
               : wkUsingRange ? "No reviews in this date range — try widening it." : "No reviews published in the last 24 hours. Pick a date range to see earlier ones."}
           </div>
         ) : (
-          <div className="bg-card border border-border rounded-xl divide-y divide-border">
+          <div className="bg-card border border-border rounded-lg divide-y divide-border">
             {wkPaged.map((r: any) => (
               <button key={r.id} onClick={() => navigate(`/weekly-review/${r.id}`)}
                 className="w-full text-left px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40">
@@ -520,8 +520,8 @@ export function WeeklyReview() {
                   <div className="text-xs text-muted-foreground">{r.house_name}{r.position ? ` · ${r.position}` : ""}</div>
                 </div>
                 {r.acknowledged
-                  ? <span className="text-[11px] text-emerald-700 flex items-center gap-1"><Check size={13} /> Read</span>
-                  : <span className="text-[11px] text-amber-700 flex items-center gap-1"><Clock size={13} /> Not read</span>}
+                  ? <span className="text-xs text-success-ink flex items-center gap-1"><Check size={13} /> Read</span>
+                  : <span className="text-xs text-warning-ink flex items-center gap-1"><Clock size={13} /> Not read</span>}
               </button>
             ))}
           </div>
@@ -549,7 +549,7 @@ export function WeeklyReview() {
         <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
           <button onClick={() => navigate("/weekly-review")} className="text-sm text-primary hover:underline mb-4 inline-flex items-center gap-1"><ArrowLeft size={14} /> All reviews</button>
           <div className="flex items-center gap-3 mb-5">
-            <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><Shield size={22} /></div>
+            <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
             <div>
               <h1 className="text-2xl font-semibold text-foreground">Weekly Governance Review</h1>
               <p className="text-sm text-muted-foreground">Leadership position: <b>{c.step14_overall_position || "—"}</b> · published for your service.</p>
@@ -586,7 +586,7 @@ export function WeeklyReview() {
           <RoleBasedNavigation />
           <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><Shield size={22} /></div>
+              <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
               <div>
                 <h1 className="text-2xl font-semibold text-foreground">Weekly Reviews to Validate</h1>
                 <p className="text-sm text-muted-foreground">You validate reviews the Registered Manager finalises — you don't author them.</p>
@@ -601,7 +601,7 @@ export function WeeklyReview() {
                       <p className="font-medium text-foreground">{r.house_name || "Service"}</p>
                       <p className="text-sm text-muted-foreground">Week ending {r.week_ending} · finalised by {r.created_by_name || "Registered Manager"}{r.rm_finalised_at ? ` · ${new Date(r.rm_finalised_at).toLocaleDateString("en-GB")}` : ""}</p>
                     </div>
-                    <span className="text-xs font-medium text-amber-700 bg-amber-50 rounded-full px-2.5 py-1 shrink-0">Awaiting validation</span>
+                    <span className="text-xs font-medium text-warning-ink bg-warning-soft rounded-full px-2.5 py-1 shrink-0">Awaiting validation</span>
                   </button>
                 ))}
               </div>
@@ -619,7 +619,7 @@ export function WeeklyReview() {
         <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
           <button onClick={() => navigate(-1)} className="text-sm text-primary hover:underline mb-4 inline-flex items-center gap-1"><ArrowLeft size={14} /> Back</button>
           <div className="flex items-center gap-3 mb-5">
-            <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><Shield size={22} /></div>
+            <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
             <div>
               <h1 className="text-2xl font-semibold text-foreground">Validate Weekly Review</h1>
               <p className="text-sm text-muted-foreground">Leadership position: <b>{c.step14_overall_position || "—"}</b> · {status}</p>
@@ -627,7 +627,7 @@ export function WeeklyReview() {
           </div>
 
           {vStatus && (
-            <div className={`${card} mb-4 border-l-4 ${vStatus === "Approved" ? "border-emerald-500" : "border-amber-500"}`}>
+            <div className={`${card} mb-4 border-l-4 ${vStatus === "Approved" ? "border-success-border" : "border-warning-border"}`}>
               <p className="text-sm font-medium">Validation: {vStatus}</p>
               {validation?.validation_comment && <p className="text-sm text-muted-foreground mt-1">{validation.validation_comment}</p>}
             </div>
@@ -685,8 +685,8 @@ export function WeeklyReview() {
               </>
             )}
             <button onClick={() => doValidate("Reopened")} disabled={isSaving} className="px-4 py-2 rounded-lg border border-border text-sm">Reopen</button>
-            <button onClick={() => doValidate("Challenged")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm disabled:opacity-50">Challenge</button>
-            <button onClick={() => doValidate("Approved")} disabled={isSaving || vStatus === "Approved"} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm disabled:opacity-50">{vStatus === "Approved" ? "Approved" : "Approve"}</button>
+            <button onClick={() => doValidate("Challenged")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-[var(--oc-warning-solid)] text-white text-sm disabled:opacity-50">Challenge</button>
+            <button onClick={() => doValidate("Approved")} disabled={isSaving || vStatus === "Approved"} className="px-4 py-2 rounded-lg bg-[var(--oc-success-solid)] text-white text-sm disabled:opacity-50">{vStatus === "Approved" ? "Approved" : "Approve"}</button>
           </div>
         </div>
       </div>
@@ -706,9 +706,9 @@ export function WeeklyReview() {
     const shown = wrTab === "outstanding" ? svcs.filter(isOutstanding) : wrTab === "completed" ? svcs.filter(isDone) : svcs;
     const META: Record<string, { label: string; cls: string; btn: string }> = {
       NOT_STARTED: { label: "Not started", cls: "bg-muted text-muted-foreground", btn: "Start review" },
-      IN_PROGRESS: { label: "In progress", cls: "bg-blue-100 text-blue-700", btn: "Continue review" },
-      AWAITING_VALIDATION: { label: "Submitted – awaiting validation", cls: "bg-amber-100 text-amber-800", btn: "View review" },
-      COMPLETED: { label: "Completed", cls: "bg-emerald-100 text-emerald-700", btn: "View signed review" },
+      IN_PROGRESS: { label: "In progress", cls: "bg-info-soft text-info", btn: "Continue review" },
+      AWAITING_VALIDATION: { label: "Submitted – awaiting validation", cls: "bg-warning-soft text-warning-ink", btn: "View review" },
+      COMPLETED: { label: "Completed", cls: "bg-success-soft text-success-ink", btn: "View signed review" },
     };
     const open = (s: any) => { setHouseId(s.house_id); setWeekEnding(String(s.week_ending).slice(0, 10)); setReviewId(null); setStatus("Draft"); setView("editor"); };
     return (
@@ -725,19 +725,19 @@ export function WeeklyReview() {
                 <button key={k} onClick={() => setWrTab(k as any)} className={`px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${wrTab === k ? "border-primary text-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</button>
               ))}
             </div>
-            <span className="text-sm font-semibold text-emerald-700 whitespace-nowrap">{ov.summary.completed} of {ov.summary.total} completed</span>
+            <span className="text-sm font-semibold text-success-ink whitespace-nowrap">{ov.summary.completed} of {ov.summary.total} completed</span>
           </div>
           <div className="space-y-3">
             {shown.length === 0 ? (
-              <div className="text-sm text-muted-foreground bg-muted/30 border-2 border-dashed border-border rounded-xl p-6 text-center">{wrTab === "outstanding" ? "No outstanding weekly reviews for this period. Completed and submitted reviews are under the Completed tab." : "No weekly review for this period in this view."}</div>
+              <div className="text-sm text-muted-foreground bg-muted/30 border border-dashed border-border rounded-lg p-6 text-center">{wrTab === "outstanding" ? "No outstanding weekly reviews for this period. Completed and submitted reviews are under the Completed tab." : "No weekly review for this period in this view."}</div>
             ) : shown.map((s: any) => {
               const m = META[s.state] || META.NOT_STARTED;
               return (
-                <div key={s.house_id} className="bg-card border-2 border-border rounded-xl p-4 flex items-center justify-between gap-3">
+                <div key={s.house_id} className="bg-card border border-border rounded-lg p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground">{s.house_name}</p>
                     <p className="text-xs text-muted-foreground">Week ending {fmtD(s.week_ending)}{s.reviewer_name ? ` · ${s.reviewer_name}` : ""}{s.state === "IN_PROGRESS" && s.last_saved_at ? ` · saved ${new Date(s.last_saved_at).toLocaleDateString("en-GB")}` : ""}{s.state === "COMPLETED" && s.completed_at ? ` · completed ${new Date(s.completed_at).toLocaleDateString("en-GB")}` : ""}</p>
-                    <span className={`inline-block mt-1.5 text-[11px] font-semibold px-2 py-0.5 rounded ${s.overdue ? "bg-red-100 text-red-700" : m.cls}`}>{s.overdue ? `Overdue · ${m.label}` : m.label}</span>
+                    <span className={`inline-block mt-1.5 text-xs font-semibold px-2 py-0.5 rounded ${s.overdue ? "bg-danger-soft text-danger" : m.cls}`}>{s.overdue ? `Overdue · ${m.label}` : m.label}</span>
                   </div>
                   <button onClick={() => open(s)} className="shrink-0 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">{m.btn}</button>
                 </div>
@@ -823,7 +823,7 @@ export function WeeklyReview() {
             <div className="border border-border rounded-lg p-4 bg-card">
               <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-border/60">
                 <span className="text-sm font-semibold text-foreground">Weekly Daily‑Oversight Summary · {houseName}</span>
-                <span className="text-[11px] text-muted-foreground">{signedOff} of 7 days signed off</span>
+                <span className="text-xs text-muted-foreground">{signedOff} of 7 days signed off</span>
               </div>
               <div className="space-y-3">
                 {weekLogs.map((w: any) => {
@@ -833,13 +833,13 @@ export function WeeklyReview() {
                   return (
                     <div key={w.date} className="text-sm leading-6">
                       <span className="font-semibold text-foreground">{day}</span>
-                      <span className="text-[11px] text-muted-foreground">{w.log.completed ? " · signed off" : " · draft"}{by !== "—" ? ` · ${by}` : ""}</span>
+                      <span className="text-xs text-muted-foreground">{w.log.completed ? " · signed off" : " · draft"}{by !== "—" ? ` · ${by}` : ""}</span>
                       <p className="text-foreground whitespace-pre-line mt-0.5">{brief || "—"}</p>
                     </div>
                   );
                 })}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-3 pt-2 border-t border-border/60">Consolidated from {weekLogs.length} daily brief{weekLogs.length === 1 ? "" : "s"} for {houseName} this period.</p>
+              <p className="text-xs text-muted-foreground mt-3 pt-2 border-t border-border/60">Consolidated from {weekLogs.length} daily brief{weekLogs.length === 1 ? "" : "s"} for {houseName} this period.</p>
             </div>
           )}
         </div>
@@ -872,21 +872,21 @@ export function WeeklyReview() {
                 {auto.interventions.map((iv: any, i: number) => (
                   <li key={i} className="flex items-start justify-between gap-2">
                     <span><b>{iv.theme}</b> — {iv.intervention}{iv.owner_name ? ` (${iv.owner_name})` : ""}</span>
-                    <span className="text-[11px] text-muted-foreground shrink-0">{iv.status}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">{iv.status}</span>
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-muted-foreground mt-1.5">Evidence of what leadership is <i>doing</i> about the recurring themes — carried into this review.</p>
+              <p className="text-xs text-muted-foreground mt-1.5">Evidence of what leadership is <i>doing</i> about the recurring themes — carried into this review.</p>
             </div>
           )}
           <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
-            <label className="block text-sm font-medium">Governance narrative <span className="text-amber-600 font-normal">(your own words — required)</span></label>
+            <label className="block text-sm font-medium">Governance narrative <span className="text-warning-ink font-normal">(your own words — required)</span></label>
             {!locked && (
               <button
                 type="button"
                 onClick={generateAiDraft}
                 disabled={aiDrafting}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-primary/40 text-primary hover:bg-primary/5 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/5 disabled:opacity-50"
                 title="Draft the narrative & lessons from this week's live data — you review and edit before signing off"
               >
                 <Sparkles size={14} /> {aiDrafting ? "Generating…" : "Generate report"}
@@ -894,9 +894,9 @@ export function WeeklyReview() {
             )}
           </div>
           <textarea className={area} disabled={locked} value={form.step15_narrative || ""} onChange={(e) => set("step15_narrative", e.target.value)} placeholder="The defensible account of what leadership understood and decided this week…" />
-          <p className="text-[11px] text-muted-foreground mt-1">Drafted from the week's data — always review and edit; you remain accountable for the signed record.</p>
+          <p className="text-xs text-muted-foreground mt-1">Drafted from the week's data — always review and edit; you remain accountable for the signed record.</p>
 
-          <label className="block text-sm font-medium mt-4 mb-2">Lessons learnt <span className="text-amber-600 font-normal">(required)</span></label>
+          <label className="block text-sm font-medium mt-4 mb-2">Lessons learnt <span className="text-warning-ink font-normal">(required)</span></label>
           <textarea className={area} disabled={locked} value={form.lessons_learnt || ""} onChange={(e) => set("lessons_learnt", e.target.value)} placeholder="What worked, what didn't, what changes next week…" />
 
           <label className="block text-sm font-medium mt-4 mb-1">Week ahead — anticipated risks</label>
@@ -924,7 +924,7 @@ export function WeeklyReview() {
       <RoleBasedNavigation />
       <div className="w-full pt-28 p-6">
         <div className="flex items-center gap-3 mb-3">
-          <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><Shield size={22} /></div>
+          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Weekly Governance Review</h1>
             <p className="text-sm text-muted-foreground">13 sequential steps · sections 2–10 auto-populate · locked after finalisation.</p>
@@ -937,10 +937,10 @@ export function WeeklyReview() {
           const h = houses.find((x) => x.id === houseId);
           const name = h?.name || "Select a service";
           return (
-            <div className={`mb-5 flex flex-wrap items-center gap-2 rounded-xl border-2 px-4 py-3 ${isDomiciliary ? "border-violet-400 bg-violet-50 dark:bg-violet-950/30" : "border-primary/30 bg-primary/5"}`}>
+            <div className={`mb-5 flex flex-wrap items-center gap-2 rounded-lg border px-4 py-3 ${isDomiciliary ? "border-neutral-border bg-neutral-soft dark:bg-[var(--oc-neutral-solid)]/30" : "border-primary/30 bg-primary/5"}`}>
               <span className="text-xs uppercase tracking-widest text-muted-foreground">Reviewing</span>
               <span className="text-base font-semibold text-foreground">{name}</span>
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isDomiciliary ? "bg-violet-500/20 text-violet-700 dark:text-violet-300" : "bg-primary/15 text-primary"}`}>
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isDomiciliary ? "bg-[var(--oc-neutral-solid)]/20 text-neutral-ink dark:text-neutral-ink" : "bg-primary/15 text-primary"}`}>
                 {isDomiciliary ? "Domiciliary Care" : "Supported Living"}
               </span>
               {!locked && <span className="text-xs text-muted-foreground ml-auto">Change the service in Step 1 (Scope).</span>}
@@ -949,7 +949,7 @@ export function WeeklyReview() {
         })()}
 
         {validation?.validation_status && (
-          <div className={`${card} mb-4 border-l-4 ${validation.validation_status === "Approved" ? "border-emerald-500" : "border-red-500"}`}>
+          <div className={`${card} mb-4 border-l-4 ${validation.validation_status === "Approved" ? "border-success-border" : "border-danger-border"}`}>
             <p className="text-sm font-medium">RI Validation: {validation.validation_status}</p>
             {validation.validation_comment && <p className="text-sm text-muted-foreground mt-1">{validation.validation_comment}</p>}
           </div>
@@ -963,7 +963,7 @@ export function WeeklyReview() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 {isPublished
-                  ? <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700"><Check size={16} /> Published to the team</span>
+                  ? <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success-ink"><Check size={16} /> Published to the team</span>
                   : <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground"><Lock size={15} /> Validated & locked</span>}
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -1008,12 +1008,12 @@ export function WeeklyReview() {
                 {/* This user's own acknowledgement */}
                 {myAck && (
                   myAck.acknowledged ? (
-                    <div className="flex items-center gap-2 text-sm text-emerald-700 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-success-ink mb-4">
                       <Check size={16} /> You acknowledged this review{myAck.acknowledged_at ? ` · ${new Date(myAck.acknowledged_at).toLocaleString("en-GB")}` : ""}
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-3 mb-4 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                      <span className="text-sm text-amber-800 flex items-center gap-1.5"><Clock size={14} /> You haven't acknowledged this review yet.</span>
+                    <div className="flex items-center justify-between gap-3 mb-4 bg-warning-soft border border-warning-border rounded-lg px-3 py-2">
+                      <span className="text-sm text-warning-ink flex items-center gap-1.5"><Clock size={14} /> You haven't acknowledged this review yet.</span>
                       <button onClick={acknowledge} className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm">Mark as read</button>
                     </div>
                   )
@@ -1027,7 +1027,7 @@ export function WeeklyReview() {
                       <span className="text-sm font-medium">{acks.acknowledged} of {acks.total}</span>
                     </div>
                     <div className="w-full h-2 bg-muted rounded-full overflow-hidden mb-3">
-                      <div className="h-full bg-emerald-500" style={{ width: `${acks.total ? (acks.acknowledged / acks.total) * 100 : 0}%` }} />
+                      <div className="h-full bg-[var(--oc-success-solid)]" style={{ width: `${acks.total ? (acks.acknowledged / acks.total) * 100 : 0}%` }} />
                     </div>
                     <div className="divide-y divide-border/60 max-h-72 overflow-y-auto">
                       {acks.roster.map((r: any) => (
@@ -1037,7 +1037,7 @@ export function WeeklyReview() {
                             <span className="text-xs text-muted-foreground ml-2 capitalize">{String(r.role || "").toLowerCase().replace(/_/g, " ")}</span>
                           </div>
                           {r.acknowledged
-                            ? <span className="text-xs text-emerald-700 flex items-center gap-1"><Check size={13} /> Read{r.acknowledged_at ? ` · ${new Date(r.acknowledged_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</span>
+                            ? <span className="text-xs text-success-ink flex items-center gap-1"><Check size={13} /> Read{r.acknowledged_at ? ` · ${new Date(r.acknowledged_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</span>
                             : <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock size={13} /> Awaiting</span>}
                         </div>
                       ))}
@@ -1059,7 +1059,7 @@ export function WeeklyReview() {
               return (
                 <button key={s} disabled={lockedStep} onClick={() => !lockedStep && setStep(i)}
                   className={`flex gap-2.5 items-center w-full text-left px-3 py-2 rounded-lg mb-0.5 text-sm ${active ? "bg-primary/10 text-primary font-medium" : lockedStep ? "text-muted-foreground/50 cursor-not-allowed" : "text-foreground hover:bg-muted/40"}`}>
-                  <span className={`w-5 h-5 rounded-full shrink-0 grid place-items-center text-[10px] font-semibold ${isDone ? "bg-emerald-500 text-white" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{isDone ? <Check size={11} /> : i + 1}</span>
+                  <span className={`w-5 h-5 rounded-full shrink-0 grid place-items-center text-xs font-semibold ${isDone ? "bg-[var(--oc-success-solid)] text-white" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{isDone ? <Check size={11} /> : i + 1}</span>
                   <span className="truncate flex-1">{s}</span>
                   {lockedStep && <Lock size={11} />}
                 </button>
@@ -1071,20 +1071,20 @@ export function WeeklyReview() {
           <div className={`${card} flex-1`}>
             <div className="text-xs text-muted-foreground mb-1">Step {step + 1} of 13</div>
             <h2 className="text-xl text-foreground font-semibold mb-3">{STEPS[step]}</h2>
-            {isAuto && <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded px-2 py-1 mb-3"><Activity size={12} /> Auto-populated from this week's data</div>}
+            {isAuto && <div className="inline-flex items-center gap-1.5 text-xs font-medium text-success-ink bg-success-soft rounded px-2 py-1 mb-3"><Activity size={12} /> Auto-populated from this week's data</div>}
             <div className="mb-4">{stepBody()}</div>
             <div className="flex items-center gap-3 pt-2 border-t border-border/50">
               {step > 0 && <button onClick={() => setStep(step - 1)} className="px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm flex items-center gap-1.5"><ArrowLeft size={14} /> Back</button>}
               <div className="ml-auto flex gap-3">
                 {isSenior && status === "pending_validation" && (
                   <>
-                    <button onClick={() => doValidate("Rejected")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm">Reject</button>
-                    <button onClick={() => doValidate("Approved")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm">Approve</button>
+                    <button onClick={() => doValidate("Rejected")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-[var(--oc-danger-solid)] text-white text-sm">Reject</button>
+                    <button onClick={() => doValidate("Approved")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-[var(--oc-success-solid)] text-white text-sm">Approve</button>
                   </>
                 )}
                 {!locked && step < 12 && <button onClick={advance} disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-1.5">Confirm & continue <ArrowRight size={14} /></button>}
                 {!locked && step === 12 && <button onClick={finalise} disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-1.5">{userRole === "REGISTERED_MANAGER" ? "Finalise & lock" : "Lock & publish"} <Lock size={14} /></button>}
-                {locked && <span className="text-sm text-emerald-700 flex items-center gap-1.5"><Check size={16} /> {status === "pending_validation" ? "Finalised — awaiting validation" : "Locked"}</span>}
+                {locked && <span className="text-sm text-success-ink flex items-center gap-1.5"><Check size={16} /> {status === "pending_validation" ? "Finalised — awaiting validation" : "Locked"}</span>}
               </div>
             </div>
           </div>

@@ -647,7 +647,7 @@ export function RiskDetail() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-border mx-auto"></div>
           <p className="mt-2 text-muted-foreground">Loading risk details...</p>
         </div>
       </div>
@@ -661,7 +661,7 @@ export function RiskDetail() {
           <h2 className="text-xl  text-foreground mb-4">Risk not found</h2>
           <button
             onClick={() => navigate(backTo)}
-            className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors"
+            className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors"
           >
             {backLabel}
           </button>
@@ -698,7 +698,7 @@ export function RiskDetail() {
           <button
             onClick={() => downloadRiskPdf(risk.id, `Risk_${risk.id}.pdf`)}
             title="Download this risk record as a PDF"
-            className="flex items-center gap-2 px-3 py-1.5 border-2 border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
           >
             <Download className="w-4 h-4" /> Download PDF
           </button>
@@ -712,14 +712,14 @@ export function RiskDetail() {
                 current figure. */}
             <span
               title="Grade computed from the Risk Index — the system sets this, not a manager."
-              className={`px-3 py-1 uppercase font-bold ${risk.severity === "High" || risk.severity === "Critical" ? "bg-destructive text-primary-foreground" : "border-2 border-primary"}`}
+              className={`px-3 py-1 uppercase font-bold ${risk.severity === "High" || risk.severity === "Critical" ? "bg-destructive text-primary-foreground" : "border border-primary"}`}
             >
               {(risk as any).metrics?.grade || risk.severity}
             </span>
             {risk.initial_severity && risk.initial_severity !== ((risk as any).metrics?.grade || risk.severity) && (
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wide">initial: {risk.initial_severity}</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wide">initial: {risk.initial_severity}</span>
             )}
-            <div className="flex items-center gap-2 px-3 py-1 border-2 border-border " title={(risk as any).trajectory_v2?.basis || ''}>
+            <div className="flex items-center gap-2 px-3 py-1 border border-border " title={(risk as any).trajectory_v2?.basis || ''}>
                  {((risk as any).trajectory_v2?.direction || risk.trajectory) === 'Improving' ? <TrendingUp className="text-success" /> :
                   ['Deteriorating', 'Critical'].includes((risk as any).trajectory_v2?.direction || risk.trajectory) ? <TrendingDown className="text-destructive animate-pulse" /> :
                   <ArrowRightCircle className="text-muted-foreground" />}
@@ -736,7 +736,7 @@ export function RiskDetail() {
             {/* Make the closed state explicit — otherwise a closed risk just shows a stripped page
                 with no Close button or impact control and looks broken. */}
             {['closed', 'resolved'].includes((risk.status || '').toLowerCase()) && (
-              <span className="px-3 py-1 bg-emerald-600 text-white uppercase font-bold">
+              <span className="px-3 py-1 bg-[var(--oc-success-solid)] text-white uppercase font-bold">
                 {risk.status?.toLowerCase() === 'resolved' ? 'RESOLVED' : 'CLOSED'}
               </span>
             )}
@@ -745,7 +745,7 @@ export function RiskDetail() {
                 onClick={handleReopenRisk}
                 disabled={isReopening}
                 title="Reopen this risk to update its impact and close it again"
-                className="px-3 py-1 bg-card text-foreground border-2 border-border hover:bg-muted transition-colors uppercase font-bold disabled:opacity-50"
+                className="px-3 py-1 bg-card text-foreground border border-border hover:bg-muted transition-colors uppercase font-bold disabled:opacity-50"
               >
                 {isReopening ? 'Reopening…' : 'Reopen Risk'}
               </button>
@@ -763,7 +763,7 @@ export function RiskDetail() {
             {['REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'].includes(userRole) && !['closed', 'resolved'].includes((risk.status || '').toLowerCase()) && (
               <button
                 onClick={() => setShowCloseModal(true)}
-                className="px-3 py-1 bg-card text-foreground border-2 border-border hover:bg-muted transition-colors uppercase font-bold"
+                className="px-3 py-1 bg-card text-foreground border border-border hover:bg-muted transition-colors uppercase font-bold"
               >
                 Close Risk
               </button>
@@ -778,23 +778,23 @@ export function RiskDetail() {
             (no manual scoring). Each answers a different governance question. */}
         {(risk as any).metrics && (() => {
           const m = (risk as any).metrics;
-          const gradeTone: Record<string, string> = { Low: "text-emerald-600", Medium: "text-amber-600", High: "text-orange-600", Critical: "text-red-600" };
+          const gradeTone: Record<string, string> = { Low: "text-success-ink", Medium: "text-warning-ink", High: "text-warning-ink", Critical: "text-danger" };
           // Trajectory is shown as a DIRECTION only (Improving / Stable / Deteriorating) — the
           // underlying week-on-week maths is deliberately not surfaced on the record.
           const trajDir = (risk as any).trajectory_v2?.direction || (risk as any).trajectory_direction || risk.trajectory || "Stable";
-          const trajTone = ["Deteriorating", "Critical"].includes(trajDir) ? "text-red-600" : trajDir === "Improving" ? "text-emerald-600" : "text-amber-600";
+          const trajTone = ["Deteriorating", "Critical"].includes(trajDir) ? "text-danger" : trajDir === "Improving" ? "text-success-ink" : "text-warning-ink";
           const Metric = ({ label, value, sub, tone }: any) => (
-            <div className="bg-card border-2 border-border p-4 shadow-sm">
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
+            <div className="bg-card border border-border p-4 shadow-sm">
+              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
               <div className={`text-2xl font-semibold ${tone || "text-foreground"}`}>{value}</div>
-              {sub && <div className="text-[11px] text-muted-foreground mt-0.5">{sub}</div>}
+              {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
             </div>
           );
           return (
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-xs uppercase tracking-widest text-muted-foreground">Computed governance metrics</h2>
-                <span className="text-[10px] text-muted-foreground" title={m.formula}>System-computed · {(m as any).calc_version || 'risk-index-v1'}{(m as any).as_at ? ` · as at ${new Date((m as any).as_at).toLocaleDateString("en-GB")}` : ''}</span>
+                <span className="text-xs text-muted-foreground" title={m.formula}>System-computed · {(m as any).calc_version || 'risk-index-v1'}{(m as any).as_at ? ` · as at ${new Date((m as any).as_at).toLocaleDateString("en-GB")}` : ''}</span>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 <Metric label="Risk Index" value={m.riskIndex} sub={`Grade: ${m.grade}`} tone={gradeTone[m.grade]} />
@@ -835,10 +835,10 @@ export function RiskDetail() {
             if (!prev) return null;
             const d = (v: any) => (v ? new Date(v).toLocaleDateString("en-GB") : "—");
             return (
-              <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-500 p-5">
+              <div className="bg-warning-soft dark:bg-[var(--oc-warning-solid)]/30 border border-warning-border p-5">
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div>
-                    <p className="text-xs uppercase tracking-widest text-amber-700 dark:text-amber-400 font-semibold">
+                    <p className="text-xs uppercase tracking-widest text-warning-ink dark:text-warning-ink font-semibold">
                       Recurrence · occurrence {prev.occurrence} of this concern
                     </p>
                     <p className="text-base mt-2 text-foreground">
@@ -849,14 +849,14 @@ export function RiskDetail() {
                     {prev.resolution_reason && (
                       <p className="text-sm mt-1 text-muted-foreground">Closure rationale: {prev.resolution_reason}</p>
                     )}
-                    <p className="text-sm mt-2 text-amber-800 dark:text-amber-300">
+                    <p className="text-sm mt-2 text-warning-ink dark:text-warning-ink">
                       The controls signed off then did not hold. The prior history is carried into the
                       governance description below — continue the story, do not start again.
                     </p>
                   </div>
                   <button
                     onClick={() => navigate(`/risks/${prev.risk_id}`)}
-                    className="px-4 py-2 border-2 border-amber-600 text-amber-800 dark:text-amber-300 text-sm uppercase tracking-wider hover:bg-amber-100 dark:hover:bg-amber-900/40 whitespace-nowrap"
+                    className="px-4 py-2 border border-warning-border text-warning-ink dark:text-warning-ink text-sm uppercase tracking-wider hover:bg-warning-soft dark:hover:bg-[var(--oc-warning-solid)]/40 whitespace-nowrap"
                   >
                     Previous chapter →
                   </button>
@@ -867,7 +867,7 @@ export function RiskDetail() {
 
           {/* Description & Evidence */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            <div className="lg:col-span-2 bg-card border-2 border-border p-6 shadow-sm">
+            <div className="lg:col-span-2 bg-card border border-border p-6 shadow-sm">
                 <h2 className="text-xs  uppercase text-muted-foreground mb-4 tracking-widest">Governance Description</h2>
                 {(() => {
                   const desc = risk.description || "";
@@ -885,7 +885,7 @@ export function RiskDetail() {
                         const ia = m >= 0 ? body.slice(m).replace(/^—\s*/, "").replace(/^Immediate action:\s*/i, "").trim() : "";
                         // Each signal note gets a blue highlight; the immediate action taken is bolded.
                         return (
-                          <div key={`n${i}`} className="border-l-4 border-blue-400 bg-blue-50 dark:bg-blue-950/30 rounded-r-lg p-3">
+                          <div key={`n${i}`} className="border-l-4 border-info-border bg-info-soft dark:bg-[var(--oc-info-solid)]/30 rounded-r-lg p-3">
                             <p className="text-sm text-foreground whitespace-pre-line">{main}</p>
                             {ia && <p className="text-sm text-foreground mt-2"><span className="font-bold">Immediate action taken:</span> <span className="font-bold">{ia}</span></p>}
                           </div>
@@ -895,15 +895,15 @@ export function RiskDetail() {
                   );
                 })()}
             </div>
-            <div className="bg-primary/5 border-2 border-primary/20 p-6 shadow-sm">
+            <div className="bg-primary/5 border border-primary/20 p-6 shadow-sm">
                 <h2 id="rd-origin" className="text-xs  uppercase text-primary mb-4 tracking-widest">Evidence Trail</h2>
                 {/* Trajectory narration — the story of the direction of travel, straight from the
                     SSOT engine's basis, so the trail explains WHY the risk reads as it does. */}
                 {/* Trajectory shown as a direction only — the raw signal-burden maths is not
                     surfaced on the record. */}
                 <div className="mb-4 pb-4 border-b border-primary/20">
-                  <div className="text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Recorded Evidence Trajectory · {((risk as any).trajectory_direction || risk.trajectory) === 'Improving' ? 'Improvement indicated' : ['Deteriorating', 'Critical'].includes((risk as any).trajectory_direction || risk.trajectory) ? 'Deterioration indicated' : 'No material change detected'}</div>
-                  <p className="text-[11px] text-muted-foreground mb-2">Based on linked signals during two equal 14-day periods. This is a governance indicator, not a clinical prediction or confirmation that the risk is controlled.</p>
+                  <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Recorded Evidence Trajectory · {((risk as any).trajectory_direction || risk.trajectory) === 'Improving' ? 'Improvement indicated' : ['Deteriorating', 'Critical'].includes((risk as any).trajectory_direction || risk.trajectory) ? 'Deterioration indicated' : 'No material change detected'}</div>
+                  <p className="text-xs text-muted-foreground mb-2">Based on linked signals during two equal 14-day periods. This is a governance indicator, not a clinical prediction or confirmation that the risk is controlled.</p>
                 </div>
                 {risk.source_cluster_id ? (
                     <div className="space-y-4">
@@ -925,7 +925,7 @@ export function RiskDetail() {
               Description above is a one-line summary; this is what staff actually wrote and
               observed, so opening a risk shows the real evidence, not just a count of signals. */}
           {linkedSignals.length > 0 && (
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <h2 className="text-xs uppercase text-muted-foreground mb-4 tracking-widest">Linked Signals ({linkedSignals.length})</h2>
               <div className="space-y-3">
                 {linkedSignals.map((s: any) => (
@@ -933,13 +933,13 @@ export function RiskDetail() {
                     <div className="flex items-center justify-between gap-3 mb-1">
                       <span className="text-sm font-semibold text-foreground">{s.related_person || s.signal_type || 'Signal'}</span>
                       <div className="flex items-center gap-2 shrink-0">
-                        {s.severity && <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${s.severity === 'Critical' ? 'bg-red-100 text-red-700' : s.severity === 'High' ? 'bg-orange-100 text-orange-700' : 'bg-muted-foreground/10 text-muted-foreground'}`}>{s.severity}</span>}
-                        <span className="text-[11px] text-muted-foreground">{s.entry_date ? new Date(s.entry_date).toLocaleDateString('en-GB') : ''}</span>
+                        {s.severity && <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded ${s.severity === 'Critical' ? 'bg-danger-soft text-danger' : s.severity === 'High' ? 'bg-warning-soft text-warning-ink' : 'bg-muted-foreground/10 text-muted-foreground'}`}>{s.severity}</span>}
+                        <span className="text-xs text-muted-foreground">{s.entry_date ? new Date(s.entry_date).toLocaleDateString('en-GB') : ''}</span>
                       </div>
                     </div>
                     <p className="text-sm text-foreground">{s.description}</p>
                     {s.immediate_action && <p className="text-xs text-muted-foreground mt-1"><span className="font-semibold">Immediate action:</span> {s.immediate_action}</p>}
-                    {s.evidence_url && <p className="text-[11px] text-primary mt-1">Has attached evidence — open the signal to view it.</p>}
+                    {s.evidence_url && <p className="text-xs text-primary mt-1">Has attached evidence — open the signal to view it.</p>}
                   </div>
                 ))}
               </div>
@@ -950,16 +950,16 @@ export function RiskDetail() {
               Effectiveness (it is the consequence you're trying to control). Drives S in the
               Risk Index. Replaces the old free-text impact field. */}
           {!['closed', 'resolved'].includes((risk.status || '').toLowerCase()) && (
-            <div className={`rounded-xl border-2 p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${hasImpact ? 'border-border bg-card' : 'border-amber-400 bg-amber-50'}`}>
+            <div className={`rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${hasImpact ? 'border-border bg-card' : 'border-warning-border bg-warning-soft'}`}>
               <div className="flex-1">
-                <div className="text-sm font-semibold text-foreground">Impact {hasImpact ? '' : <span className="text-amber-700">· required</span>}</div>
+                <div className="text-sm font-semibold text-foreground">Impact {hasImpact ? '' : <span className="text-warning-ink">· required</span>}</div>
                 <div className="text-xs text-muted-foreground">The consequence if this risk materialises — your clinical judgement. Drives the Risk Index.</div>
               </div>
               <div className="flex gap-2">
                 {['High', 'Medium', 'Low'].map((lvl) => (
                   <button key={lvl} onClick={() => rateImpact(lvl)}
                     className={`px-4 py-2 rounded-lg text-sm font-bold uppercase border-2 transition-colors ${risk.impact_rating === lvl
-                      ? (lvl === 'High' ? 'bg-red-600 text-white border-red-600' : lvl === 'Medium' ? 'bg-amber-500 text-white border-amber-500' : 'bg-emerald-600 text-white border-emerald-600')
+                      ? (lvl === 'High' ? 'bg-[var(--oc-danger-solid)] text-white border-danger-border' : lvl === 'Medium' ? 'bg-[var(--oc-warning-solid)] text-white border-warning-border' : 'bg-[var(--oc-success-solid)] text-white border-success-border')
                       : 'bg-card border-border hover:border-primary text-foreground'}`}>
                     {lvl}
                   </button>
@@ -971,24 +971,24 @@ export function RiskDetail() {
           {/* Closed risks: keep the recorded impact visible (read-only) rather than hiding the card
               entirely — the judgement still matters for the audit trail. Reopen to change it. */}
           {['closed', 'resolved'].includes((risk.status || '').toLowerCase()) && hasImpact && (
-            <div className="rounded-xl border-2 border-border bg-card p-4 flex items-center gap-3">
+            <div className="rounded-lg border border-border bg-card p-4 flex items-center gap-3">
               <div className="flex-1">
                 <div className="text-sm font-semibold text-foreground">Impact</div>
                 <div className="text-xs text-muted-foreground">Recorded consequence judgement · Reopen the risk to change it.</div>
               </div>
-              <span className={`px-4 py-2 rounded-lg text-sm font-bold uppercase text-white ${risk.impact_rating === 'High' ? 'bg-red-600' : risk.impact_rating === 'Medium' ? 'bg-amber-500' : 'bg-emerald-600'}`}>
+              <span className={`px-4 py-2 rounded-lg text-sm font-bold uppercase text-white ${risk.impact_rating === 'High' ? 'bg-[var(--oc-danger-solid)]' : risk.impact_rating === 'Medium' ? 'bg-[var(--oc-warning-solid)]' : 'bg-[var(--oc-success-solid)]'}`}>
                 {risk.impact_rating}
               </span>
             </div>
           )}
 
           {/* Actions */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 id="rd-actions" className="text-xl  text-foreground">Controls &amp; Effectiveness</h2>
               <button
                 onClick={() => setShowAddAction(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Add Action
@@ -1010,10 +1010,10 @@ export function RiskDetail() {
                         <div className="flex items-center gap-3 mb-1">
                             <p className=" text-lg">{action.title || action.description}</p>
                             <span
-                            className={`inline-block px-2 py-0.5 text-[10px]  uppercase tracking-widest ${
+                            className={`inline-block px-2 py-0.5 text-xs  uppercase tracking-widest ${
                                 action.status === "Complete" || action.status === "Completed"
                                 ? "bg-primary text-primary-foreground"
-                                : "border-2 border-border"
+                                : "border border-border"
                             }`}
                             >
                             {action.status}
@@ -1055,7 +1055,7 @@ export function RiskDetail() {
                                 <div className={`flex items-center gap-1.5 px-2 py-1 text-xs  uppercase   ${(() => {
                                     const e = (action.effectiveness_outcome || action.effectiveness || '').toLowerCase();
                                     return e === 'effective' ? 'bg-success text-primary-foreground'
-                                      : (e.includes('partial') || e === 'neutral') ? 'bg-amber-500 text-white'
+                                      : (e.includes('partial') || e === 'neutral') ? 'bg-[var(--oc-warning-solid)] text-white'
                                       : 'bg-destructive text-primary-foreground';
                                 })()}`}>
                                     {action.effectiveness_outcome || action.effectiveness}
@@ -1065,7 +1065,7 @@ export function RiskDetail() {
                       </div>
 
                       <div className="ml-4 text-right flex flex-col items-end gap-2">
-                        <p className="text-[10px]  uppercase text-muted-foreground">
+                        <p className="text-xs  uppercase text-muted-foreground">
                             {new Date(action.created_at).toLocaleDateString('en-GB')}
                         </p>
                         
@@ -1073,7 +1073,7 @@ export function RiskDetail() {
                             {(action.status !== 'Complete' && action.status !== 'Completed') && (
                                 <button 
                                     onClick={() => setShowCompletionModal({ id: action.id, title: action.title || action.description })}
-                                    className="text-[10px]  uppercase underline hover:text-primary transition-colors"
+                                    className="text-xs  uppercase underline hover:text-primary transition-colors"
                                 >
                                     Complete Action
                                 </button>
@@ -1085,7 +1085,7 @@ export function RiskDetail() {
                                     value=""
                                     onChange={(e) => reassignAction(action.id, e.target.value)}
                                     title="Reassign to a Team Leader"
-                                    className="text-[10px] uppercase border-2 border-border bg-card px-1 py-1"
+                                    className="text-xs uppercase border border-border bg-card px-1 py-1"
                                 >
                                     <option value="">Reassign…</option>
                                     {teamLeaders.map((tl) => <option key={tl.id} value={tl.id}>{tl.name || `${tl.first_name || ''} ${tl.last_name || ''}`.trim()}</option>)}
@@ -1095,7 +1095,7 @@ export function RiskDetail() {
                             {/* No Team Leaders loaded — explain the empty control instead of hiding it silently (Finding C parity). */}
                             {['REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN'].includes(userRole) && action.status !== 'Complete' && action.status !== 'Completed' && teamLeaders.length === 0 && (
                                 <span
-                                    className="text-[10px] uppercase text-amber-600 self-center"
+                                    className="text-xs uppercase text-warning-ink self-center"
                                     title="No active Team Leaders found to reassign to — ensure a TL is granted the role, active, and mapped to this service (Admin → Users)."
                                 >
                                     No TLs to reassign
@@ -1108,7 +1108,7 @@ export function RiskDetail() {
                               !((userRole === 'REGISTERED_MANAGER' && action.verified_by_rm) || (['DIRECTOR', 'ADMIN', 'SUPER_ADMIN'].includes(userRole) && action.verified_by_ri))) && (
                                 <button 
                                     onClick={() => setShowVerifyAction(action.id)}
-                                    className="text-[10px]  uppercase bg-primary text-primary-foreground px-2 py-1 hover:bg-primary transition-all"
+                                    className="text-xs  uppercase bg-primary text-primary-foreground px-2 py-1 hover:bg-primary transition-all"
                                 >
                                     Verify Action
                                 </button>
@@ -1123,16 +1123,16 @@ export function RiskDetail() {
                                     onClick={() => hasImpact ? (setShowEffectivenessAction(action.id), setEffectivenessIntendedOutcome(action.intended_outcome || ''), setEffectivenessNextReviewDate('')) : (document.getElementById('rd-actions')?.scrollIntoView({ behavior: 'smooth' }), toast.error('Set the risk Impact (High/Medium/Low) first — it sits above Controls & Effectiveness.'))}
                                     disabled={!hasImpact}
                                     title={hasImpact ? 'Rate this control’s effectiveness' : 'Record the risk impact first'}
-                                    className="text-[10px]  uppercase font-bold bg-primary text-primary-foreground px-2 py-1 hover:bg-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="text-xs  uppercase font-bold bg-primary text-primary-foreground px-2 py-1 hover:bg-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {action.effectiveness_outcome === 'Too Early To Assess' ? 'Complete Final Review' : 'Rate Effectiveness'}
                                 </button>
                             )}
                             {(action.status === 'Complete' || action.status === 'Completed') && action.review_requirement === 'COMPLETION_ONLY' && (
-                              <span className="text-[10px] uppercase text-muted-foreground">Completion confirmed · no effectiveness review required</span>
+                              <span className="text-xs uppercase text-muted-foreground">Completion confirmed · no effectiveness review required</span>
                             )}
                             {action.effectiveness_outcome === 'Too Early To Assess' && action.effectiveness_due_at && new Date(action.effectiveness_due_at).getTime() > Date.now() && (
-                              <span className="text-[10px] uppercase text-sky-700">Interim review complete · final review due {new Date(action.effectiveness_due_at).toLocaleDateString('en-GB')}</span>
+                              <span className="text-xs uppercase text-info">Interim review complete · final review due {new Date(action.effectiveness_due_at).toLocaleDateString('en-GB')}</span>
                             )}
                         </div>
                       </div>
@@ -1147,7 +1147,7 @@ export function RiskDetail() {
               the risk reads it here so leadership never writes the same note in two places.
               (Escalation → Risk Register feed.) */}
           {linkedEscalations.length > 0 && (
-            <div className="bg-card border-2 border-border p-6">
+            <div className="bg-card border border-border p-6">
               <h2 className="text-xl text-foreground mb-1">Response — Escalations</h2>
               <p className="text-sm text-muted-foreground mb-4">
                 What leadership is doing about this risk. Manage actions and notes on the escalation —
@@ -1164,10 +1164,10 @@ export function RiskDetail() {
                     <button
                       key={e.id}
                       onClick={() => navigate(`/escalation-log?focus=${e.id}`)}
-                      className="w-full text-left border-2 border-border rounded-lg p-4 hover:border-primary transition-colors"
+                      className="w-full text-left border border-border rounded-lg p-4 hover:border-primary transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <span className={`text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded ${isClosed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{status}</span>
+                        <span className={`text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded ${isClosed ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink'}`}>{status}</span>
                         {daysOpen !== null && !isClosed && <span className="text-xs text-muted-foreground">{daysOpen} day{daysOpen === 1 ? '' : 's'} open</span>}
                       </div>
                       <p className="text-sm text-foreground mt-2">{e.reason || e.risk_title || 'Escalation'}</p>
@@ -1185,12 +1185,12 @@ export function RiskDetail() {
           )}
 
           {/* Timeline */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 id="rd-reviews" className="text-xl  text-foreground">Leadership Decision Log</h2>
               <button
                 onClick={() => setShowAddEvent(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Add Event
@@ -1207,7 +1207,7 @@ export function RiskDetail() {
                     <div className="relative">
                       <div className="w-3 h-3 bg-primary mt-1.5" />
                       {idx < timeline.length - 1 && (
-                        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-gray-300" />
+                        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-[var(--oc-neutral-solid)]" />
                       )}
                     </div>
                     <div className="flex-1 pb-6">
@@ -1248,7 +1248,7 @@ export function RiskDetail() {
           </div>
 
           {/* Risk Details */}
-          <div className="bg-card border-2 border-border p-6">
+          <div className="bg-card border border-border p-6">
             <h2 className="text-xl  mb-4 text-foreground">Risk Details</h2>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -1279,7 +1279,7 @@ export function RiskDetail() {
       {/* Add Action Modal */}
       {showAddAction && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50">
-          <div className="bg-card border-2 border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl  mb-4 text-foreground">Add New Action</h2>
             
             <div className="space-y-4">
@@ -1292,7 +1292,7 @@ export function RiskDetail() {
                       const t = actionTemplates.find((x) => x.id === e.target.value);
                       if (t) setNewAction({ ...newAction, title: t.title, action: t.description || newAction.action });
                     }}
-                    className="w-full px-4 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                    className="w-full px-4 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                   >
                     <option value="">— Choose an action template —</option>
                     {actionTemplates.map((t) => <option key={t.id} value={t.id}>{t.domain_name ? `[${t.domain_name}] ` : ""}{t.title}</option>)}
@@ -1305,7 +1305,7 @@ export function RiskDetail() {
                   type="text"
                   value={newAction.title}
                   onChange={(e) => setNewAction({...newAction, title: e.target.value})}
-                  className="w-full px-4 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-4 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                   placeholder="e.g. Update Care Plan"
                 />
               </div>
@@ -1315,7 +1315,7 @@ export function RiskDetail() {
                 <textarea
                   value={newAction.action}
                   onChange={(e) => setNewAction({...newAction, action: e.target.value})}
-                  className="w-full h-20 px-4 py-3 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
+                  className="w-full h-20 px-4 py-3 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
                   placeholder="Describe the action to be taken..."
                 />
               </div>
@@ -1325,7 +1325,7 @@ export function RiskDetail() {
                 <select
                   value={newAction.assigned_to}
                   onChange={(e) => setNewAction({...newAction, assigned_to: e.target.value})}
-                  className="w-full px-4 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-4 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                 >
                   <option value="">{isStrategicRisk ? 'Select leadership owner…' : 'Auto-assign to service Team Leader'}</option>
                   {eligibleActionOwners.map((tl) => (
@@ -1335,17 +1335,17 @@ export function RiskDetail() {
                   ))}
                 </select>
                 {eligibleActionOwners.length === 0 && !isStrategicRisk && (
-                  <p className="mt-2 text-[11px] text-amber-600">No named Team Leaders available — the action will auto-assign to the service Team Leader. To pick a specific person, ensure a TL is granted the role, active, and mapped to this service (Admin → Users).</p>
+                  <p className="mt-2 text-xs text-warning-ink">No named Team Leaders available — the action will auto-assign to the service Team Leader. To pick a specific person, ensure a TL is granted the role, active, and mapped to this service (Admin → Users).</p>
                 )}
                 {eligibleActionOwners.length === 0 && isStrategicRisk && (
-                  <p className="mt-2 text-[11px] text-red-600">No eligible leadership owner is available. Add or activate an RM, Director or Responsible Individual before creating this action.</p>
+                  <p className="mt-2 text-xs text-danger">No eligible leadership owner is available. Add or activate an RM, Director or Responsible Individual before creating this action.</p>
                 )}
                 {isStrategicRisk && (
-                  <p className="mt-2 text-[11px] text-indigo-700">Strategic and cross-service actions require an explicitly selected leadership owner; they are never auto-assigned to an arbitrary service Team Leader.</p>
+                  <p className="mt-2 text-xs text-info">Strategic and cross-service actions require an explicitly selected leadership owner; they are never auto-assigned to an arbitrary service Team Leader.</p>
                 )}
                 {/* Prevent new work before old work — soft advisory, never a hard block. */}
                 {newAction.assigned_to && (overdueByUser[newAction.assigned_to] ?? 0) >= 3 && (
-                  <p className="mt-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-300 rounded px-2 py-1.5">
+                  <p className="mt-2 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded px-2 py-1.5">
                     ⚠ This person already has {overdueByUser[newAction.assigned_to]} overdue action(s). Consider clearing or reassigning that backlog before adding more routine work.
                   </p>
                 )}
@@ -1356,7 +1356,7 @@ export function RiskDetail() {
                 <select
                   value={newAction.review_requirement}
                   onChange={(e) => setNewAction({...newAction, review_requirement: e.target.value as any, intended_outcome: e.target.value === 'COMPLETION_ONLY' ? '' : newAction.intended_outcome})}
-                  className="w-full px-4 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-4 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                 >
                   <option value="EFFECTIVENESS_REQUIRED">Review whether this worked</option>
                   <option value="COMPLETION_ONLY">Confirm completion only</option>
@@ -1369,7 +1369,7 @@ export function RiskDetail() {
                   <textarea
                     value={newAction.intended_outcome}
                     onChange={(e) => setNewAction({...newAction, intended_outcome: e.target.value})}
-                    className="w-full h-20 px-4 py-3 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
+                    className="w-full h-20 px-4 py-3 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
                     placeholder="What should change if this action works?"
                   />
                   <p className="mt-1 text-xs text-muted-foreground">This becomes the benchmark for the later effectiveness review.</p>
@@ -1383,12 +1383,12 @@ export function RiskDetail() {
                   value={newAction.due_date}
                   min={new Date().toISOString().split('T')[0]}
                   onChange={(e) => setNewAction({...newAction, due_date: e.target.value})}
-                  className="w-full px-4 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-4 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                 />
               </div>
 
               {actions.some((a) => !['Complete', 'Completed', 'Cancelled'].includes(a.status)) && (
-                <div className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="rounded border border-warning-border bg-warning-soft p-3 text-xs text-warning-ink">
                   <p className="font-semibold">Existing open actions for this risk</p>
                   <ul className="mt-1 list-disc pl-4">
                     {actions.filter((a) => !['Complete', 'Completed', 'Cancelled'].includes(a.status)).slice(0, 5).map((a) => (
@@ -1406,14 +1406,14 @@ export function RiskDetail() {
                   setShowAddAction(false);
                   setNewAction({ title: "", action: "", due_date: "", assigned_to: "", review_requirement: "EFFECTIVENESS_REQUIRED", intended_outcome: "" });
                 }}
-                className="px-4 py-2 bg-card text-foreground border-2 border-border hover:bg-muted transition-colors"
+                className="px-4 py-2 bg-card text-foreground border border-border hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddAction}
                 disabled={isSubmitting}
-                className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors disabled:opacity-50"
               >
                 {isSubmitting ? 'Adding...' : 'Add Action'}
               </button>
@@ -1425,7 +1425,7 @@ export function RiskDetail() {
       {/* Add Event Modal */}
       {showAddEvent && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50">
-          <div className="bg-card border-2 border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl  mb-4 text-foreground">Add Timeline Event</h2>
             
             <div className="space-y-4">
@@ -1434,7 +1434,7 @@ export function RiskDetail() {
                 <select
                   value={newEvent.event_type}
                   onChange={(e) => setNewEvent({...newEvent, event_type: e.target.value as any})}
-                  className="w-full px-4 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-4 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                 >
                   <option value="updated">Updated</option>
                   <option value="review">Review</option>
@@ -1449,7 +1449,7 @@ export function RiskDetail() {
                 <textarea
                   value={newEvent.description}
                   onChange={(e) => setNewEvent({...newEvent, description: e.target.value})}
-                  className="w-full h-24 px-4 py-3 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
+                  className="w-full h-24 px-4 py-3 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
                   placeholder="Describe what happened..."
                 />
               </div>
@@ -1461,14 +1461,14 @@ export function RiskDetail() {
                   setShowAddEvent(false);
                   setNewEvent({ event_type: "updated", description: "" });
                 }}
-                className="px-4 py-2 bg-card text-foreground border-2 border-border hover:bg-muted transition-colors"
+                className="px-4 py-2 bg-card text-foreground border border-border hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddEvent}
                 disabled={isSubmittingEvent}
-                className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors disabled:opacity-50"
               >
                 {isSubmittingEvent ? 'Adding...' : 'Add Event'}
               </button>
@@ -1479,7 +1479,7 @@ export function RiskDetail() {
       {/* Verification Modal */}
       {showVerifyAction && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50">
-          <div className="bg-card border-2 border-border p-8 w-full max-w-lg ">
+          <div className="bg-card border border-border p-8 w-full max-w-lg ">
             <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 bg-primary flex items-center justify-center text-primary-foreground  text-2xl">V</div>
                 <div>
@@ -1494,7 +1494,7 @@ export function RiskDetail() {
 
             {(() => { const a = actions.find(x => x.id === showVerifyAction); return a && (a.completion_rationale || a.completion_note) ? (
               <div className="mb-6 p-4 bg-muted/40 border border-border rounded-lg">
-                <p className="text-[10px] uppercase text-muted-foreground mb-1.5 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
+                <p className="text-xs uppercase text-muted-foreground mb-1.5 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
                 {a.completion_rationale && <p className="text-sm text-foreground whitespace-pre-line">{a.completion_rationale}</p>}
                 {a.completion_note && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-line">{a.completion_note}</p>}
               </div>
@@ -1502,11 +1502,11 @@ export function RiskDetail() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-[10px]  uppercase text-muted-foreground mb-1 tracking-widest">Verification Notes</label>
+                <label className="block text-xs  uppercase text-muted-foreground mb-1 tracking-widest">Verification Notes</label>
                 <textarea
                   value={verificationNotes}
                   onChange={(e) => setVerificationNotes(e.target.value)}
-                  className="w-full h-32 px-4 py-3 bg-card border-2 border-border focus:outline-none focus:ring-0 text-lg  resize-none"
+                  className="w-full h-32 px-4 py-3 bg-card border border-input focus:outline-none focus:ring-0 text-lg  resize-none"
                   placeholder="Summarize the verification evidence..."
                 />
               </div>
@@ -1518,7 +1518,7 @@ export function RiskDetail() {
                   setShowVerifyAction(null);
                   setVerificationNotes("");
                 }}
-                className="px-6 py-2 bg-card text-foreground  uppercase tracking-widest border-2 border-border hover:bg-muted transition-all"
+                className="px-6 py-2 bg-card text-foreground  uppercase tracking-widest border border-border hover:bg-muted transition-all"
               >
                 Cancel
               </button>
@@ -1537,7 +1537,7 @@ export function RiskDetail() {
       {/* Effectiveness Modal */}
       {showEffectivenessAction && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50">
-          <div className="bg-card border-2 border-border p-8 w-full max-w-lg ">
+          <div className="bg-card border border-border p-8 w-full max-w-lg ">
             <h2 className="text-2xl  uppercase  tracking-tighter mb-4">Rate Effectiveness</h2>
             <p className="text-sm  mb-6">
                 Did this action effectively mitigate the risk or prevent recurrence?
@@ -1545,14 +1545,14 @@ export function RiskDetail() {
 
             {(() => { const a = actions.find(x => x.id === showEffectivenessAction); return a && (a.completion_rationale || a.completion_note) ? (
               <div className="mb-6 p-4 bg-muted/40 border border-border rounded-lg">
-                <p className="text-[10px] uppercase text-muted-foreground mb-1.5 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
+                <p className="text-xs uppercase text-muted-foreground mb-1.5 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
                 {a.completion_rationale && <p className="text-sm text-foreground whitespace-pre-line">{a.completion_rationale}</p>}
                 {a.completion_note && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-line">{a.completion_note}</p>}
               </div>
             ) : null; })()}
 
             <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Intended outcome</label>
-            <textarea value={effectivenessIntendedOutcome} onChange={(e) => setEffectivenessIntendedOutcome(e.target.value)} rows={2} placeholder="What should have changed if this action worked?" className="w-full border-2 border-border bg-card p-3 text-sm mb-4 focus:outline-none focus:border-primary" />
+            <textarea value={effectivenessIntendedOutcome} onChange={(e) => setEffectivenessIntendedOutcome(e.target.value)} rows={2} placeholder="What should have changed if this action worked?" className="w-full border border-input bg-card p-3 text-sm mb-4 focus:outline-none focus:border-primary" />
 
             <div className="flex gap-3 mb-8">
                 <button
@@ -1566,7 +1566,7 @@ export function RiskDetail() {
                 <button
                     onClick={() => setEffectivenessRating('Partially Effective')}
                     className={`flex-1 py-3 text-sm uppercase tracking-wide border-2 transition-all ${
-                        effectivenessRating === 'Partially Effective' ? 'bg-amber-500 text-white border-amber-500' : 'bg-card text-foreground border-border hover:bg-muted'
+                        effectivenessRating === 'Partially Effective' ? 'bg-[var(--oc-warning-solid)] text-white border-warning-border' : 'bg-card text-foreground border-border hover:bg-muted'
                     }`}
                 >
                     Partially
@@ -1581,7 +1581,7 @@ export function RiskDetail() {
                 </button>
                 <button
                     onClick={() => setEffectivenessRating('Too Early To Assess')}
-                    className={`flex-1 py-3 text-sm uppercase tracking-wide border-2 transition-all ${effectivenessRating === 'Too Early To Assess' ? 'bg-sky-600 text-white border-sky-600' : 'bg-card text-foreground border-border hover:bg-muted'}`}
+                    className={`flex-1 py-3 text-sm uppercase tracking-wide border-2 transition-all ${effectivenessRating === 'Too Early To Assess' ? 'bg-[var(--oc-info-solid)] text-white border-info-border' : 'bg-card text-foreground border-border hover:bg-muted'}`}
                 >
                     Too Early
                 </button>
@@ -1593,15 +1593,15 @@ export function RiskDetail() {
               onChange={(e) => setEffectivenessEvidence(e.target.value)}
               rows={4}
               placeholder="What evidence shows this control worked (or didn't)? e.g. MAR audit over 7 days, zero recurrences."
-              className="w-full border-2 border-border bg-card p-3 text-sm mb-1 focus:outline-none focus:border-primary"
+              className="w-full border border-input bg-card p-3 text-sm mb-1 focus:outline-none focus:border-primary"
             />
             {(() => { const ra = actions.find((x) => x.id === showEffectivenessAction); const sched = ra?.effectiveness_due_at; return !!sched && new Date(sched).getTime() > Date.now(); })() && <div className="mb-4">
-              <div className="text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-200 rounded px-2 py-1 mb-2 inline-block">Reviewing before scheduled date</div>
+              <div className="text-xs font-semibold text-warning-ink bg-warning-soft border border-warning-border rounded px-2 py-1 mb-2 inline-block">Reviewing before scheduled date</div>
               <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Why are you reviewing before the scheduled date?</label>
-              <textarea value={effectivenessEarlyReason} onChange={(e) => setEffectivenessEarlyReason(e.target.value)} rows={2} className="w-full border-2 border-border bg-card p-3 text-sm" placeholder="Explain what has changed or why an assessment is needed now." />
+              <textarea value={effectivenessEarlyReason} onChange={(e) => setEffectivenessEarlyReason(e.target.value)} rows={2} className="w-full border border-input bg-card p-3 text-sm" placeholder="Explain what has changed or why an assessment is needed now." />
             </div>}
-            {(effectivenessRating === 'Too Early To Assess' || effectivenessRating === 'Not Effective' || effectivenessRating === 'Partially Effective') && <div className="mb-4"><label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">{effectivenessRating === 'Too Early To Assess' ? 'Next review date' : effectivenessRating === 'Not Effective' ? 'Re-review date (required)' : 'Re-review date (optional)'}</label><input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={effectivenessNextReviewDate} onChange={(e) => setEffectivenessNextReviewDate(e.target.value)} className="w-full border-2 border-border bg-card p-3 text-sm" /></div>}
-            {effectivenessRating === 'Too Early To Assess' && <div className="mb-4"><label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">What evidence is still needed?</label><textarea value={effectivenessEvidenceStillNeeded} onChange={(e) => setEffectivenessEvidenceStillNeeded(e.target.value)} rows={2} className="w-full border-2 border-border bg-card p-3 text-sm" placeholder="What would let you reach a final judgement next time?" /></div>}
+            {(effectivenessRating === 'Too Early To Assess' || effectivenessRating === 'Not Effective' || effectivenessRating === 'Partially Effective') && <div className="mb-4"><label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">{effectivenessRating === 'Too Early To Assess' ? 'Next review date' : effectivenessRating === 'Not Effective' ? 'Re-review date (required)' : 'Re-review date (optional)'}</label><input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={effectivenessNextReviewDate} onChange={(e) => setEffectivenessNextReviewDate(e.target.value)} className="w-full border border-input bg-card p-3 text-sm" /></div>}
+            {effectivenessRating === 'Too Early To Assess' && <div className="mb-4"><label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">What evidence is still needed?</label><textarea value={effectivenessEvidenceStillNeeded} onChange={(e) => setEffectivenessEvidenceStillNeeded(e.target.value)} rows={2} className="w-full border border-input bg-card p-3 text-sm" placeholder="What would let you reach a final judgement next time?" /></div>}
 
             <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Supporting document <span className="text-muted-foreground normal-case tracking-normal">(optional · JPG or PDF)</span></label>
             <input
@@ -1610,12 +1610,12 @@ export function RiskDetail() {
               onChange={(e) => setEffectivenessFile(e.target.files?.[0] || null)}
               className="w-full text-sm mb-1 file:mr-3 file:py-2 file:px-4 file:border-0 file:bg-primary file:text-primary-foreground file:uppercase file:tracking-widest file:text-xs hover:file:bg-primary/90"
             />
-            {effectivenessFile && <p className="text-[11px] text-muted-foreground mb-6">{effectivenessFile.name} · {(effectivenessFile.size / 1024).toFixed(0)} KB</p>}
+            {effectivenessFile && <p className="text-xs text-muted-foreground mb-6">{effectivenessFile.name} · {(effectivenessFile.size / 1024).toFixed(0)} KB</p>}
 
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => { setShowEffectivenessAction(null); setEffectivenessEvidence(""); setEffectivenessIntendedOutcome(""); setEffectivenessNextReviewDate(""); setEffectivenessEarlyReason(""); setEffectivenessEvidenceStillNeeded(""); setEffectivenessFile(null); }}
-                className="px-6 py-2 bg-card text-foreground  uppercase tracking-widest border-2 border-border hover:bg-muted transition-all"
+                className="px-6 py-2 bg-card text-foreground  uppercase tracking-widest border border-border hover:bg-muted transition-all"
               >
                 Cancel
               </button>
@@ -1642,7 +1642,7 @@ export function RiskDetail() {
       {/* Escalate Modal */}
       {showEscalateModal && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50">
-          <div className="bg-card border-2 border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl mb-4 text-foreground font-semibold">Escalate Risk</h2>
             
             <div className="space-y-4">
@@ -1652,7 +1652,7 @@ export function RiskDetail() {
                   name="reason"
                   value={escalationReason}
                   onChange={(e) => setEscalationReason(e.target.value)}
-                  className="w-full h-24 px-4 py-3 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
+                  className="w-full h-24 px-4 py-3 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
                   placeholder="Summarize the reason for escalation..."
                 />
               </div>
@@ -1664,14 +1664,14 @@ export function RiskDetail() {
                   setShowEscalateModal(false);
                   setEscalationReason("");
                 }}
-                className="px-4 py-2 bg-card text-foreground border-2 border-border hover:bg-muted transition-colors"
+                className="px-4 py-2 bg-card text-foreground border border-border hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleEscalate}
                 disabled={isEscalating || !escalationReason}
-                className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[#008394] transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors disabled:opacity-50"
               >
                 {isEscalating ? 'Escalating...' : 'Submit'}
               </button>
@@ -1682,14 +1682,14 @@ export function RiskDetail() {
 
       {showCloseModal && (
         <div className="fixed inset-0 backdrop-blur-md bg-primary/30 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border-2 border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl mb-1 text-foreground font-semibold">Close Risk</h2>
             <p className="text-xs text-muted-foreground mb-4">Task completion does not close a risk. Closure requires a Risk Review confirming the underlying risk has genuinely reduced, then a verdict. A 60-day recurrence window opens automatically.</p>
 
             {/* Chapter 6 — the four-question Risk Review, derived from evidence. */}
             {closureReview && (
-              <div className="mb-4 rounded-lg border-2 border-border p-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Risk Review</div>
+              <div className="mb-4 rounded-lg border border-border p-3">
+                <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Risk Review</div>
                 {[
                   ["Are all required actions complete?", closureReview.questions?.actions_complete, `${closureReview.detail?.actions_open ?? 0} open`],
                   ["Have interventions been effective?", closureReview.questions?.interventions_effective, `${closureReview.detail?.effective_controls ?? 0} rated effective`],
@@ -1698,14 +1698,14 @@ export function RiskDetail() {
                 ].map(([q, ok, detail]: any, i: number) => (
                   <div key={i} className="flex items-center justify-between gap-2 py-1 text-sm">
                     <span className="text-foreground">{q}</span>
-                    <span className={`text-xs font-medium whitespace-nowrap ${ok ? "text-emerald-600" : "text-amber-600"}`}>{ok ? "✓" : "!"} {detail}</span>
+                    <span className={`text-xs font-medium whitespace-nowrap ${ok ? "text-success-ink" : "text-warning-ink"}`}>{ok ? "✓" : "!"} {detail}</span>
                   </div>
                 ))}
-                <p className="text-[11px] text-muted-foreground mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Evidence scope: signals linked to this risk/source pattern · canonical trajectory {closureReview.detail?.trajectory_calculation_version || "trajectory-v3"}
                 </p>
                 {closureReview.eligible && (
-                  <p className="text-xs text-emerald-600 mt-2 border-t border-border pt-2">Canonical linked-risk evidence passed the closure gate. The RM may now record a verdict and rationale.</p>
+                  <p className="text-xs text-success-ink mt-2 border-t border-border pt-2">Canonical linked-risk evidence passed the closure gate. The RM may now record a verdict and rationale.</p>
                 )}
               </div>
             )}
@@ -1732,7 +1732,7 @@ export function RiskDetail() {
               steps.push({ text: "Review the resolution verdict.", onClick: () => verdictSelectRef.current?.focus() });
               return (
                 <div className="mb-4 rounded-lg border bg-teal-50 border-teal-200 p-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-teal-800 mb-2">What to check before closing the risk</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-teal-800 mb-2">What to check before closing the risk</div>
                   <ol className="list-decimal list-inside space-y-1.5 text-sm text-foreground">
                     {steps.map((step, i) => (
                       <li key={i}>
@@ -1761,7 +1761,7 @@ export function RiskDetail() {
                   ref={verdictSelectRef}
                   value={closeVerdict}
                   onChange={(e) => setCloseVerdict(e.target.value)}
-                  className="w-full px-3 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-3 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                 >
                   <option value="">Choose a verdict…</option>
                   <option value="__monitor__">Continue monitoring — keep risk open</option>
@@ -1773,10 +1773,10 @@ export function RiskDetail() {
                   <option value="Tolerated — risk accepted" disabled={closureReview && !closureReview.eligible}>Tolerated — risk accepted</option>
                 </select>
                 {closeVerdict === "__monitor__" && (
-                  <p className="text-[11px] text-muted-foreground mt-1">Records your review and keeps the risk open — use this when it is not yet ready to close (e.g. signals still within the recurrence window). It completes the risk-review obligation so weekly governance can proceed.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Records your review and keeps the risk open — use this when it is not yet ready to close (e.g. signals still within the recurrence window). It completes the risk-review obligation so weekly governance can proceed.</p>
                 )}
                 {closeVerdict === "Resolved — controls effective" && (
-                  <p className="text-[11px] text-amber-600 mt-1">Allowed only if a control on this risk has been rated Effective.</p>
+                  <p className="text-xs text-warning-ink mt-1">Allowed only if a control on this risk has been rated Effective.</p>
                 )}
               </div>
               {closeVerdict === "__monitor__" && (
@@ -1784,7 +1784,7 @@ export function RiskDetail() {
                   <label className="block mb-2 text-foreground text-sm">Next review date</label>
                   <input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
                     value={monitorDate} onChange={(e) => setMonitorDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground" />
+                    className="w-full px-3 py-2 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground" />
                 </div>
               )}
               <div>
@@ -1792,7 +1792,7 @@ export function RiskDetail() {
                 <textarea
                   value={closeReason}
                   onChange={(e) => setCloseReason(e.target.value)}
-                  className="w-full h-24 px-4 py-3 bg-card border-2 border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
+                  className="w-full h-24 px-4 py-3 bg-card border border-input focus:outline-none focus:ring-2 focus:ring-ring text-foreground resize-none"
                   placeholder="Why is this risk being closed, and how do you know it is resolved?"
                 />
               </div>
@@ -1800,7 +1800,7 @@ export function RiskDetail() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => { setShowCloseModal(false); setCloseVerdict(""); setCloseReason(""); setMonitorDate(""); }}
-                className="px-4 py-2 bg-card text-foreground border-2 border-border hover:bg-muted transition-colors"
+                className="px-4 py-2 bg-card text-foreground border border-border hover:bg-muted transition-colors"
               >
                 Cancel
               </button>

@@ -440,9 +440,9 @@ export function DailyOversightBoard() {
   // ---- KPI card ----
   const prioBadge = (p?: string) => {
     const v = String(p || "").toUpperCase();
-    if (v.includes("HIGH") || v.includes("CRIT") || v.includes("URGENT")) return { label: "HIGH", cls: "bg-red-500 text-white" };
-    if (v.includes("MED") || v.includes("MOD")) return { label: "MEDIUM", cls: "bg-amber-500 text-white" };
-    return { label: "LOW", cls: "bg-blue-500 text-white" };
+    if (v.includes("HIGH") || v.includes("CRIT") || v.includes("URGENT")) return { label: "HIGH", cls: "bg-[var(--oc-danger-solid)] text-white" };
+    if (v.includes("MED") || v.includes("MOD")) return { label: "MEDIUM", cls: "bg-[var(--oc-warning-solid)] text-white" };
+    return { label: "LOW", cls: "bg-[var(--oc-info-solid)] text-white" };
   };
   const dueLabel = (a: any) => {
     if (!a.due_date) return "—";
@@ -481,16 +481,16 @@ export function DailyOversightBoard() {
             </button>
             {houses.length > 1 && (
               <div>
-                <label className="text-[11px] text-muted-foreground block mb-1">Service</label>
-                <select value={selectedHouseId} onChange={(e) => setSelectedHouseId(e.target.value)} className="p-2.5 border-2 border-border rounded-lg bg-background text-sm min-w-[200px]">
+                <label className="text-xs text-muted-foreground block mb-1">Service</label>
+                <select value={selectedHouseId} onChange={(e) => setSelectedHouseId(e.target.value)} className="p-2.5 border border-input rounded-lg bg-background text-sm min-w-[200px]">
                   {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                 </select>
               </div>
             )}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">Review date</label>
+              <label className="text-xs text-muted-foreground block mb-1">Review date</label>
               <input type="date" value={reviewDate} max={isoToday()} onChange={(e) => setReviewDate(e.target.value || isoToday())}
-                title="Draft or play back the team brief for this date" className="p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+                title="Draft or play back the team brief for this date" className="p-2.5 border border-input rounded-lg bg-background text-sm" />
             </div>
             <button onClick={() => { setIsLoading(true); loadDashboard(selectedHouseId); }} className="text-sm text-primary flex items-center gap-1.5 h-[42px]"><RefreshCw size={15} /> Refresh</button>
           </div>
@@ -506,8 +506,8 @@ export function DailyOversightBoard() {
           ] as const).map((s, i) => (
             <li key={s.key}>
               <button type="button" onClick={() => s.ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className={`w-full text-left flex items-center gap-2.5 rounded-lg border px-3 py-2.5 ${s.done ? "border-emerald-300 bg-emerald-50" : "border-border bg-card"}`}>
-                <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.done ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : i + 1}</span>
+                className={`w-full text-left flex items-center gap-2.5 rounded-lg border px-3 py-2.5 ${s.done ? "border-success-border bg-success-soft" : "border-border bg-card"}`}>
+                <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.done ? "bg-[var(--oc-success-solid)] text-white" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : i + 1}</span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-foreground truncate">{s.label}</span>
                   <span className="block text-xs text-muted-foreground">{s.status}</span>
@@ -520,13 +520,13 @@ export function DailyOversightBoard() {
         {/* Collapsed service-context strip (item 7) — replaces the four KPI cards, the actions
             table and the escalations list with a one-line summary; expand to see the detail.
             Same data already loaded above (no new endpoints); Remind stays on the same endpoint. */}
-        <div className="bg-card border border-border rounded-xl">
+        <div className="bg-card border border-border rounded-lg">
           <button type="button" onClick={() => setContextOpen((o) => !o)} aria-expanded={contextOpen}
             className="w-full flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left">
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              <span><strong className={actionsDueOrOverdue > 0 ? "text-red-600" : "text-foreground"}>{actionsDueOrOverdue}</strong> <span className="text-muted-foreground">actions due/overdue</span></span>
+              <span><strong className={actionsDueOrOverdue > 0 ? "text-danger" : "text-foreground"}>{actionsDueOrOverdue}</strong> <span className="text-muted-foreground">actions due/overdue</span></span>
               <span><strong className="text-foreground">{openActions}</strong> <span className="text-muted-foreground">open actions</span></span>
-              <span><strong className={openEsc > 0 ? "text-amber-700" : "text-foreground"}>{openEsc}</strong> <span className="text-muted-foreground">open escalations</span></span>
+              <span><strong className={openEsc > 0 ? "text-warning-ink" : "text-foreground"}>{openEsc}</strong> <span className="text-muted-foreground">open escalations</span></span>
               <span><strong className="text-foreground">{highPriority.length}</strong> <span className="text-muted-foreground">high priority (48h)</span></span>
             </div>
             <span className="text-sm font-medium text-primary shrink-0">{contextOpen ? "Hide service context" : "Show service context"}</span>
@@ -555,18 +555,18 @@ export function DailyOversightBoard() {
                         : navigate("/risk-register");
                       return (
                         <div key={a.id || i} onClick={go}
-                          className="p-3 rounded-lg border-2 border-border hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer">
+                          className="p-3 rounded-lg border border-border hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer">
                           <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${b.cls}`}>{b.label}</span>
+                            <span className={`text-xs font-bold px-2 py-0.5 rounded ${b.cls}`}>{b.label}</span>
                             <div className="flex items-center gap-2">
-                              <span className={due === "Overdue" || due === "Today" ? "text-xs text-red-600 font-medium whitespace-nowrap" : "text-xs text-muted-foreground whitespace-nowrap"}>{due}</span>
+                              <span className={due === "Overdue" || due === "Today" ? "text-xs text-danger font-medium whitespace-nowrap" : "text-xs text-muted-foreground whitespace-nowrap"}>{due}</span>
                               {a.assigned_to ? (
-                                <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-[11px] font-medium text-primary border border-primary/40 rounded-full px-2.5 py-1 hover:bg-primary/10 whitespace-nowrap">Remind</button>
+                                <button onClick={(e) => { e.stopPropagation(); remindAction(a); }} className="text-xs font-medium text-primary border border-primary/40 rounded-full px-2.5 py-1 hover:bg-primary/10 whitespace-nowrap">Remind</button>
                               ) : null}
                             </div>
                           </div>
                           <div className="text-sm font-medium text-foreground">{a.title || a.action || "Action"}</div>
-                          <div className="text-xs mt-1">{a.assigned_to_name ? <span className="text-muted-foreground">Owner: {a.assigned_to_name}</span> : <span className="text-red-600 font-medium">Unassigned</span>}</div>
+                          <div className="text-xs mt-1">{a.assigned_to_name ? <span className="text-muted-foreground">Owner: {a.assigned_to_name}</span> : <span className="text-danger font-medium">Unassigned</span>}</div>
                         </div>
                       );
                     })}
@@ -587,7 +587,7 @@ export function DailyOversightBoard() {
             Service/date are chosen once, in the shared bar above (item 2); leadership can still
             browse any service/past date from there to play back a previously signed-off brief. */}
         <div ref={briefRef}>
-          <div className="bg-card border-2 border-border rounded-xl p-5">
+          <div className="bg-card border border-border rounded-lg p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-primary uppercase tracking-wide flex items-center gap-2"><Users size={15} /> Team Brief <span className="normal-case font-semibold text-muted-foreground">· for Team Leaders</span></h3>
               <button onClick={generateNarrative} disabled={aiBusy || !!signedOff || isHistoricalDate} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold disabled:opacity-50">
@@ -595,10 +595,10 @@ export function DailyOversightBoard() {
               </button>
             </div>
             {signedOff && reviewDate !== isoToday() && (
-              <div className="mb-3 text-[11px] text-muted-foreground bg-muted/40 rounded px-2 py-1">Viewing the signed-off brief for {prettyDay(reviewDate)} — read only.</div>
+              <div className="mb-3 text-xs text-muted-foreground bg-muted/40 rounded px-2 py-1">Viewing the signed-off brief for {prettyDay(reviewDate)} — read only.</div>
             )}
             {!signedOff && isHistoricalDate && (
-              <div className="mb-3 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">No signed record exists for this date. Historical dates cannot be backdated; select today to record a new review.</div>
+              <div className="mb-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded px-2 py-1">No signed record exists for this date. Historical dates cannot be backdated; select today to record a new review.</div>
             )}
             {!materialChange && !signedOff && (
               <p className="text-xs text-muted-foreground bg-muted/40 rounded-lg p-2.5 mb-2">No material change today — Team Leaders will see "No new governance priorities today. Continue with existing actions." You can still record a brief below.</p>
@@ -607,14 +607,14 @@ export function DailyOversightBoard() {
               <p className="text-xs text-muted-foreground bg-primary/5 border border-primary/20 rounded-lg p-2.5 mb-2">Review the signals and save your decisions first — then press <span className="font-semibold text-primary">Generate draft</span> to draft the Team Brief. Check it before publishing.</p>
             )}
             <textarea ref={noteRef} value={dailyNote} onChange={(e) => setDailyNote(e.target.value)} disabled={!!signedOff || isHistoricalDate}
-              className="w-full h-64 p-4 border-2 border-border rounded-lg bg-background text-sm leading-7 disabled:opacity-70"
+              className="w-full h-64 p-4 border border-input rounded-lg bg-background text-sm leading-7 disabled:opacity-70"
               placeholder={aiBusy ? "Drafting today's team brief…" : "Today's priorities, emerging concerns and immediate actions for Team Leaders — grounded in the signals and actions above."} />
 
             {signedOff ? (
-              <div className="mt-4 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-                <div className="flex items-center gap-2 text-emerald-700"><CheckCircle2 size={18} /><span className="font-semibold">Team Brief published</span></div>
+              <div className="mt-4 p-4 rounded-lg bg-[var(--oc-success-solid)]/10 border border-success-border/30">
+                <div className="flex items-center gap-2 text-success-ink"><CheckCircle2 size={18} /><span className="font-semibold">Team Brief published</span></div>
                 <p className="text-sm text-muted-foreground mt-1">Signed by: {signedOff.by} · {signedOff.at}</p>
-                <p className="text-[11px] text-muted-foreground mt-1">This signed brief and its updates remain available in history.</p>
+                <p className="text-xs text-muted-foreground mt-1">This signed brief and its updates remain available in history.</p>
                 {!isHistoricalDate && (
                   <div className="mt-3 flex items-center gap-2 flex-wrap">
                     {/* Signing locks the record, not the RM's ability to respond. This re-enables the
@@ -624,11 +624,11 @@ export function DailyOversightBoard() {
                     {signedLogId && (
                       <button onClick={() => setAddendumOpen(true)} className="text-xs font-medium text-primary border border-primary/40 rounded px-3 py-1.5 hover:bg-primary/10">+ Add signed update</button>
                     )}
-                    <span className="text-[11px] text-muted-foreground">Decide signals that arrived or fell due after publication — the published brief is never reopened; attest them with a signed update.</span>
+                    <span className="text-xs text-muted-foreground">Decide signals that arrived or fell due after publication — the published brief is never reopened; attest them with a signed update.</span>
                   </div>
                 )}
                 {postSignoffReview && (
-                  <p className="text-[11px] text-amber-700 mt-2">Post-publication review is open above. Record your decisions, then add a signed update to attest them.</p>
+                  <p className="text-xs text-warning-ink mt-2">Post-publication review is open above. Record your decisions, then add a signed update to attest them.</p>
                 )}
               </div>
             ) : (
@@ -642,10 +642,10 @@ export function DailyOversightBoard() {
                   <span>Have you checked the brief and confirmed the instructions are accurate? You can edit it directly above before publishing — you remain accountable for the signed record.</span>
                 </p>
                 <div className="flex items-center gap-3 flex-wrap">
-                  <button onClick={() => setShowPreview(true)} disabled={!dailyNote.trim()} className="flex items-center gap-2 px-4 py-2 border-2 border-primary/40 text-primary rounded-lg text-sm font-medium disabled:opacity-50">
+                  <button onClick={() => setShowPreview(true)} disabled={!dailyNote.trim()} className="flex items-center gap-2 px-4 py-2 border border-primary/40 text-primary rounded-lg text-sm font-medium disabled:opacity-50">
                     <Search size={16} /> Preview Team Brief
                   </button>
-                  <button onClick={handleSignOff} disabled={isSigningOff || !dailyNote.trim() || isHistoricalDate} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+                  <button onClick={handleSignOff} disabled={isSigningOff || !dailyNote.trim() || isHistoricalDate} className="flex items-center gap-2 px-4 py-2 bg-[var(--oc-success-solid)] text-white rounded-lg text-sm font-semibold disabled:opacity-50">
                     <CheckCircle2 size={16} /> {isSigningOff ? "Signing…" : "Sign & publish Team Brief"}
                   </button>
                 </div>
@@ -660,7 +660,7 @@ export function DailyOversightBoard() {
       {/* Report preview before sign-off — a full, readable rendering of both narratives. */}
       {showPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowPreview(false)}>
-          <div className="bg-card w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-xl shadow-2xl border border-border" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-lg shadow-2xl border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-card border-b border-border px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-semibold text-foreground">Daily Governance Report — {house?.name || "Service"}</h3>
@@ -670,13 +670,13 @@ export function DailyOversightBoard() {
             </div>
             <div className="px-6 py-5 space-y-6">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-widest text-primary mb-2">Team Brief <span className="normal-case font-normal text-muted-foreground">(for Team Leaders)</span></div>
-                <div className="text-[15px] leading-8 text-foreground whitespace-pre-wrap">{materialChange ? (dailyNote || "—") : "No new governance priorities today. Continue with existing actions."}</div>
+                <div className="text-xs font-bold uppercase tracking-widest text-primary mb-2">Team Brief <span className="normal-case font-normal text-muted-foreground">(for Team Leaders)</span></div>
+                <div className="text-sm leading-8 text-foreground whitespace-pre-wrap">{materialChange ? (dailyNote || "—") : "No new governance priorities today. Continue with existing actions."}</div>
               </div>
             </div>
             <div className="sticky bottom-0 bg-card border-t border-border px-6 py-4 flex justify-end gap-3">
-              <button onClick={() => setShowPreview(false)} className="px-4 py-2 rounded-lg border-2 border-border text-sm">Keep editing</button>
-              <button onClick={() => { setShowPreview(false); handleSignOff(); }} disabled={isSigningOff || !dailyNote.trim()} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+              <button onClick={() => setShowPreview(false)} className="px-4 py-2 rounded-lg border border-border text-sm">Keep editing</button>
+              <button onClick={() => { setShowPreview(false); handleSignOff(); }} disabled={isSigningOff || !dailyNote.trim()} className="px-4 py-2 rounded-lg bg-[var(--oc-success-solid)] text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
                 <CheckCircle2 size={16} /> Sign & publish Team Brief
               </button>
             </div>
@@ -686,7 +686,7 @@ export function DailyOversightBoard() {
 
       {addendumOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !addendumSaving && setAddendumOpen(false)}>
-          <div className="bg-card border border-border rounded-xl shadow-2xl w-full max-w-lg p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-lg p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-semibold text-lg">Add signed update</h3>
             <p className="text-sm text-muted-foreground mt-1">The published brief is not reopened. Record any late decision through the signal queue first, then sign this update describing what changed.</p>
             <label className="block text-sm font-medium mt-4 mb-1">What has changed since publication?</label>

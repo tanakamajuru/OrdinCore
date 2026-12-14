@@ -18,7 +18,7 @@ export function Effectiveness() {
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20 max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><TrendingUp size={22} /></div>
+          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><TrendingUp size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Action Effectiveness</h1>
             <p className="text-sm text-muted-foreground">Recorded effectiveness reviews, supporting evidence and scheduled follow-up.</p>
@@ -45,20 +45,20 @@ export function Effectiveness() {
             previous_risk_id link at all). That third recurrence path is not detected by this
             metric and is left as an explicit, flagged gap rather than guessed at. */}
         {rer && (
-          <div className="mb-5 bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-sm">
+          <div className="mb-5 bg-card border border-border rounded-lg p-4 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg shrink-0"><CheckCircle2 className="w-5 h-5" /></div>
+              <div className="p-2 bg-success-soft text-success-ink rounded-lg shrink-0"><CheckCircle2 className="w-5 h-5" /></div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Recurrence following risk closure</p>
                 <p className="text-sm text-foreground">Of mature resolved risks (those past the {rer.observation_window_days || 60}-day observation window), how many show a linked recurrence via an explicit successor risk. Not proof of control, action effectiveness or regulatory assurance — secondary to operational reviews.</p>
-                {rer.summary && <p className="text-[11px] text-muted-foreground mt-1">{rer.summary}</p>}
+                {rer.summary && <p className="text-xs text-muted-foreground mt-1">{rer.summary}</p>}
               </div>
             </div>
             <div className="text-right shrink-0 pl-4">
               <p className="text-2xl font-semibold text-foreground">{rer.rate == null ? "—" : `No linked recurrence: ${rer.rate}%`}</p>
-              <p className="text-[11px] text-muted-foreground">{rer.stayed}/{rer.resolved} mature</p>
-              {Number(rer.pending_observation || 0) > 0 && <p className="text-[11px] text-amber-600">{rer.pending_observation} under observation</p>}
-              {(rer.evidence_base === 'limited' || rer.evidence_base === 'none') && <p className="text-[11px] text-red-600">Limited evidence base</p>}
+              <p className="text-xs text-muted-foreground">{rer.stayed}/{rer.resolved} mature</p>
+              {Number(rer.pending_observation || 0) > 0 && <p className="text-xs text-warning-ink">{rer.pending_observation} under observation</p>}
+              {(rer.evidence_base === 'limited' || rer.evidence_base === 'none') && <p className="text-xs text-danger">Limited evidence base</p>}
             </div>
           </div>
         )}

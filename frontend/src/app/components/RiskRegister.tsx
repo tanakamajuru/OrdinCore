@@ -15,17 +15,17 @@ import { CanonicalEvidenceStrip } from "./canonical/CanonicalEvidenceStrip";
 type Tab = "active" | "strategic" | "emerging" | "closed";
 
 const POSITION_TONE: Record<string, string> = {
-  Improving: "bg-emerald-100 text-emerald-700",
-  Stable: "bg-sky-100 text-sky-700",
-  "Emerging Concern": "bg-amber-100 text-amber-700",
-  Escalating: "bg-orange-100 text-orange-700",
-  Critical: "bg-red-100 text-red-700",
+  Improving: "bg-success-soft text-success-ink",
+  Stable: "bg-info-soft text-info",
+  "Emerging Concern": "bg-warning-soft text-warning-ink",
+  Escalating: "bg-warning-soft text-warning-ink",
+  Critical: "bg-danger-soft text-danger",
 };
 
 function TrajIcon({ t }: { t: string }) {
   const v = (t || "").toLowerCase();
-  if (v.includes("improv")) return <TrendingDown className="w-4 h-4 text-emerald-600" />;
-  if (v.includes("deteriorat") || v.includes("escalat") || v.includes("critical") || v.includes("worsen")) return <TrendingUp className="w-4 h-4 text-red-600" />;
+  if (v.includes("improv")) return <TrendingDown className="w-4 h-4 text-success-ink" />;
+  if (v.includes("deteriorat") || v.includes("escalat") || v.includes("critical") || v.includes("worsen")) return <TrendingUp className="w-4 h-4 text-danger" />;
   return <Minus className="w-4 h-4 text-muted-foreground" />;
 }
 
@@ -142,17 +142,17 @@ export function RiskRegister() {
   // Bordered KPI cards matching the Daily Oversight board (coloured top border + number).
   const Stat = ({ label, value, tone }: { label: string; value: any; tone?: string }) => {
     const tones: Record<string, { top: string; text: string }> = {
-      orange: { top: "border-t-orange-500", text: "text-orange-600" },
-      red: { top: "border-t-red-500", text: "text-red-600" },
-      sky: { top: "border-t-sky-500", text: "text-sky-600" },
-      emerald: { top: "border-t-emerald-500", text: "text-emerald-600" },
+      orange: { top: "border-t-orange-500", text: "text-warning-ink" },
+      red: { top: "border-t-red-500", text: "text-danger" },
+      sky: { top: "border-t-sky-500", text: "text-info" },
+      emerald: { top: "border-t-emerald-500", text: "text-success-ink" },
       slate: { top: "border-t-slate-400", text: "text-foreground" },
     };
     const t = tones[tone || "slate"] || tones.slate;
     return (
-      <div className={`bg-card border border-border border-t-4 ${t.top} rounded-xl p-3 text-center`}>
+      <div className={`bg-card border border-border border-t-4 ${t.top} rounded-lg p-3 text-center`}>
         <div className={`text-2xl font-semibold ${t.text}`}>{value}</div>
-        <div className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</div>
+        <div className="text-xs text-muted-foreground uppercase tracking-wide">{label}</div>
       </div>
     );
   };
@@ -201,7 +201,7 @@ export function RiskRegister() {
         )}
 
         {/* Register table */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+        <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
           {isLoading ? (
             <div className="p-10 text-center text-muted-foreground">Loading oversight register…</div>
           ) : rows.length === 0 ? (
@@ -229,8 +229,8 @@ export function RiskRegister() {
                       <td className="py-2.5 px-3 font-medium max-w-[260px] truncate">{r.concern}</td>
                       <td className="px-2">
                         {r.impact
-                          ? <span className={`text-xs font-medium rounded px-2 py-0.5 ${r.impact === "High" ? "bg-red-100 text-red-700" : r.impact === "Medium" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>{r.impact}</span>
-                          : <span className="text-[10px] font-medium rounded px-2 py-0.5 bg-amber-100 text-amber-700" title="Impact not yet set — open the risk to rate it">Set</span>}
+                          ? <span className={`text-xs font-medium rounded px-2 py-0.5 ${r.impact === "High" ? "bg-danger-soft text-danger" : r.impact === "Medium" ? "bg-warning-soft text-warning-ink" : "bg-success-soft text-success-ink"}`}>{r.impact}</span>
+                          : <span className="text-xs font-medium rounded px-2 py-0.5 bg-warning-soft text-warning-ink" title="Impact not yet set — open the risk to rate it">Set</span>}
                       </td>
                       <td className="px-2">
                         <span className={`text-xs rounded px-2 py-0.5 ${POSITION_TONE[r.position] || "bg-muted"}`}>{r.riskIndex != null ? `${r.riskIndex} · ` : ""}{r.position}</span>
@@ -239,7 +239,7 @@ export function RiskRegister() {
                       {tab !== "emerging" && (
                         <td className="px-2">
                           {r.awaitingReview
-                            ? <span className={`text-[10px] font-semibold uppercase rounded px-2 py-0.5 ${r.reviewState === "OVERDUE" ? "bg-red-100 text-red-700" : r.reviewState === "UNDER_REVIEW" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700"}`} title="Canonical scheduled risk-review state">
+                            ? <span className={`text-xs font-semibold uppercase rounded px-2 py-0.5 ${r.reviewState === "OVERDUE" ? "bg-danger-soft text-danger" : r.reviewState === "UNDER_REVIEW" ? "bg-info-soft text-info" : "bg-warning-soft text-warning-ink"}`} title="Canonical scheduled risk-review state">
                                 {r.reviewState === "OVERDUE" ? "Overdue" : r.reviewState === "UNDER_REVIEW" ? "Under review" : "Due"}
                               </span>
                             : <span className="text-xs text-muted-foreground">—</span>}
@@ -262,7 +262,7 @@ export function RiskRegister() {
                               return (
                                 <span className="inline-flex items-center gap-1.5">
                                   {label}
-                                  {days > 0 && <span className="text-[10px] font-medium rounded px-1.5 py-0.5 bg-red-100 text-red-700">{days}d overdue</span>}
+                                  {days > 0 && <span className="text-xs font-medium rounded px-1.5 py-0.5 bg-danger-soft text-danger">{days}d overdue</span>}
                                 </span>
                               );
                             })() : "—"
@@ -279,9 +279,9 @@ export function RiskRegister() {
             <div className="flex items-center justify-between gap-4 px-3 py-3 border-t border-border">
               <span className="text-xs text-muted-foreground">Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, rows.length)} of {rows.length}</span>
               <div className="flex items-center gap-2">
-                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40">Previous</button>
+                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Previous</button>
                 <span className="text-sm text-muted-foreground">Page {safePage} of {totalPages}</span>
-                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40">Next</button>
+                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Next</button>
               </div>
             </div>
           )}
