@@ -1,16 +1,16 @@
 :root {
-  --tlb-navy: #14213d;
-  --tlb-teal: #0b8f8a;
-  --tlb-teal-soft: #e8f6f5;
-  --tlb-line: #d9e0e8;
-  --tlb-paper: #f7f9fc;
-  --tlb-muted: #667085;
-  --tlb-red: #b42318;
-  --tlb-red-soft: #fef3f2;
-  --tlb-amber: #b76e00;
-  --tlb-amber-soft: #fff4dd;
-  --tlb-green: #237a4b;
-  --tlb-green-soft: #eaf6ee;
+  --tlb-navy: #001038;
+  --tlb-teal: #005CF8;
+  --tlb-teal-soft: #EAF0FA;
+  --tlb-line: #D6E0EE;
+  --tlb-paper: #F4F7FC;
+  --tlb-muted: #4A5876;
+  --tlb-red: #DC2626;
+  --tlb-red-soft: #FDE8E8;
+  --tlb-amber: #D97706;
+  --tlb-amber-soft: #FEF3C7;
+  --tlb-green: #16A34A;
+  --tlb-green-soft: #DCFCE7;
 }
 
 .tlb-report { max-width: 920px; margin: 0 auto; padding: 32px; color: var(--tlb-navy); background: #fff; font: 16px/1.5 Inter, system-ui, sans-serif; }
