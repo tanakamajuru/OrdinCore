@@ -14,22 +14,11 @@ import { isOpenEscalation } from "@/lib/governanceStatus";
 import { useCanonicalEvidenceSummary } from '@/hooks/useCanonicalEvidenceSummary';
 import { CanonicalEvidenceStrip } from './canonical/CanonicalEvidenceStrip';
 import { PilotFeedbackCard } from "./PilotFeedbackCard";
+import { StatCard } from "./ui/stat-card";
 
 const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? [];
 const asArray = (v: any): any[] => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
 const isRising = (t: string) => ["Rising", "Deteriorating", "Critical"].includes(t);
-
-function StatCard({ icon: Icon, label, value, tone, footer }: any) {
-  return (
-    <div className="bg-card border border-border rounded-lg p-4 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div><p className="text-xs font-bold text-muted-foreground">{label}</p><p className="text-2xl font-bold mt-1 text-foreground">{value}</p></div>
-        <div className={`p-2 rounded-lg ${tone}`}><Icon className="w-5 h-5" /></div>
-      </div>
-      {footer && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">{footer}</div>}
-    </div>
-  );
-}
 
 // 24 Nov 2026 brief ("RI dashboard: Provider Weekly Assurance"): the signed Provider Weekly
 // Assurance decision was only visible in Service Review Roll-up -- the RI had to navigate away
@@ -297,11 +286,11 @@ export function ResponsibleIndividualDashboard() {
   // while the assurance summary hasn't loaded, since that is the maximum defensible state.
   const overallAssurance: { state: string; basis: string } =
     assuranceSummary?.overall || { state: 'Insufficient evidence', basis: 'Assurance evidence is still loading.' };
-  const assuranceTone: Record<string, string> = {
-    'Assured': 'bg-success-soft text-success-ink',
-    'Partially assured': 'bg-warning-soft text-warning-ink',
-    'Not assured': 'bg-danger-soft text-danger',
-    'Insufficient evidence': 'bg-neutral-soft text-neutral-ink',
+  const assuranceTone: Record<string, "success" | "warning" | "danger" | "neutral"> = {
+    'Assured': 'success',
+    'Partially assured': 'warning',
+    'Not assured': 'danger',
+    'Insufficient evidence': 'neutral',
   };
 
   return (
@@ -321,19 +310,19 @@ export function ResponsibleIndividualDashboard() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-          <StatCard icon={Shield} tone="bg-info-soft text-info" label="Strategic Risks" value={rmRisksOpen}
+          <StatCard icon={Shield} tone="info" label="Strategic Risks" value={rmRisksOpen}
             footer={<><span className="text-danger">↑ {rising}</span><span className="text-warning-ink">→ {stable}</span><span className="text-success-ink">↓ {improving}</span></>} />
-          <StatCard icon={Flag} tone="bg-warning-soft text-warning-ink" label="Escalations Open" value={rmEscOpen}
+          <StatCard icon={Flag} tone="warning" label="Escalations Open" value={rmEscOpen}
             footer={<><span className="text-danger">● {rmEscOverdue} Overdue</span><span className="text-success-ink">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
-          <StatCard icon={ClipboardCheck} tone="bg-info-soft text-info" label="Governance Reviews" value={reviewsCompleted + reviewsPending}
+          <StatCard icon={ClipboardCheck} tone="info" label="Governance Reviews" value={reviewsCompleted + reviewsPending}
             footer={<><span className="text-success-ink">{reviewsCompleted} Completed</span><span className="text-warning-ink">{reviewsPending} Pending</span></>} />
-          <StatCard icon={TrendingUp} tone="bg-neutral-soft text-neutral-ink" label="Effectiveness Reviews" value={effectivenessReviewed}
+          <StatCard icon={TrendingUp} tone="neutral" label="Effectiveness Reviews" value={effectivenessReviewed}
             footer={<><span className="text-success-ink">{effEffective} Effective</span><span className="text-warning-ink">{effPartial} Partial</span><span className="text-danger">{effNot} Not effective</span><span className="text-info">{effTooEarly} Too early</span></>} />
-          <StatCard icon={RefreshCw} tone="bg-danger-soft text-danger" label="Reopened / Recurring Concerns" value={reopened}
+          <StatCard icon={RefreshCw} tone="danger" label="Reopened / Recurring Concerns" value={reopened}
             footer={<span className="text-muted-foreground">risks & escalations</span>} />
           {/* 20 Nov 2026 developer brief ("RI Assurance screen"): renamed from "Overall Assurance"
               and scope/period made explicit, so the RI knows what drives the displayed status. */}
-          <StatCard icon={ShieldCheck} tone={assuranceTone[overallAssurance.state] || "bg-neutral-soft text-neutral-ink"} label="Live assurance indicators" value={overallAssurance.state}
+          <StatCard icon={ShieldCheck} tone={assuranceTone[overallAssurance.state] || "neutral"} label="Live assurance indicators" value={overallAssurance.state}
             footer={<span className="text-muted-foreground">Company-wide · all records to date — {overallAssurance.basis}</span>} />
         </div>
 

@@ -13,26 +13,12 @@ import { isOpenEscalation } from "@/lib/governanceStatus";
 import { useCanonicalEvidenceSummary } from '@/hooks/useCanonicalEvidenceSummary';
 import { CanonicalEvidenceStrip } from './canonical/CanonicalEvidenceStrip';
 import { PilotFeedbackCard } from "./PilotFeedbackCard";
+import { StatCard } from "./ui/stat-card";
 
 const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? [];
 const asArray = (v: any): any[] => (Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : []);
 
 const isRising = (t: string) => ["Rising", "Deteriorating", "Critical"].includes(t);
-
-function StatCard({ icon: Icon, label, value, tone, footer }: any) {
-  return (
-    <div className="bg-card border border-border rounded-lg p-4 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-bold text-muted-foreground">{label}</p>
-          <p className="text-2xl font-bold mt-1 text-foreground">{value}</p>
-        </div>
-        <div className={`p-2 rounded-lg ${tone}`}><Icon className="w-5 h-5" /></div>
-      </div>
-      {footer && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">{footer}</div>}
-    </div>
-  );
-}
 
 function Donut({ data, centerLabel }: { data: { name: string; value: number; color: string }[]; centerLabel?: string }) {
   const total = data.reduce((s, d) => s + d.value, 0);
@@ -360,19 +346,19 @@ export function DirectorDashboard() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4 mb-6">
-          <StatCard icon={Shield} tone="bg-info-soft text-info" label="Strategic Risks" value={rmRisksOpen}
+          <StatCard icon={Shield} tone="info" label="Strategic Risks" value={rmRisksOpen}
             footer={<><span className="text-danger">↑ {rising}</span><span className="text-warning-ink">→ {stable}</span><span className="text-success-ink">↓ {improving}</span></>} />
-          <StatCard icon={Flag} tone="bg-warning-soft text-warning-ink" label="Escalations Open" value={rmEscOpen}
+          <StatCard icon={Flag} tone="warning" label="Escalations Open" value={rmEscOpen}
             footer={<><span className="text-danger">● {rmEscOverdue} Overdue</span><span className="text-success-ink">● {Math.max(0, rmEscOpen - rmEscOverdue)} On time</span></>} />
-          <StatCard icon={Clock} tone="bg-warning-soft text-warning-ink" label="Overdue Reviews" value={overdueReviews}
+          <StatCard icon={Clock} tone="warning" label="Overdue Reviews" value={overdueReviews}
             footer={<span className="text-muted-foreground">effectiveness reviews past due</span>} />
-          <StatCard icon={ClipboardCheck} tone="bg-info-soft text-info" label="Actions Due" value={rmActionsOpen}
+          <StatCard icon={ClipboardCheck} tone="info" label="Actions Due" value={rmActionsOpen}
             footer={<span className="text-muted-foreground">across services</span>} />
-          <StatCard icon={TrendingUp} tone="bg-success-soft text-success-ink" label="Action Effectiveness" value={`${effPct}%`}
+          <StatCard icon={TrendingUp} tone="success" label="Action Effectiveness" value={`${effPct}%`}
             footer={<><span className="text-warning-ink">{finalRatings ? Math.round(effPartial / finalRatings * 100) : 0}% Partial</span><span className="text-danger">{finalRatings ? Math.round(effNot / finalRatings * 100) : 0}% Not</span><span className="text-info">{effTooEarly} Too early</span></>} />
-          <StatCard icon={Users} tone="bg-danger-soft text-danger" label="Services Requiring Attention" value={servicesNeedingAttention}
+          <StatCard icon={Users} tone="danger" label="Services Requiring Attention" value={servicesNeedingAttention}
             footer={<span className="text-muted-foreground">rising risk</span>} />
-          <StatCard icon={CalendarClock} tone={weeklyAgeing && weeklyAgeing.missedThisMonth > 0 ? "bg-danger-soft text-danger" : "bg-success-soft text-success-ink"}
+          <StatCard icon={CalendarClock} tone={weeklyAgeing && weeklyAgeing.missedThisMonth > 0 ? "danger" : "success"}
             label="Weekly Reviews Missed" value={weeklyAgeing?.missedThisMonth ?? 0}
             footer={<span className="text-muted-foreground">{(weeklyAgeing?.overdue ?? 0)} overdue · this month</span>} />
         </div>
