@@ -174,7 +174,7 @@ export const guidedWorkService = {
         const item: GuidedWorkItem = {
           id:`incident_review:${rv.id}`, role, state: rv.is_waiting ? 'WAITING' : 'NEEDS_YOU',
           priority:priorityFor(rv.due_at, rv.severity === 'Critical'), taskType:'INCIDENT_REVIEW',
-          title:`Review Incident — ${rv.reference ? `${rv.reference} · ` : ''}${rv.title}${rv.version > 1 ? ` (round ${rv.version})` : ''}`,
+          title:`Review Case — ${rv.reference ? `${rv.reference} · ` : ''}${rv.title}${rv.version > 1 ? ` (round ${rv.version})` : ''}`,
           summary: rv.is_waiting ? `Waiting on: ${rv.waiting_reason || 'evidence'}` : `Serious incident review assigned to you for a ${rv.severity} incident.`,
           reason: rv.is_waiting ? `This review is waiting on evidence: ${rv.waiting_reason || 'not specified'}.`
             : (dueNow ? 'This serious incident review is assigned to you and needs your findings and decision.' : `Upcoming — review due ${rv.due_at ? dueDateLabel(rv.due_at) : 'soon'}. You can start now.`),
@@ -182,7 +182,7 @@ export const guidedWorkService = {
           canonicalEntityType:'incident', canonicalEntityId: rv.incident_id, requiredAction:'COMPLETE_INCIDENT_REVIEW',
           completionCondition:'The serious incident review is completed with a recorded outcome and rationale.',
           route:`/incidents/${rv.incident_id}/review?guided=1&gw=incident_review:${rv.id}`,
-          actionLabel: rv.is_waiting ? 'View Review' : 'Review Incident',
+          actionLabel: rv.is_waiting ? 'View Review' : 'Review Case',
           whyAmISeeingThis: rv.is_waiting ? 'You marked this review as waiting on evidence.' : 'A manager assigned this serious incident review to you.',
         };
         (rv.is_waiting ? waiting : needsYou).push(item);
@@ -1043,7 +1043,7 @@ route:`/weekly-review/${w.id}?guided=1&gw=director_weekly:${w.id}`,actionLabel:'
     );
     for (const rv of completedReviews) {
       completedToday.push({id:`completed_incident_review:${rv.id}`,role,state:'COMPLETE',priority:'NORMAL',taskType:'COMPLETED_INCIDENT_REVIEW',
-        title:`Review Incident — ${rv.title}`,summary:`Completed: ${rv.decision_outcome || 'Decision recorded.'}`,
+        title:`Review Case — ${rv.title}`,summary:`Completed: ${rv.decision_outcome || 'Decision recorded.'}`,
         reason:'Completed serious incident review.',dueAt:null,completedAt:rv.completed_at,completedByName:null,
         canonicalEntityType:'incident',canonicalEntityId:rv.incident_id,route:`/incidents/${rv.incident_id}/review?focus=${rv.id}`,
         actionLabel:'View',whyAmISeeingThis:'A serious incident review assigned to you was completed today.'});
