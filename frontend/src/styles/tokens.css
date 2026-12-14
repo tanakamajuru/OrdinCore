@@ -241,6 +241,8 @@
   --color-danger: var(--oc-danger-ink);
   --color-info: var(--oc-info-ink);
   --color-neutral: var(--oc-neutral-ink);
+  --color-success-ink: var(--oc-success-ink);
+  --color-warning-ink: var(--oc-warning-ink);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

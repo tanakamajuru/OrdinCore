@@ -4,27 +4,42 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "./utils";
 
+// OrdinCore Design Standard v1.0, Section 9 (Buttons). Variants/sizes/radius
+// map 1:1 onto the spec's table — don't add a new variant without adding it
+// there first.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm  transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-45 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive active:translate-y-px",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-primary-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+        // 9.1 Primary — the one main action in a view or modal
+        default: "bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] active:bg-[var(--oc-cta-press)]",
+        // 9.1 Secondary — other actions (Cancel, Edit, Export, Back)
         outline:
-          "border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border border-input bg-background text-foreground hover:bg-secondary active:bg-border dark:bg-input/10",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border border-input bg-background text-foreground hover:bg-secondary active:bg-border dark:bg-input/10",
+        // 9.1 Tertiary / Ghost — low-emphasis actions in rows and cards
+        ghost: "text-primary hover:bg-accent active:bg-accent",
+        // 9.1 Danger — only for confirming destructive actions
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-[#B91C1C] active:bg-[#991B1B]",
+        // 9.1 Danger outline — destructive action buttons in a table row, before confirmation
+        "destructive-outline":
+          "border border-[var(--oc-danger-border)] bg-background text-danger hover:bg-danger-soft active:bg-danger-soft",
+        // 9.1 Success outline — Reactivate / Restore
+        "success-outline":
+          "border border-[var(--oc-success-border)] bg-background text-success-ink hover:bg-success-soft active:bg-success-soft",
+        // 9.1 Link — inline in text only
+        link: "text-[var(--oc-link)] underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        // 9.2: Small 32px, Default 40px, Large 48px, Icon 36x36 (32x32 "icon-sm" in tables)
+        sm: "h-8 rounded-md gap-1.5 px-3 text-[13px] has-[>svg]:px-2.5",
+        default: "h-10 px-4 py-2 has-[>svg]:px-3.5",
+        lg: "h-12 rounded-md px-6 text-base has-[>svg]:px-5",
         icon: "size-9 rounded-md",
+        "icon-sm": "size-8 rounded-md",
       },
     },
     defaultVariants: {
