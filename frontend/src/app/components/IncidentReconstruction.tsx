@@ -159,10 +159,10 @@ export function IncidentReconstruction() {
   };
 
   const card = "bg-card border border-border rounded-lg p-6 shadow-sm";
-  const area = "w-full px-3 py-2.5 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm resize-none";
+  const area = "w-full px-3 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm resize-none";
   const Header = ({ sub }: { sub: string }) => (
     <div className="flex items-center gap-3 mb-5">
-      <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><AlertCircle size={22} /></div>
+      <div className="p-3 bg-primary/10 rounded-lg text-primary"><AlertCircle size={22} /></div>
       <div>
         <div className="text-xs font-semibold tracking-widest uppercase text-primary">Director</div>
         <h1 className="text-2xl font-semibold text-foreground">Incident Reconstruction</h1>
@@ -190,7 +190,7 @@ export function IncidentReconstruction() {
             </div>
             {mode === "house" ? (
               <div className="mb-3">
-                <label className="block text-sm font-medium mb-1.5">House / service</label>
+                <label className="block text-sm font-medium mb-2">House / service</label>
                 <select value={houseId} onChange={(e) => setHouseId(e.target.value)} className={area}>
                   <option value="">Select a service…</option>
                   {houses.map((h) => <option key={h.id} value={h.id}>{h.name}{h.sector ? ` — ${h.sector === "DOMICILIARY" ? "Domiciliary" : "Supported Living"}` : ""}</option>)}
@@ -198,7 +198,7 @@ export function IncidentReconstruction() {
               </div>
             ) : (
               <div className="mb-3">
-                <label className="block text-sm font-medium mb-1.5">Person (service user)</label>
+                <label className="block text-sm font-medium mb-2">Person (service user)</label>
                 {persons.length ? (
                   <select value={person} onChange={(e) => setPerson(e.target.value)} className={area}>
                     <option value="">Select a person…</option>
@@ -211,11 +211,11 @@ export function IncidentReconstruction() {
             )}
             <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium mb-1.5">From date</label>
+                <label className="block text-sm font-medium mb-2">From date</label>
                 <input type="date" value={fromDate} max={incidentDate} onChange={(e) => setFromDate(e.target.value)} className={area} />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1.5">Incident date (up to & including)</label>
+                <label className="block text-sm font-medium mb-2">Incident date (up to & including)</label>
                 <input type="date" value={incidentDate} onChange={(e) => setIncidentDate(e.target.value)} className={area} />
               </div>
             </div>
@@ -223,7 +223,7 @@ export function IncidentReconstruction() {
               {busy ? "Generating…" : <>Generate reconstruction <ArrowRight size={15} /></>}
             </button>
           </div>
-          <div className="mt-4 text-xs text-muted-foreground flex gap-2"><Check size={14} className="text-success-ink shrink-0 mt-0.5" /> Read-only history assembled from existing signals — it never alters the record. The lock makes it immutable and CQC-exportable.</div>
+          <div className="mt-4 text-xs text-muted-foreground flex gap-2"><Check size={14} className="text-success-ink shrink-0 mt-1" /> Read-only history assembled from existing signals — it never alters the record. The lock makes it immutable and CQC-exportable.</div>
         </div>
       </div>
     );
@@ -233,7 +233,7 @@ export function IncidentReconstruction() {
     <div className="flex gap-2 mb-5">
       {[[1, "Signal timeline"], [2, "Assessment"], [3, "Narrative & lock"]].map(([n, l]) => (
         <button key={n as number} onClick={() => !locked && setStep(n as number)}
-          className={`flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-lg border ${step === n ? "border-primary bg-primary/5" : "border-border"} ${locked ? "cursor-default" : ""}`}>
+          className={`flex-1 flex items-center gap-3 px-3 py-3 rounded-lg border ${step === n ? "border-primary bg-primary/5" : "border-border"} ${locked ? "cursor-default" : ""}`}>
           <span className={`w-5 h-5 rounded-full grid place-items-center text-xs font-semibold ${step > (n as number) ? "bg-[var(--oc-success-solid)] text-white" : step === n ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{step > (n as number) ? <Check size={11} /> : n}</span>
           <span className={`text-sm font-medium ${step === n ? "text-primary" : ""}`}>{l}</span>
         </button>
@@ -247,7 +247,7 @@ export function IncidentReconstruction() {
       <div className="p-6 w-full pt-20">
         <Header sub={`${mode === "house" ? "House" : "Person"} reconstruction · ${scopeLabel} · up to ${incidentDate}`} />
         <div className="flex justify-end mb-3">
-          <button onClick={() => { setStage("setup"); setLocked(false); setStep(1); setRecordId(null); setLockedBy(null); try { sessionStorage.removeItem("reconstructionRecordId"); } catch { /* best-effort */ } }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border hover:bg-muted/40 text-sm"><ArrowLeft size={14} /> New reconstruction</button>
+          <button onClick={() => { setStage("setup"); setLocked(false); setStep(1); setRecordId(null); setLockedBy(null); try { sessionStorage.removeItem("reconstructionRecordId"); } catch { /* best-effort */ } }} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm"><ArrowLeft size={14} /> New reconstruction</button>
         </div>
         <StepRail />
 
@@ -265,7 +265,7 @@ export function IncidentReconstruction() {
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-muted-foreground w-24 shrink-0">{new Date(s.event_time).toLocaleDateString()}</span>
                       <span className="text-sm flex-1">{s.description || s.theme} <span className="text-muted-foreground">· {s.theme}{s.related_person ? ` · ${s.related_person}` : ""}</span></span>
-                      {s.status && <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${sevClass(s.status)}`}>{s.status}</span>}
+                      {s.status && <span className={`text-xs font-medium px-2 py-1 rounded-full ${sevClass(s.status)}`}>{s.status}</span>}
                     </div>
                   </div>
                 ))}
@@ -281,7 +281,7 @@ export function IncidentReconstruction() {
               <span><b className="text-foreground">{domainCount}</b> domains</span>
               <span><b className="text-foreground">{linkedRisks.length}</b> linked risk{linkedRisks.length === 1 ? "" : "s"}</span>
             </div>
-            <div className="mt-4 flex justify-end"><button onClick={() => setStep(2)} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm">Continue to assessment <ArrowRight size={14} /></button></div>
+            <div className="mt-4 flex justify-end"><button onClick={() => setStep(2)} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm">Continue to assessment <ArrowRight size={14} /></button></div>
           </div>
         )}
 
@@ -289,17 +289,17 @@ export function IncidentReconstruction() {
           <div className={card}>
             <h2 className="text-base font-semibold mb-3">Trajectory & control-failure analysis</h2>
             <div className="mb-3">
-              <label className="block text-sm font-medium mb-1.5">Trajectory assessment (in the run-up)</label>
+              <label className="block text-sm font-medium mb-2">Trajectory assessment (in the run-up)</label>
               <select value={trajectory} onChange={(e) => setTrajectory(e.target.value)} className={area}>
                 {["Improving", "Stable", "Deteriorating"].map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div className="mb-3">
-              <label className="block text-sm font-medium mb-1.5">Contributing factors</label>
+              <label className="block text-sm font-medium mb-2">Contributing factors</label>
               <textarea rows={2} value={factors} onChange={(e) => setFactors(e.target.value)} placeholder="e.g. staffing shortfall on the relevant shifts; care plan not updated after the first signal" className={area} />
             </div>
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1.5">Control-failure analysis (what should have caught this earlier?)</label>
+              <label className="block text-sm font-medium mb-2">Control-failure analysis (what should have caught this earlier?)</label>
               <textarea rows={2} value={controlFailure} onChange={(e) => setControlFailure(e.target.value)} placeholder="e.g. cluster reached threshold on day 5 but was not promoted to a risk until after the incident" className={area} />
             </div>
 
@@ -327,14 +327,14 @@ export function IncidentReconstruction() {
             )}
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1.5">Lessons learned</label>
+              <label className="block text-sm font-medium mb-2">Lessons learned</label>
               <textarea rows={3} value={learning} onChange={(e) => setLearning(e.target.value)} placeholder="What has the service learned, and what will change? (pre-filled from the governance outputs — edit as needed)" className={area} />
             </div>
 
             <div className="bg-muted/40 rounded-lg p-3 text-xs text-muted-foreground mb-4">Linked evidence: {linkedRisks.length} risk{linkedRisks.length === 1 ? "" : "s"}{linkedRisks.length ? ` (${linkedRisks.map((r) => r.id || r.risk_code || "").filter(Boolean).slice(0, 6).join(", ")})` : ""}.</div>
             <div className="flex justify-between">
-              <button onClick={() => setStep(1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm"><ArrowLeft size={14} /> Back</button>
-              <button onClick={() => setStep(3)} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm">Draft narrative <ArrowRight size={14} /></button>
+              <button onClick={() => setStep(1)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm"><ArrowLeft size={14} /> Back</button>
+              <button onClick={() => setStep(3)} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm">Draft narrative <ArrowRight size={14} /></button>
             </div>
           </div>
         )}
@@ -350,19 +350,19 @@ export function IncidentReconstruction() {
               <div className="text-xs"><b>W4</b> — How are risks and performance managed and understood across the service?</div>
             </div>
             <div className="mt-4 flex justify-between items-center">
-              <button onClick={() => setStep(2)} disabled={locked} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm disabled:opacity-50"><ArrowLeft size={14} /> Back</button>
+              <button onClick={() => setStep(2)} disabled={locked} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm disabled:opacity-50"><ArrowLeft size={14} /> Back</button>
               {locked ? (
                 <span className="inline-flex items-center gap-2 text-success-ink font-medium text-sm">
                   <Check size={16} /> Locked{lockedBy?.name ? ` by ${lockedBy.name}` : ""}{lockedBy?.at ? ` on ${new Date(lockedBy.at).toLocaleString("en-GB")}` : ""} & ready for CQC export
                 </span>
               ) : (
-                <button onClick={lock} disabled={busy} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm">{busy ? "Locking…" : <>Lock reconstruction <Lock size={14} /></>}</button>
+                <button onClick={lock} disabled={busy} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm">{busy ? "Locking…" : <>Lock reconstruction <Lock size={14} /></>}</button>
               )}
             </div>
           </div>
         )}
 
-        <div className="mt-4 text-xs text-muted-foreground flex gap-2"><Clock size={14} className="shrink-0 mt-0.5" /> The timeline is assembled from existing signals up to the incident day; the lock makes it immutable and CQC-exportable (FR9, S2 · W4).</div>
+        <div className="mt-4 text-xs text-muted-foreground flex gap-2"><Clock size={14} className="shrink-0 mt-1" /> The timeline is assembled from existing signals up to the incident day; the lock makes it immutable and CQC-exportable (FR9, S2 · W4).</div>
       </div>
     </div>
   );

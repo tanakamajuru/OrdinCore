@@ -215,9 +215,9 @@ export function MyActions() {
         {isOversight && (
           <div className="flex gap-2 mb-4">
             <button onClick={() => { setView("mine"); setPage(1); }}
-              className={`px-4 py-1.5 rounded-lg text-sm border ${view === "mine" ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>Assigned to me</button>
+              className={`px-4 py-2 rounded-lg text-sm border ${view === "mine" ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>Assigned to me</button>
             <button onClick={() => { setView("all"); setPage(1); }}
-              className={`px-4 py-1.5 rounded-lg text-sm border ${view === "all" ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>All service actions</button>
+              className={`px-4 py-2 rounded-lg text-sm border ${view === "all" ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>All service actions</button>
           </div>
         )}
 
@@ -332,9 +332,9 @@ export function MyActions() {
             <div className="flex items-center justify-between gap-4">
               <span className="text-xs text-muted-foreground">Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, actions.length)} of {actions.length}</span>
               <div className="flex items-center gap-2">
-                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Previous</button>
+                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-2 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Previous</button>
                 <span className="text-sm text-muted-foreground">Page {safePage} of {totalPages}</span>
-                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Next</button>
+                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-2 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Next</button>
               </div>
             </div>
           )}
@@ -402,7 +402,7 @@ export function MyActions() {
             <h3 className="text-lg font-semibold text-foreground mb-1">Link to a risk or signal</h3>
             <p className="text-sm text-muted-foreground mb-3 truncate">{linkFor.title || linkFor.description}</p>
             <label className="block text-xs text-muted-foreground mb-1">Choose the risk or signal this action relates to</label>
-            <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background text-sm">
+            <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value)} className="w-full p-3 border border-input rounded-lg bg-background text-sm">
               <option value="">Select…</option>
               {linkOptions.risks.length > 0 && (
                 <optgroup label="Risks">

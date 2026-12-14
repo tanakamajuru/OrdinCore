@@ -18,7 +18,7 @@ export function Effectiveness() {
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20 max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><TrendingUp size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><TrendingUp size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Action Effectiveness</h1>
             <p className="text-sm text-muted-foreground">Recorded effectiveness reviews, supporting evidence and scheduled follow-up.</p>

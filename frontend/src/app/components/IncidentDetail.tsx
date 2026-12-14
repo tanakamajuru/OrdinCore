@@ -773,7 +773,7 @@ export function IncidentDetail() {
                 timeline.map((event, idx) => (
                   <div key={event.id || idx} className="flex gap-4">
                     <div className="relative">
-                      <div className="w-3 h-3 bg-primary mt-1.5" />
+                      <div className="w-3 h-3 bg-primary mt-2" />
                       {idx < timeline.length - 1 && (
                         <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-[var(--oc-neutral-solid)]" />
                       )}

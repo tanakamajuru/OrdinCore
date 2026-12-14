@@ -143,8 +143,8 @@ export function GovernanceConfig() {
   };
 
   const card = "bg-card border border-border rounded-lg shadow-sm";
-  const th = "text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-2.5 px-4";
-  const td = "py-2.5 px-4 text-sm border-t border-border/50 align-middle";
+  const th = "text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4";
+  const td = "py-3 px-4 text-sm border-t border-border/50 align-middle";
   const numInput = "w-20 px-2 py-1 bg-input-background border border-border rounded text-sm";
 
   // Small inline numeric editor (Save on blur/Enter) for SUPER_ADMIN
@@ -161,7 +161,7 @@ export function GovernanceConfig() {
 
   const ActiveToggle = ({ active, onToggle }: { active: boolean; onToggle: () => void }) => (
     <button disabled={!isSuper} onClick={onToggle}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"} ${isSuper ? "hover:opacity-80 cursor-pointer" : "cursor-default"}`}>
+      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"} ${isSuper ? "hover:opacity-80 cursor-pointer" : "cursor-default"}`}>
       {active ? <Check size={11} /> : <X size={11} />} {active ? "Active" : "Inactive"}
     </button>
   );
@@ -169,7 +169,7 @@ export function GovernanceConfig() {
   // Tenant-editable toggle (Action Templates / Review Cycles — editable by Admins too).
   const ActiveToggleT = ({ active, onToggle }: { active: boolean; onToggle: () => void }) => (
     <button disabled={!canEditTenant} onClick={onToggle}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"} ${canEditTenant ? "hover:opacity-80 cursor-pointer" : "cursor-default"}`}>
+      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"} ${canEditTenant ? "hover:opacity-80 cursor-pointer" : "cursor-default"}`}>
       {active ? <Check size={11} /> : <X size={11} />} {active ? "Active" : "Inactive"}
     </button>
   );
@@ -180,7 +180,7 @@ export function GovernanceConfig() {
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20 max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Settings size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><Settings size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Governance Configuration</h1>
             <p className="text-sm text-muted-foreground">The signal library, pattern thresholds and SLAs the engine reads.</p>
@@ -196,7 +196,7 @@ export function GovernanceConfig() {
         <div className="flex flex-wrap gap-1 border-b border-border mb-4">
           {visibleTabs.map((t) => (
             <button key={t.key} onClick={() => setTab(t.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${tab === t.key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 -mb-px ${tab === t.key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
               <t.icon size={15} /> {t.label}
             </button>
           ))}
@@ -209,19 +209,19 @@ export function GovernanceConfig() {
               <span className="text-xs text-muted-foreground">Sector:</span>
               {SECTORS.map((s) => (
                 <button key={s.value} onClick={() => setSector(s.value)}
-                  className={`px-3 py-1.5 rounded-lg text-sm border ${sector === s.value ? "bg-primary text-primary-foreground border-transparent" : "bg-card border-border hover:border-primary/50"}`}>{s.label}</button>
+                  className={`px-3 py-2 rounded-lg text-sm border ${sector === s.value ? "bg-primary text-primary-foreground border-transparent" : "bg-card border-border hover:border-primary/50"}`}>{s.label}</button>
               ))}
             </div>
           ) : <div />}
           {isSuper && (tab === "domains" || tab === "signals") && (
             <button onClick={() => setAdding(tab === "domains" ? { name: "", description: "" } : { domain_name: "", signal_label: "" })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90">
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90">
               <Plus size={14} /> Add {tab === "domains" ? "domain" : "signal"}
             </button>
           )}
           {canEditTenant && (tab === "templates" || tab === "cycles") && (
             <button onClick={() => setAdding(tab === "templates" ? { domain_name: "", title: "", description: "" } : { name: "", cadence: "Weekly", day_of_week: "", description: "" })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90">
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90">
               <Plus size={14} /> Add {tab === "templates" ? "template" : "cycle"}
             </button>
           )}
@@ -266,7 +266,7 @@ export function GovernanceConfig() {
                             ) : <span>{SECTORS.find((s) => s.value === sec)?.label || sec}</span>}
                           </td>
                           <td className={td + " text-muted-foreground"}>{domainCounts[sec] ?? "—"} domains</td>
-                          <td className={td}><span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${h.is_active !== false ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"}`}>{h.is_active !== false ? "Active" : "Inactive"}</span></td>
+                          <td className={td}><span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${h.is_active !== false ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"}`}>{h.is_active !== false ? "Active" : "Inactive"}</span></td>
                         </tr>
                       );
                     })}
@@ -294,16 +294,16 @@ export function GovernanceConfig() {
                         <td className={td + " font-medium"}>{r.name}</td>
                         <td className={td + " text-muted-foreground"}>{r.description || "—"}</td>
                         <td className={td}>
-                          {r.kloe_code ? <span className="text-xs font-semibold text-primary bg-primary/10 rounded px-2 py-0.5">{r.kloe_label} · {r.kloe_code}</span> : <span className="text-muted-foreground">—</span>}
+                          {r.kloe_code ? <span className="text-xs font-semibold text-primary bg-primary/10 rounded px-2 py-1">{r.kloe_label} · {r.kloe_code}</span> : <span className="text-muted-foreground">—</span>}
                           {isSuper ? (
                             <div className="mt-1 flex flex-col gap-1">
-                              <select value={r.key_question || ""} onChange={(e) => patch(`domains/${r.id}`, { key_question: e.target.value }, "Domain")} className="text-xs border border-border rounded px-1 py-0.5 bg-input-background" title="CQC key question">
+                              <select value={r.key_question || ""} onChange={(e) => patch(`domains/${r.id}`, { key_question: e.target.value }, "Domain")} className="text-xs border border-border rounded px-1 py-1 bg-input-background" title="CQC key question">
                                 <option value="">Key question…</option>
                                 {["Safe", "Effective", "Caring", "Responsive", "Well-led"].map((k) => <option key={k} value={k}>{k}</option>)}
                               </select>
-                              <input defaultValue={r.quality_statement || ""} onBlur={(e) => { if (e.target.value !== (r.quality_statement || "")) patch(`domains/${r.id}`, { quality_statement: e.target.value }, "Domain"); }} placeholder="Quality statement…" className="text-xs border border-border rounded px-1 py-0.5 bg-input-background w-40" title="CQC Quality Statement (current framework)" />
+                              <input defaultValue={r.quality_statement || ""} onBlur={(e) => { if (e.target.value !== (r.quality_statement || "")) patch(`domains/${r.id}`, { quality_statement: e.target.value }, "Domain"); }} placeholder="Quality statement…" className="text-xs border border-border rounded px-1 py-1 bg-input-background w-40" title="CQC Quality Statement (current framework)" />
                             </div>
-                          ) : (r.key_question ? <span className="block text-xs text-muted-foreground mt-0.5">{r.key_question}{r.quality_statement ? ` · ${r.quality_statement}` : ""}</span> : null)}
+                          ) : (r.key_question ? <span className="block text-xs text-muted-foreground mt-1">{r.key_question}{r.quality_statement ? ` · ${r.quality_statement}` : ""}</span> : null)}
                         </td>
                         <td className={td}>{r.sort_order}</td>
                         <td className={td}>
@@ -445,7 +445,7 @@ export function GovernanceConfig() {
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <td className={td + " font-medium"}>{r.name}</td>
-                        <td className={td}><span className="text-xs font-semibold text-primary bg-primary/10 rounded px-2 py-0.5">{r.cadence}</span></td>
+                        <td className={td}><span className="text-xs font-semibold text-primary bg-primary/10 rounded px-2 py-1">{r.cadence}</span></td>
                         <td className={td + " text-muted-foreground"}>{r.day_of_week || "—"}</td>
                         <td className={td + " text-muted-foreground"}>{r.description || "—"}</td>
                         <td className={td}><ActiveToggleT active={r.is_active} onToggle={() => patch(`review-cycles/${r.id}`, { is_active: !r.is_active }, "Review cycle")} /></td>

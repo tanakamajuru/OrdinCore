@@ -40,7 +40,7 @@ export function GovernanceCompliance() {
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-20 max-w-4xl mx-auto">
         <div className="flex items-center gap-3 mb-1">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><ShieldCheck size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><ShieldCheck size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Action Tracker</h1>
             <p className="text-sm text-muted-foreground">Are required actions being done on time? Traffic light per person; oldest overdue action ages up the ladder.</p>
@@ -62,21 +62,21 @@ export function GovernanceCompliance() {
           <>
             <div className="flex flex-wrap gap-3 my-5">
               {([["green", data.green, "On track"], ["amber", data.amber, "1–2 overdue"], ["red", data.red, "3+ overdue"]] as const).map(([tone, n, label]) => (
-                <div key={tone} className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border">
+                <div key={tone} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border">
                   <span className={`w-2.5 h-2.5 rounded-full ${DOT[tone]}`} /><span className="text-lg font-semibold text-foreground">{n}</span><span className="text-xs text-muted-foreground">{label}</span>
                 </div>
               ))}
               {data.overdue_total > 0 && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-danger-border bg-danger-soft dark:bg-[var(--oc-danger-solid)]/30">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-danger-border bg-danger-soft dark:bg-[var(--oc-danger-solid)]/30">
                   <span className="text-lg font-semibold text-danger dark:text-danger">{data.overdue_total}</span><span className="text-xs text-danger dark:text-danger">actions overdue in total</span>
                 </div>
               )}
             </div>
 
-            <div className="bg-card border border-border rounded-lg p-4 space-y-1.5">
+            <div className="bg-card border border-border rounded-lg p-4 space-y-2">
               {paged.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-3 py-2 px-3 rounded-lg border border-border">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT[p.rag]}`} />
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-foreground truncate">{p.name}</div>

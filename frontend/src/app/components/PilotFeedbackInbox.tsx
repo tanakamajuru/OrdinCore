@@ -237,11 +237,11 @@ export function PilotFeedbackInbox() {
                 <tbody>
                   {ROLES.filter(r => !role || r === role).map(r => (
                     <tr key={r} className="border-t border-border">
-                      <td className="py-1.5 pr-3">{roleLabel(r)}</td>
+                      <td className="py-2 pr-3">{roleLabel(r)}</td>
                       {Array.from({ length: weeks }, (_, n) => {
                         const cell = (inbox.participation || []).find((p: any) => p.role === r && Number(p.pilot_week) === n + 1);
                         const pct = cell?.participants ? Math.round((cell.submitted / cell.participants) * 100) : null;
-                        return <td key={n} className={`py-1.5 px-2 ${pct != null && pct < 80 ? "text-warning-ink" : ""}`} title={cell ? `${cell.shown} shown · ${cell.remind_later} remind-later taps` : ""}>
+                        return <td key={n} className={`py-2 px-2 ${pct != null && pct < 80 ? "text-warning-ink" : ""}`} title={cell ? `${cell.shown} shown · ${cell.remind_later} remind-later taps` : ""}>
                           {cell?.participants ? `${cell.submitted}/${cell.participants} (${pct}%)` : "—"}
                         </td>;
                       })}

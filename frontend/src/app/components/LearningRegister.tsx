@@ -139,7 +139,7 @@ export function LearningRegister() {
           </div>
           <button
             onClick={() => setShowExport((s) => !s)}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-border hover:bg-muted shrink-0">
+            className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-border hover:bg-muted shrink-0">
             <Download className="w-3.5 h-3.5" /> Download summary PDF {filter ? "(current filter)" : "(all)"}
           </button>
         </div>
@@ -151,11 +151,11 @@ export function LearningRegister() {
           <div className="mb-4 rounded-lg border border-border bg-card p-3 flex flex-wrap items-end gap-3 text-xs">
             <div>
               <label className="block text-muted-foreground mb-1">From (recorded date)</label>
-              <input type="date" value={exportFrom} onChange={(e) => setExportFrom(e.target.value)} className="text-sm p-1.5 border border-border rounded bg-background" />
+              <input type="date" value={exportFrom} onChange={(e) => setExportFrom(e.target.value)} className="text-sm p-2 border border-border rounded bg-background" />
             </div>
             <div>
               <label className="block text-muted-foreground mb-1">To (recorded date)</label>
-              <input type="date" value={exportTo} onChange={(e) => setExportTo(e.target.value)} className="text-sm p-1.5 border border-border rounded bg-background" />
+              <input type="date" value={exportTo} onChange={(e) => setExportTo(e.target.value)} className="text-sm p-2 border border-border rounded bg-background" />
             </div>
             <button
               onClick={() => {
@@ -166,7 +166,7 @@ export function LearningRegister() {
                 const qs = params.toString();
                 downloadPdf(`/learning/summary/pdf${qs ? `?${qs}` : ""}`, `Learning_Summary_${new Date().toISOString().split("T")[0]}.pdf`);
               }}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground">
+              className="text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground">
               Download
             </button>
             <span className="text-xs text-muted-foreground">No date range = all dates. Current status filter ({filter ? STATE_LABEL[filter] : "All"}) is included.</span>
@@ -175,7 +175,7 @@ export function LearningRegister() {
 
         <div className="flex flex-wrap gap-2 mb-4">
           {[["", "All"], ["IDENTIFIED", "Learning identified"], ["NOT_YET_ASSESSED", "Not yet assessed"], ["NONE_IDENTIFIED", "No learning"]].map(([v, label]) => (
-            <button key={v} onClick={() => setFilter(v)} className={`text-xs px-3 py-1.5 rounded-full border ${filter === v ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>{label}</button>
+            <button key={v} onClick={() => setFilter(v)} className={`text-xs px-3 py-2 rounded-full border ${filter === v ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>{label}</button>
           ))}
         </div>
 
@@ -193,7 +193,7 @@ export function LearningRegister() {
                     <p className="text-sm font-semibold text-foreground">{STATE_LABEL[r.state] || r.state}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {r.is_ai_suggested && <span className="text-xs font-bold px-2 py-0.5 rounded bg-warning-soft text-warning-ink">AI suggestion</span>}
+                    {r.is_ai_suggested && <span className="text-xs font-bold px-2 py-1 rounded bg-warning-soft text-warning-ink">AI suggestion</span>}
                     <span className="text-xs text-muted-foreground">{r.author_name || "—"} · {fmt(r.created_at)}</span>
                     <button onClick={() => downloadPdf(`/learning/${r.id}/pdf`, `Learning_${r.id}.pdf`)} title="Download this record as a PDF" className="p-1 rounded hover:bg-muted text-muted-foreground">
                       <Download className="w-3.5 h-3.5" />
@@ -237,7 +237,7 @@ export function LearningRegister() {
                         that itself resolved an escalation ("police attended...") — was entirely
                         invisible here, not just in the PDF. */}
                     {r.action_escalation_reason && (
-                      <div className="rounded-lg bg-muted/40 p-2 space-y-0.5">
+                      <div className="rounded-lg bg-muted/40 p-2 space-y-1">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-foreground font-medium text-xs">Escalation history (from the source action)</p>
                           {r.action_escalation_id && (
@@ -269,7 +269,7 @@ export function LearningRegister() {
                         escalation and no registered risk — still showed nothing until the
                         decision and its originating signal are followed too. */}
                     {r.action_decision && (
-                      <div className="rounded-lg bg-muted/40 p-2 space-y-0.5">
+                      <div className="rounded-lg bg-muted/40 p-2 space-y-1">
                         <p className="text-foreground font-medium text-xs">Decision that created the source action</p>
                         <p className="text-muted-foreground">{r.action_decision}{r.action_decision_by_name ? ` — ${r.action_decision_by_name}` : ""}{r.action_decision_date ? `, ${fmt(r.action_decision_date)}` : ""}</p>
                         {r.action_decision_rationale && <p className="text-muted-foreground">Rationale: {r.action_decision_rationale}</p>}
@@ -311,13 +311,13 @@ export function LearningRegister() {
                   <div className="mt-2">
                     <p className="text-sm text-muted-foreground">
                       Assessment due: {fmt(r.review_date)}
-                      {r.review_date && new Date(r.review_date) <= new Date() ? <span className="ml-2 text-xs font-bold px-2 py-0.5 rounded bg-warning-soft text-warning-ink">DUE</span> : null}
+                      {r.review_date && new Date(r.review_date) <= new Date() ? <span className="ml-2 text-xs font-bold px-2 py-1 rounded bg-warning-soft text-warning-ink">DUE</span> : null}
                       {r.owner_name ? <span> · owner: {r.owner_name}</span> : null}
                     </p>
                     {/* Context so the reviewer knows WHAT this learning is about before assessing it —
                         the originating effectiveness review, its outcome/evidence and the concern. */}
                     {(r.source_action_title || r.source_pattern_label || r.source_escalation_reason || r.source_risk_title || r.action_escalation_reason || r.action_risk_title || r.action_decision || r.action_signal_description || r.what_happened || r.source_review_outcome || r.source_review_evidence || r.linked_action_title) ? (
-                      <div className="mt-2 space-y-1 text-sm bg-muted/40 rounded-lg p-2.5">
+                      <div className="mt-2 space-y-1 text-sm bg-muted/40 rounded-lg p-3">
                         {(r.source_action_title || r.source_review_outcome) && (
                           <p className="text-muted-foreground"><span className="text-foreground font-medium">From review:</span> {r.source_action_title || "Reviewed action"}
                             {r.source_review_outcome ? ` · rated ${r.source_review_outcome}` : ""}
@@ -347,7 +347,7 @@ export function LearningRegister() {
                           </p>
                         )}
                         {r.action_escalation_reason && (
-                          <div className="rounded-lg bg-background p-2 space-y-0.5">
+                          <div className="rounded-lg bg-background p-2 space-y-1">
                             <div className="flex items-start justify-between gap-2">
                               <p className="text-foreground font-medium text-xs">Escalation history (from the source action)</p>
                               {r.action_escalation_id && (
@@ -375,7 +375,7 @@ export function LearningRegister() {
                           </p>
                         )}
                         {r.action_decision && (
-                          <div className="rounded-lg bg-background p-2 space-y-0.5">
+                          <div className="rounded-lg bg-background p-2 space-y-1">
                             <p className="text-foreground font-medium text-xs">Decision that created the source action</p>
                             <p className="text-muted-foreground">{r.action_decision}{r.action_decision_by_name ? ` — ${r.action_decision_by_name}` : ""}{r.action_decision_date ? `, ${fmt(r.action_decision_date)}` : ""}</p>
                             {r.action_decision_rationale && <p className="text-muted-foreground">Rationale: {r.action_decision_rationale}</p>}
@@ -411,13 +411,13 @@ export function LearningRegister() {
                       <p className="mt-2 text-xs text-muted-foreground italic">No source detail was recorded for this learning — review against the service's recent governance record for this date.</p>
                     )}
                     {canManage && assessing !== r.id && (
-                      <button onClick={() => openAssess(r.id)} className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground">Complete assessment</button>
+                      <button onClick={() => openAssess(r.id)} className="mt-2 text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground">Complete assessment</button>
                     )}
                     {canManage && assessing === r.id && (
                       <div className="mt-2 space-y-2 rounded-lg border border-border p-3">
                         <div className="flex flex-wrap gap-2">
                           {([["IDENTIFIED", "Learning identified"], ["NONE_IDENTIFIED", "No learning identified"]] as const).map(([v, label]) => (
-                            <button key={v} type="button" onClick={() => setAssessState(v)} className={`text-xs px-2.5 py-1 rounded-full border ${assessState === v ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>{label}</button>
+                            <button key={v} type="button" onClick={() => setAssessState(v)} className={`text-xs px-3 py-1 rounded-full border ${assessState === v ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>{label}</button>
                           ))}
                         </div>
                         {assessState === "IDENTIFIED" ? (
@@ -429,8 +429,8 @@ export function LearningRegister() {
                           <textarea value={assessReason} onChange={(e) => setAssessReason(e.target.value)} rows={2} placeholder="Brief reason why no learning was identified *" className="w-full text-sm p-2 border border-border rounded-lg bg-background" />
                         )}
                         <div className="flex gap-2">
-                          <button disabled={busy === r.id} onClick={() => submitAssess(r.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">{busy === r.id ? "Saving…" : "Save assessment"}</button>
-                          <button onClick={() => setAssessing(null)} className="text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground">Cancel</button>
+                          <button disabled={busy === r.id} onClick={() => submitAssess(r.id)} className="text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">{busy === r.id ? "Saving…" : "Save assessment"}</button>
+                          <button onClick={() => setAssessing(null)} className="text-xs px-3 py-2 rounded-lg border border-border text-muted-foreground">Cancel</button>
                         </div>
                       </div>
                     )}
@@ -441,12 +441,12 @@ export function LearningRegister() {
                     form, never by flipping a label with nothing behind it. */}
                 {r.state === "IDENTIFIED" && (
                   <div className="mt-3">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {PROGRESS.map((p, i) => {
                         const currentIdx = PROGRESS.findIndex((x) => x.v === r.progress);
                         const reached = i <= currentIdx;
                         return (
-                          <span key={p.v} className={`text-xs px-2.5 py-1 rounded-full border ${reached ? "bg-[var(--oc-success-solid)]/15 border-success-border/40 text-success-ink" : "border-border text-muted-foreground"}`}>
+                          <span key={p.v} className={`text-xs px-3 py-1 rounded-full border ${reached ? "bg-[var(--oc-success-solid)]/15 border-success-border/40 text-success-ink" : "border-border text-muted-foreground"}`}>
                             {reached ? "✓ " : ""}{p.label}
                           </span>
                         );
@@ -455,14 +455,14 @@ export function LearningRegister() {
                     {r.progress === "RECORDED" && (
                       <div className="mt-2">
                         {canManage && implementing !== r.id && (
-                          <button onClick={() => { setImplementing(r.id); setImplementEvidence(""); }} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground">Record implementation</button>
+                          <button onClick={() => { setImplementing(r.id); setImplementEvidence(""); }} className="text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground">Record implementation</button>
                         )}
                         {canManage && implementing === r.id && (
                           <div className="mt-2 space-y-2 rounded-lg border border-border p-3">
                             <textarea value={implementEvidence} onChange={(e) => setImplementEvidence(e.target.value)} rows={2} placeholder="What change was actually made *" className="w-full text-sm p-2 border border-border rounded-lg bg-background" />
                             <div className="flex gap-2">
-                              <button disabled={busy === r.id} onClick={() => { if (!implementEvidence.trim()) { toast.error("Describe the change that was implemented."); return; } recordImplementation(r.id, implementEvidence.trim()); }} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">{busy === r.id ? "Saving…" : "Save implementation"}</button>
-                              <button onClick={() => setImplementing(null)} className="text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground">Cancel</button>
+                              <button disabled={busy === r.id} onClick={() => { if (!implementEvidence.trim()) { toast.error("Describe the change that was implemented."); return; } recordImplementation(r.id, implementEvidence.trim()); }} className="text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">{busy === r.id ? "Saving…" : "Save implementation"}</button>
+                              <button onClick={() => setImplementing(null)} className="text-xs px-3 py-2 rounded-lg border border-border text-muted-foreground">Cancel</button>
                             </div>
                           </div>
                         )}
@@ -489,7 +489,7 @@ export function LearningRegister() {
                               {expandedHistory === r.id ? "Hide" : "Show"} all {r.verification_history.length} verification attempts
                             </button>
                             {expandedHistory === r.id && (
-                              <div className="mt-1.5 space-y-1.5 border-l-2 border-border pl-3">
+                              <div className="mt-2 space-y-2 border-l-2 border-border pl-3">
                                 {[...r.verification_history].reverse().map((h: any, i: number) => (
                                   <p key={i} className="text-xs text-muted-foreground">
                                     <span className="font-medium text-foreground">{h.outcome}</span>{h.reviewed_at ? ` · ${fmt(h.reviewed_at)}` : ""} — {h.evidence}
@@ -501,7 +501,7 @@ export function LearningRegister() {
                           </div>
                         )}
                         {canManage && verifying !== r.id && (
-                          <button onClick={() => { setVerifying(r.id); setVerifyOutcome(""); setVerifyEvidence(""); setVerifyReviewDue(""); }} className="mt-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground">Verify improvement</button>
+                          <button onClick={() => { setVerifying(r.id); setVerifyOutcome(""); setVerifyEvidence(""); setVerifyReviewDue(""); }} className="mt-1 text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground">Verify improvement</button>
                         )}
                         {canManage && verifying === r.id && (
                           <div className="mt-2 space-y-2 rounded-lg border border-border p-3">
@@ -510,7 +510,7 @@ export function LearningRegister() {
                                 explicit choice before saving is enabled. */}
                             <div className="flex flex-wrap gap-2">
                               {["Effective", "Partly Effective", "Not Effective", "Too Early", "Insufficient Evidence"].map((o) => (
-                                <button key={o} type="button" onClick={() => setVerifyOutcome(o)} className={`text-xs px-2.5 py-1 rounded-full border ${verifyOutcome === o ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>{o}</button>
+                                <button key={o} type="button" onClick={() => setVerifyOutcome(o)} className={`text-xs px-3 py-1 rounded-full border ${verifyOutcome === o ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>{o}</button>
                               ))}
                             </div>
                             <textarea value={verifyEvidence} onChange={(e) => setVerifyEvidence(e.target.value)} rows={2} placeholder="Evidence behind this verification *" className="w-full text-sm p-2 border border-border rounded-lg bg-background" />
@@ -530,8 +530,8 @@ export function LearningRegister() {
                                 if (!verifyEvidence.trim()) { toast.error("Give the evidence behind this verification."); return; }
                                 if (verifyOutcome !== "Effective" && !verifyReviewDue) { toast.error("Give a follow-up review date for this outcome."); return; }
                                 verifyImprovement(r.id, verifyOutcome, verifyEvidence.trim(), verifyOutcome !== "Effective" ? verifyReviewDue : undefined);
-                              }} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">{busy === r.id ? "Saving…" : "Save verification"}</button>
-                              <button onClick={() => setVerifying(null)} className="text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground">Cancel</button>
+                              }} className="text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">{busy === r.id ? "Saving…" : "Save verification"}</button>
+                              <button onClick={() => setVerifying(null)} className="text-xs px-3 py-2 rounded-lg border border-border text-muted-foreground">Cancel</button>
                             </div>
                           </div>
                         )}
@@ -550,7 +550,7 @@ export function LearningRegister() {
                               {expandedHistory === r.id ? "Hide" : "Show"} all {r.verification_history.length} verification attempts
                             </button>
                             {expandedHistory === r.id && (
-                              <div className="mt-1.5 space-y-1.5 border-l-2 border-border pl-3">
+                              <div className="mt-2 space-y-2 border-l-2 border-border pl-3">
                                 {[...r.verification_history].reverse().map((h: any, i: number) => (
                                   <p key={i} className="text-xs text-muted-foreground">
                                     <span className="font-medium text-foreground">{h.outcome}</span>{h.reviewed_at ? ` · ${fmt(h.reviewed_at)}` : ""} — {h.evidence}
@@ -566,7 +566,7 @@ export function LearningRegister() {
                   </div>
                 )}
                 {canManage && r.is_ai_suggested && (
-                  <button disabled={busy === r.id} onClick={() => approve(r.id)} className="mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">Approve as human learning</button>
+                  <button disabled={busy === r.id} onClick={() => approve(r.id)} className="mt-3 text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50">Approve as human learning</button>
                 )}
               </div>
             ))}

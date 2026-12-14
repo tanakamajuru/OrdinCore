@@ -100,7 +100,7 @@ export function SystemicPatterns() {
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-20 max-w-[1200px] mx-auto">
         <div className="flex items-center gap-3 mb-1">
-          <div className="p-2.5 bg-[var(--oc-info-solid)]/10 rounded-lg text-info"><Network size={22} /></div>
+          <div className="p-3 bg-[var(--oc-info-solid)]/10 rounded-lg text-info"><Network size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Potential Cross-Service Patterns</h1>
             <p className="text-sm text-muted-foreground">Recorded recurring concerns across services requiring leadership review. Detection does not by itself establish a systemic cause.</p>
@@ -125,11 +125,11 @@ export function SystemicPatterns() {
                     <tr key={p.id} className={`border-b-2 border-border ${idx % 2 === 1 ? "bg-muted/40" : "bg-card"} hover:bg-muted/60`}>
                       <td className="py-4 px-4 font-medium text-foreground">{p.domain}{p.person && p.person !== "—" ? <span className="text-muted-foreground font-normal"> · {p.person}</span> : null}
                         {p.last_reviewed_at && <div className="text-xs text-muted-foreground font-normal">Reviewed {new Date(p.last_reviewed_at).toLocaleDateString("en-GB")}{p.review_outcome ? ` · ${p.review_outcome}` : ""}</div>}
-                        {p.linkedRiskClosed && <div className="mt-1 inline-block text-xs font-semibold px-1.5 py-0.5 rounded bg-success-soft text-success-ink">Linked risk resolved — ready for final closure</div>}
+                        {p.linkedRiskClosed && <div className="mt-1 inline-block text-xs font-semibold px-2 py-1 rounded bg-success-soft text-success-ink">Linked risk resolved — ready for final closure</div>}
                       </td>
                       <td className="py-4 px-3 text-muted-foreground">
                         {Array.isArray(houses) ? houses.length : 0}{Array.isArray(houses) && houses.length ? <span className="text-xs"> ({houses.slice(0, 3).join(", ")}{houses.length > 3 ? "…" : ""})</span> : ""}
-                        <div className="text-xs text-info mt-0.5">
+                        <div className="text-xs text-info mt-1">
                           {[
                             (Array.isArray(houses) && houses.length >= 2) ? `${houses.length} services` : null,
                             p.days_open != null ? `first detected ${p.days_open}d ago` : null,
@@ -145,8 +145,8 @@ export function SystemicPatterns() {
                         {Array.isArray(p.subthemes) && p.subthemes.length > 0 && <div className="text-xs text-muted-foreground">subtheme: {p.subthemes.slice(0, 2).join(", ")}</div>}
                         {p.signalCount < (p.threshold || 3) && <div className="text-xs text-warning-ink">not yet an established pattern</div>}
                       </td>
-                      <td className="py-4 px-3">{p.promotedRiskId ? <button onClick={() => navigate(`/risk-register/${p.promotedRiskId}`)} className="text-primary hover:underline inline-flex items-center gap-0.5">View risk <ChevronRight size={13} /></button> : <span className="text-muted-foreground">—</span>}</td>
-                      <td className="py-4 px-3"><button onClick={() => openReview(p)} className="text-xs font-medium text-primary border border-primary/30 rounded px-2.5 py-1 hover:bg-primary/10">Review</button></td>
+                      <td className="py-4 px-3">{p.promotedRiskId ? <button onClick={() => navigate(`/risk-register/${p.promotedRiskId}`)} className="text-primary hover:underline inline-flex items-center gap-1">View risk <ChevronRight size={13} /></button> : <span className="text-muted-foreground">—</span>}</td>
+                      <td className="py-4 px-3"><button onClick={() => openReview(p)} className="text-xs font-medium text-primary border border-primary/30 rounded px-3 py-1 hover:bg-primary/10">Review</button></td>
                     </tr>
                   );
                 })}
@@ -189,13 +189,13 @@ export function SystemicPatterns() {
                 </div>
               )}
               <label className="block text-sm font-medium mb-1">Governance decision</label>
-              <select value={outcome} onChange={(e) => setOutcome(e.target.value)} className="w-full mb-3 p-2.5 border border-border rounded-lg bg-background text-sm">
+              <select value={outcome} onChange={(e) => setOutcome(e.target.value)} className="w-full mb-3 p-3 border border-border rounded-lg bg-background text-sm">
                 {["Continue Monitoring", "Promote to Risk", "Escalate", "Close"].map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
               {outcome === "Continue Monitoring" && (
                 <div className="mb-3">
                   <label className="block text-sm font-medium mb-1">Next review date</label>
-                  <input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={nextDate} onChange={(e) => setNextDate(e.target.value)} className="w-full p-2.5 border border-border rounded-lg bg-background text-sm" />
+                  <input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={nextDate} onChange={(e) => setNextDate(e.target.value)} className="w-full p-3 border border-border rounded-lg bg-background text-sm" />
                 </div>
               )}
               {outcome === "Close" && (
@@ -213,7 +213,7 @@ export function SystemicPatterns() {
                 </div>
               )}
               <label className="block text-sm font-medium mb-1">Rationale</label>
-              <textarea value={rationale} onChange={(e) => setRationale(e.target.value)} rows={3} className="w-full p-2.5 border border-border rounded-lg bg-background text-sm resize-none" placeholder="What does the cross-service evidence show?" />
+              <textarea value={rationale} onChange={(e) => setRationale(e.target.value)} rows={3} className="w-full p-3 border border-border rounded-lg bg-background text-sm resize-none" placeholder="What does the cross-service evidence show?" />
               <div className="flex justify-end gap-3 mt-4">
                 <button onClick={() => setReviewTarget(null)} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-muted">Cancel</button>
                 <button onClick={submitReview} disabled={busy || !rationale.trim() || (outcome === "Close" && (checkingClosure || !closureCheck?.eligible))} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">{busy ? "Saving…" : outcome === "Close" ? "Close pattern" : "Record review"}</button>

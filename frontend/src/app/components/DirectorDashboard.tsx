@@ -50,7 +50,7 @@ function Donut({ data, centerLabel }: { data: { name: string; value: number; col
           <span className="text-xl font-semibold">{centerLabel ?? total}</span>
         </div>
       </div>
-      <div className="space-y-1.5 text-xs">
+      <div className="space-y-2 text-xs">
         {data.map((d) => (
           <div key={d.name} className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
@@ -141,7 +141,7 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-medium text-foreground">Organisation-wide risk{overview.organisation_wide.open_risks === 1 ? "" : "s"} with unspecified service allocation</span>
-                    <p className="text-xs text-muted-foreground mt-0.5">{overview.organisation_wide.open_risks} active risk{overview.organisation_wide.open_risks === 1 ? "" : "s"} shown separately — not assigned to every service.</p>
+                    <p className="text-xs text-muted-foreground mt-1">{overview.organisation_wide.open_risks} active risk{overview.organisation_wide.open_risks === 1 ? "" : "s"} shown separately — not assigned to every service.</p>
                   </div>
                   <button onClick={() => navigate("/risk-register?tab=strategic")} className="text-xs font-semibold text-primary hover:underline shrink-0">View →</button>
                 </div>
@@ -151,7 +151,7 @@ function ServicesOverview({ navigate }: { navigate: (path: string) => void }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-medium text-foreground">Promotion decisions with unspecified service allocation</span>
-                    <p className="text-xs text-muted-foreground mt-0.5">{overview.organisation_wide.pending_decisions} pending{overview.organisation_wide.pending_overdue > 0 ? ` (${overview.organisation_wide.pending_overdue} overdue)` : ""}.</p>
+                    <p className="text-xs text-muted-foreground mt-1">{overview.organisation_wide.pending_decisions} pending{overview.organisation_wide.pending_overdue > 0 ? ` (${overview.organisation_wide.pending_overdue} overdue)` : ""}.</p>
                   </div>
                   <button onClick={() => navigate("/rm5?stage=patterns")} className="text-xs font-semibold text-primary hover:underline shrink-0">View →</button>
                 </div>
@@ -465,7 +465,7 @@ export function DirectorDashboard() {
                       <div className="font-medium truncate">{t.theme}</div>
                       <div className={`text-xs font-medium ${dirTone}`}>{arrow} {dir} · <span className="text-muted-foreground font-normal">{t.services} service{t.services !== 1 ? "s" : ""}{t.intervention ? " · intervention set" : ""}</span></div>
                     </div>
-                    <span className={`text-xs rounded px-2 py-0.5 shrink-0 ${concernTone}`}>{t.concern}</span>
+                    <span className={`text-xs rounded px-2 py-1 shrink-0 ${concernTone}`}>{t.concern}</span>
                   </button>
                 );
               })}
@@ -492,11 +492,11 @@ export function DirectorDashboard() {
               <tbody>
                 {escalations.slice((Math.min(escPage, Math.max(1, Math.ceil(escalations.length / 5))) - 1) * 5, (Math.min(escPage, Math.max(1, Math.ceil(escalations.length / 5)))) * 5).map(e => (
                   <tr key={e.id} className="border-b border-border/50 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/escalation-log?focus=${e.id}`)}>
-                    <td className="py-2.5 pr-2">{e.risk_title || e.reason || "Escalation"}</td>
+                    <td className="py-3 pr-2">{e.risk_title || e.reason || "Escalation"}</td>
                     <td className="px-2">{e.service_name || e.house_name || "—"}</td>
                     <td className="px-2 whitespace-nowrap">{new Date(e.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</td>
                     <td className="px-2 whitespace-nowrap">{e.due_by ? new Date(e.due_by).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : "—"}</td>
-                    <td className="px-2"><span className={`text-xs rounded px-2 py-0.5 ${e.overdue ? "bg-danger-soft text-danger" : "bg-muted text-foreground"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
+                    <td className="px-2"><span className={`text-xs rounded px-2 py-1 ${e.overdue ? "bg-danger-soft text-danger" : "bg-muted text-foreground"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
                   </tr>
                 ))}
                 {escalations.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground text-xs">No escalations</td></tr>}
@@ -508,9 +508,9 @@ export function DirectorDashboard() {
             const safe = Math.min(escPage, pages);
             return (
               <div className="flex items-center justify-between mt-3 text-sm">
-                <button onClick={() => setEscPage(p => Math.max(1, p - 1))} disabled={safe <= 1} className="px-3 py-1.5 border border-border rounded hover:bg-muted disabled:opacity-40">Previous</button>
+                <button onClick={() => setEscPage(p => Math.max(1, p - 1))} disabled={safe <= 1} className="px-3 py-2 border border-border rounded hover:bg-muted disabled:opacity-40">Previous</button>
                 <span className="text-xs text-muted-foreground">Page {safe} of {pages} · {escalations.length} total</span>
-                <button onClick={() => setEscPage(p => Math.min(pages, p + 1))} disabled={safe >= pages} className="px-3 py-1.5 border border-border rounded hover:bg-muted disabled:opacity-40">Next</button>
+                <button onClick={() => setEscPage(p => Math.min(pages, p + 1))} disabled={safe >= pages} className="px-3 py-2 border border-border rounded hover:bg-muted disabled:opacity-40">Next</button>
               </div>
             );
           })()}

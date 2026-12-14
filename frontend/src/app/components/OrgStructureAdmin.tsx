@@ -47,7 +47,7 @@ export function OrgStructureAdmin() {
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-20 max-w-[1100px] mx-auto">
         <div className="flex items-center gap-3 mb-1">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Building2 size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><Building2 size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Organisation Structure</h1>
             <p className="text-sm text-muted-foreground">Group your sites into services and regions — reports can then be scoped by service or region.</p>
@@ -58,7 +58,7 @@ export function OrgStructureAdmin() {
           {/* Services */}
           <div className="bg-card border border-border rounded-lg p-5">
             <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3"><Layers size={16} className="text-primary" /> Services <span className="text-xs text-muted-foreground">({data.services.length})</span></h2>
-            <div className="space-y-1.5 mb-3">
+            <div className="space-y-2 mb-3">
               {data.services.map((s) => <div key={s.id} className="flex items-center justify-between text-sm"><span className="text-foreground">{s.name}</span><span className="text-xs text-muted-foreground">{s.sites} site{s.sites === 1 ? "" : "s"}</span></div>)}
               {data.services.length === 0 && <p className="text-sm text-muted-foreground">No services yet.</p>}
             </div>
@@ -71,7 +71,7 @@ export function OrgStructureAdmin() {
           {/* Regions */}
           <div className="bg-card border border-border rounded-lg p-5">
             <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3"><MapPin size={16} className="text-primary" /> Regions <span className="text-xs text-muted-foreground">({data.regions.length})</span></h2>
-            <div className="space-y-1.5 mb-3">
+            <div className="space-y-2 mb-3">
               {data.regions.map((r) => <div key={r.id} className="flex items-center justify-between text-sm"><span className="text-foreground">{r.name}</span><span className="text-xs text-muted-foreground">{r.sites} site{r.sites === 1 ? "" : "s"}</span></div>)}
               {data.regions.length === 0 && <p className="text-sm text-muted-foreground">No regions yet.</p>}
             </div>
@@ -93,13 +93,13 @@ export function OrgStructureAdmin() {
                   <tr key={h.id} className="border-b border-border/50">
                     <td className="py-2 pr-3 text-foreground">{h.name}</td>
                     <td className="pr-3">
-                      <select value={h.service_id || ""} onChange={(e) => assign(h.id, "service_id", e.target.value, h)} className="p-1.5 border border-border rounded bg-background text-sm">
+                      <select value={h.service_id || ""} onChange={(e) => assign(h.id, "service_id", e.target.value, h)} className="p-2 border border-border rounded bg-background text-sm">
                         <option value="">— Unassigned —</option>
                         {data.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                       </select>
                     </td>
                     <td>
-                      <select value={h.region_id || ""} onChange={(e) => assign(h.id, "region_id", e.target.value, h)} className="p-1.5 border border-border rounded bg-background text-sm">
+                      <select value={h.region_id || ""} onChange={(e) => assign(h.id, "region_id", e.target.value, h)} className="p-2 border border-border rounded bg-background text-sm">
                         <option value="">— Unassigned —</option>
                         {data.regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                       </select>

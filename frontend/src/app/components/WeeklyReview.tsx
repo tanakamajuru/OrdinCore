@@ -478,7 +478,7 @@ export function WeeklyReview() {
       <RoleBasedNavigation />
       <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Weekly Governance Review</h1>
             <p className="text-sm text-muted-foreground">Published reviews for your service — open one to read and acknowledge.</p>
@@ -529,10 +529,10 @@ export function WeeklyReview() {
         {wkTotalPages > 1 && (
           <div className="flex items-center justify-between pt-3">
             <button onClick={() => setWkPage((p) => Math.max(1, p - 1))} disabled={wkSafePage <= 1}
-              className="text-sm px-3 py-1.5 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Prev</button>
+              className="text-sm px-3 py-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Prev</button>
             <span className="text-xs text-muted-foreground">Page {wkSafePage} of {wkTotalPages} · {wkFiltered.length} review{wkFiltered.length === 1 ? "" : "s"}</span>
             <button onClick={() => setWkPage((p) => Math.min(wkTotalPages, p + 1))} disabled={wkSafePage >= wkTotalPages}
-              className="text-sm px-3 py-1.5 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Next</button>
+              className="text-sm px-3 py-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Next</button>
           </div>
         )}
       </div>
@@ -549,7 +549,7 @@ export function WeeklyReview() {
         <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
           <button onClick={() => navigate("/weekly-review")} className="text-sm text-primary hover:underline mb-4 inline-flex items-center gap-1"><ArrowLeft size={14} /> All reviews</button>
           <div className="flex items-center gap-3 mb-5">
-            <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
+            <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
             <div>
               <h1 className="text-2xl font-semibold text-foreground">Weekly Governance Review</h1>
               <p className="text-sm text-muted-foreground">Leadership position: <b>{c.step14_overall_position || "—"}</b> · published for your service.</p>
@@ -586,7 +586,7 @@ export function WeeklyReview() {
           <RoleBasedNavigation />
           <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
+              <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
               <div>
                 <h1 className="text-2xl font-semibold text-foreground">Weekly Reviews to Validate</h1>
                 <p className="text-sm text-muted-foreground">You validate reviews the Registered Manager finalises — you don't author them.</p>
@@ -601,7 +601,7 @@ export function WeeklyReview() {
                       <p className="font-medium text-foreground">{r.house_name || "Service"}</p>
                       <p className="text-sm text-muted-foreground">Week ending {r.week_ending} · finalised by {r.created_by_name || "Registered Manager"}{r.rm_finalised_at ? ` · ${new Date(r.rm_finalised_at).toLocaleDateString("en-GB")}` : ""}</p>
                     </div>
-                    <span className="text-xs font-medium text-warning-ink bg-warning-soft rounded-full px-2.5 py-1 shrink-0">Awaiting validation</span>
+                    <span className="text-xs font-medium text-warning-ink bg-warning-soft rounded-full px-3 py-1 shrink-0">Awaiting validation</span>
                   </button>
                 ))}
               </div>
@@ -619,7 +619,7 @@ export function WeeklyReview() {
         <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
           <button onClick={() => navigate(-1)} className="text-sm text-primary hover:underline mb-4 inline-flex items-center gap-1"><ArrowLeft size={14} /> Back</button>
           <div className="flex items-center gap-3 mb-5">
-            <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
+            <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
             <div>
               <h1 className="text-2xl font-semibold text-foreground">Validate Weekly Review</h1>
               <p className="text-sm text-muted-foreground">Leadership position: <b>{c.step14_overall_position || "—"}</b> · {status}</p>
@@ -680,8 +680,8 @@ export function WeeklyReview() {
           <div className="flex flex-wrap gap-2 justify-end mt-5">
             {(vStatus === "Approved" || statusU === "LOCKED" || isPublished) && (
               <>
-                <button onClick={downloadPdf} className="px-4 py-2 rounded-lg border border-border text-sm flex items-center gap-1.5"><FileDown size={14} /> Download PDF</button>
-                {!isPublished && <button onClick={publishToTeam} disabled={isSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-1.5 disabled:opacity-50"><Send size={14} /> Publish to team</button>}
+                <button onClick={downloadPdf} className="px-4 py-2 rounded-lg border border-border text-sm flex items-center gap-2"><FileDown size={14} /> Download PDF</button>
+                {!isPublished && <button onClick={publishToTeam} disabled={isSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-2 disabled:opacity-50"><Send size={14} /> Publish to team</button>}
               </>
             )}
             <button onClick={() => doValidate("Reopened")} disabled={isSaving} className="px-4 py-2 rounded-lg border border-border text-sm">Reopen</button>
@@ -737,7 +737,7 @@ export function WeeklyReview() {
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground">{s.house_name}</p>
                     <p className="text-xs text-muted-foreground">Week ending {fmtD(s.week_ending)}{s.reviewer_name ? ` · ${s.reviewer_name}` : ""}{s.state === "IN_PROGRESS" && s.last_saved_at ? ` · saved ${new Date(s.last_saved_at).toLocaleDateString("en-GB")}` : ""}{s.state === "COMPLETED" && s.completed_at ? ` · completed ${new Date(s.completed_at).toLocaleDateString("en-GB")}` : ""}</p>
-                    <span className={`inline-block mt-1.5 text-xs font-semibold px-2 py-0.5 rounded ${s.overdue ? "bg-danger-soft text-danger" : m.cls}`}>{s.overdue ? `Overdue · ${m.label}` : m.label}</span>
+                    <span className={`inline-block mt-2 text-xs font-semibold px-2 py-1 rounded ${s.overdue ? "bg-danger-soft text-danger" : m.cls}`}>{s.overdue ? `Overdue · ${m.label}` : m.label}</span>
                   </div>
                   <button onClick={() => open(s)} className="shrink-0 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">{m.btn}</button>
                 </div>
@@ -834,7 +834,7 @@ export function WeeklyReview() {
                     <div key={w.date} className="text-sm leading-6">
                       <span className="font-semibold text-foreground">{day}</span>
                       <span className="text-xs text-muted-foreground">{w.log.completed ? " · signed off" : " · draft"}{by !== "—" ? ` · ${by}` : ""}</span>
-                      <p className="text-foreground whitespace-pre-line mt-0.5">{brief || "—"}</p>
+                      <p className="text-foreground whitespace-pre-line mt-1">{brief || "—"}</p>
                     </div>
                   );
                 })}
@@ -851,7 +851,7 @@ export function WeeklyReview() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {POSITIONS.map((p) => (
               <button key={p} type="button" disabled={locked} onClick={() => set("step14_overall_position", p)}
-                className={`px-2 py-2.5 rounded-lg border text-xs sm:text-sm ${form.step14_overall_position === p ? "bg-primary text-primary-foreground border-transparent" : "bg-card border-border hover:border-primary/50"}`}>{p}</button>
+                className={`px-2 py-3 rounded-lg border text-xs sm:text-sm ${form.step14_overall_position === p ? "bg-primary text-primary-foreground border-transparent" : "bg-card border-border hover:border-primary/50"}`}>{p}</button>
             ))}
           </div>
         </div>
@@ -867,7 +867,7 @@ export function WeeklyReview() {
           </div>
           {Array.isArray(auto.interventions) && auto.interventions.length > 0 && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 mb-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-1.5">Leadership interventions in progress</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-2">Leadership interventions in progress</p>
               <ul className="text-sm space-y-1">
                 {auto.interventions.map((iv: any, i: number) => (
                   <li key={i} className="flex items-start justify-between gap-2">
@@ -876,7 +876,7 @@ export function WeeklyReview() {
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground mt-1.5">Evidence of what leadership is <i>doing</i> about the recurring themes — carried into this review.</p>
+              <p className="text-xs text-muted-foreground mt-2">Evidence of what leadership is <i>doing</i> about the recurring themes — carried into this review.</p>
             </div>
           )}
           <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
@@ -886,7 +886,7 @@ export function WeeklyReview() {
                 type="button"
                 onClick={generateAiDraft}
                 disabled={aiDrafting}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/5 disabled:opacity-50"
+                className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-primary/40 text-primary hover:bg-primary/5 disabled:opacity-50"
                 title="Draft the narrative & lessons from this week's live data — you review and edit before signing off"
               >
                 <Sparkles size={14} /> {aiDrafting ? "Generating…" : "Generate report"}
@@ -924,7 +924,7 @@ export function WeeklyReview() {
       <RoleBasedNavigation />
       <div className="w-full pt-28 p-6">
         <div className="flex items-center gap-3 mb-3">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Weekly Governance Review</h1>
             <p className="text-sm text-muted-foreground">13 sequential steps · sections 2–10 auto-populate · locked after finalisation.</p>
@@ -940,7 +940,7 @@ export function WeeklyReview() {
             <div className={`mb-5 flex flex-wrap items-center gap-2 rounded-lg border px-4 py-3 ${isDomiciliary ? "border-neutral-border bg-neutral-soft dark:bg-[var(--oc-neutral-solid)]/30" : "border-primary/30 bg-primary/5"}`}>
               <span className="text-xs uppercase tracking-widest text-muted-foreground">Reviewing</span>
               <span className="text-base font-semibold text-foreground">{name}</span>
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isDomiciliary ? "bg-[var(--oc-neutral-solid)]/20 text-neutral-ink dark:text-neutral-ink" : "bg-primary/15 text-primary"}`}>
+              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${isDomiciliary ? "bg-[var(--oc-neutral-solid)]/20 text-neutral-ink dark:text-neutral-ink" : "bg-primary/15 text-primary"}`}>
                 {isDomiciliary ? "Domiciliary Care" : "Supported Living"}
               </span>
               {!locked && <span className="text-xs text-muted-foreground ml-auto">Change the service in Step 1 (Scope).</span>}
@@ -963,21 +963,21 @@ export function WeeklyReview() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 {isPublished
-                  ? <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success-ink"><Check size={16} /> Published to the team</span>
-                  : <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground"><Lock size={15} /> Validated & locked</span>}
+                  ? <span className="inline-flex items-center gap-2 text-sm font-medium text-success-ink"><Check size={16} /> Published to the team</span>
+                  : <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><Lock size={15} /> Validated & locked</span>}
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <button onClick={downloadPdf}
-                  className="px-3 py-2 rounded-lg border border-border hover:bg-muted text-sm flex items-center gap-1.5">
+                  className="px-3 py-2 rounded-lg border border-border hover:bg-muted text-sm flex items-center gap-2">
                   <FileDown size={14} /> Download PDF
                 </button>
                 <button onClick={togglePrior}
-                  className="px-3 py-2 rounded-lg border border-border hover:bg-muted text-sm flex items-center gap-1.5">
+                  className="px-3 py-2 rounded-lg border border-border hover:bg-muted text-sm flex items-center gap-2">
                   <History size={14} /> Prior weeks
                 </button>
                 {!isPublished && (
                   <button onClick={publishToTeam} disabled={isSaving}
-                    className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-1.5 disabled:opacity-50">
+                    className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-2 disabled:opacity-50">
                     <Send size={14} /> Publish to team
                   </button>
                 )}
@@ -1013,8 +1013,8 @@ export function WeeklyReview() {
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-3 mb-4 bg-warning-soft border border-warning-border rounded-lg px-3 py-2">
-                      <span className="text-sm text-warning-ink flex items-center gap-1.5"><Clock size={14} /> You haven't acknowledged this review yet.</span>
-                      <button onClick={acknowledge} className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm">Mark as read</button>
+                      <span className="text-sm text-warning-ink flex items-center gap-2"><Clock size={14} /> You haven't acknowledged this review yet.</span>
+                      <button onClick={acknowledge} className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm">Mark as read</button>
                     </div>
                   )
                 )}
@@ -1023,7 +1023,7 @@ export function WeeklyReview() {
                 {acks && (
                   <>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5"><Users size={13} /> Team acknowledgement</span>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2"><Users size={13} /> Team acknowledgement</span>
                       <span className="text-sm font-medium">{acks.acknowledged} of {acks.total}</span>
                     </div>
                     <div className="w-full h-2 bg-muted rounded-full overflow-hidden mb-3">
@@ -1058,7 +1058,7 @@ export function WeeklyReview() {
               const active = i === step;
               return (
                 <button key={s} disabled={lockedStep} onClick={() => !lockedStep && setStep(i)}
-                  className={`flex gap-2.5 items-center w-full text-left px-3 py-2 rounded-lg mb-0.5 text-sm ${active ? "bg-primary/10 text-primary font-medium" : lockedStep ? "text-muted-foreground/50 cursor-not-allowed" : "text-foreground hover:bg-muted/40"}`}>
+                  className={`flex gap-3 items-center w-full text-left px-3 py-2 rounded-lg mb-1 text-sm ${active ? "bg-primary/10 text-primary font-medium" : lockedStep ? "text-muted-foreground/50 cursor-not-allowed" : "text-foreground hover:bg-muted/40"}`}>
                   <span className={`w-5 h-5 rounded-full shrink-0 grid place-items-center text-xs font-semibold ${isDone ? "bg-[var(--oc-success-solid)] text-white" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{isDone ? <Check size={11} /> : i + 1}</span>
                   <span className="truncate flex-1">{s}</span>
                   {lockedStep && <Lock size={11} />}
@@ -1071,10 +1071,10 @@ export function WeeklyReview() {
           <div className={`${card} flex-1`}>
             <div className="text-xs text-muted-foreground mb-1">Step {step + 1} of 13</div>
             <h2 className="text-xl text-foreground font-semibold mb-3">{STEPS[step]}</h2>
-            {isAuto && <div className="inline-flex items-center gap-1.5 text-xs font-medium text-success-ink bg-success-soft rounded px-2 py-1 mb-3"><Activity size={12} /> Auto-populated from this week's data</div>}
+            {isAuto && <div className="inline-flex items-center gap-2 text-xs font-medium text-success-ink bg-success-soft rounded px-2 py-1 mb-3"><Activity size={12} /> Auto-populated from this week's data</div>}
             <div className="mb-4">{stepBody()}</div>
             <div className="flex items-center gap-3 pt-2 border-t border-border/50">
-              {step > 0 && <button onClick={() => setStep(step - 1)} className="px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm flex items-center gap-1.5"><ArrowLeft size={14} /> Back</button>}
+              {step > 0 && <button onClick={() => setStep(step - 1)} className="px-4 py-2 rounded-lg border border-border hover:bg-muted/40 text-sm flex items-center gap-2"><ArrowLeft size={14} /> Back</button>}
               <div className="ml-auto flex gap-3">
                 {isSenior && status === "pending_validation" && (
                   <>
@@ -1082,9 +1082,9 @@ export function WeeklyReview() {
                     <button onClick={() => doValidate("Approved")} disabled={isSaving} className="px-4 py-2 rounded-lg bg-[var(--oc-success-solid)] text-white text-sm">Approve</button>
                   </>
                 )}
-                {!locked && step < 12 && <button onClick={advance} disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-1.5">Confirm & continue <ArrowRight size={14} /></button>}
-                {!locked && step === 12 && <button onClick={finalise} disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-1.5">{userRole === "REGISTERED_MANAGER" ? "Finalise & lock" : "Lock & publish"} <Lock size={14} /></button>}
-                {locked && <span className="text-sm text-success-ink flex items-center gap-1.5"><Check size={16} /> {status === "pending_validation" ? "Finalised — awaiting validation" : "Locked"}</span>}
+                {!locked && step < 12 && <button onClick={advance} disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-2">Confirm & continue <ArrowRight size={14} /></button>}
+                {!locked && step === 12 && <button onClick={finalise} disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm flex items-center gap-2">{userRole === "REGISTERED_MANAGER" ? "Finalise & lock" : "Lock & publish"} <Lock size={14} /></button>}
+                {locked && <span className="text-sm text-success-ink flex items-center gap-2"><Check size={16} /> {status === "pending_validation" ? "Finalised — awaiting validation" : "Locked"}</span>}
               </div>
             </div>
           </div>

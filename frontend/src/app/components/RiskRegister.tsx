@@ -186,7 +186,7 @@ export function RiskRegister() {
               <t.icon className="w-4 h-4" /> {t.label}
               {t.key === "emerging" && emergingRedirectsToPatterns
                 ? <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
-                : <span className="text-xs bg-muted rounded-full px-2 py-0.5">{t.count}</span>}
+                : <span className="text-xs bg-muted rounded-full px-2 py-1">{t.count}</span>}
             </button>
           ))}
         </div>
@@ -211,7 +211,7 @@ export function RiskRegister() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground border-b border-border bg-muted/30">
-                    <th className="py-2.5 px-3">Concern</th>
+                    <th className="py-3 px-3">Concern</th>
                     <th className="px-2">Impact</th>
                     <th className="px-2">Risk</th>
                     <th className="px-2">Trajectory</th>
@@ -226,20 +226,20 @@ export function RiskRegister() {
                 <tbody>
                   {pagedRows.map((r) => (
                     <tr key={r.id} onClick={() => openRow(r)} className="border-b border-border/50 hover:bg-muted/30 cursor-pointer">
-                      <td className="py-2.5 px-3 font-medium max-w-[260px] truncate">{r.concern}</td>
+                      <td className="py-3 px-3 font-medium max-w-[260px] truncate">{r.concern}</td>
                       <td className="px-2">
                         {r.impact
-                          ? <span className={`text-xs font-medium rounded px-2 py-0.5 ${r.impact === "High" ? "bg-danger-soft text-danger" : r.impact === "Medium" ? "bg-warning-soft text-warning-ink" : "bg-success-soft text-success-ink"}`}>{r.impact}</span>
-                          : <span className="text-xs font-medium rounded px-2 py-0.5 bg-warning-soft text-warning-ink" title="Impact not yet set — open the risk to rate it">Set</span>}
+                          ? <span className={`text-xs font-medium rounded px-2 py-1 ${r.impact === "High" ? "bg-danger-soft text-danger" : r.impact === "Medium" ? "bg-warning-soft text-warning-ink" : "bg-success-soft text-success-ink"}`}>{r.impact}</span>
+                          : <span className="text-xs font-medium rounded px-2 py-1 bg-warning-soft text-warning-ink" title="Impact not yet set — open the risk to rate it">Set</span>}
                       </td>
                       <td className="px-2">
-                        <span className={`text-xs rounded px-2 py-0.5 ${POSITION_TONE[r.position] || "bg-muted"}`}>{r.riskIndex != null ? `${r.riskIndex} · ` : ""}{r.position}</span>
+                        <span className={`text-xs rounded px-2 py-1 ${POSITION_TONE[r.position] || "bg-muted"}`}>{r.riskIndex != null ? `${r.riskIndex} · ` : ""}{r.position}</span>
                       </td>
                       <td className="px-2"><div className="flex items-center gap-1"><TrajIcon t={r.trajectory} /><span className="text-xs text-muted-foreground">{r.trajectory}</span></div></td>
                       {tab !== "emerging" && (
                         <td className="px-2">
                           {r.awaitingReview
-                            ? <span className={`text-xs font-semibold uppercase rounded px-2 py-0.5 ${r.reviewState === "OVERDUE" ? "bg-danger-soft text-danger" : r.reviewState === "UNDER_REVIEW" ? "bg-info-soft text-info" : "bg-warning-soft text-warning-ink"}`} title="Canonical scheduled risk-review state">
+                            ? <span className={`text-xs font-semibold uppercase rounded px-2 py-1 ${r.reviewState === "OVERDUE" ? "bg-danger-soft text-danger" : r.reviewState === "UNDER_REVIEW" ? "bg-info-soft text-info" : "bg-warning-soft text-warning-ink"}`} title="Canonical scheduled risk-review state">
                                 {r.reviewState === "OVERDUE" ? "Overdue" : r.reviewState === "UNDER_REVIEW" ? "Under review" : "Due"}
                               </span>
                             : <span className="text-xs text-muted-foreground">—</span>}
@@ -260,9 +260,9 @@ export function RiskRegister() {
                               const label = due.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
                               const days = Math.floor((Date.now() - due.getTime()) / 86400000);
                               return (
-                                <span className="inline-flex items-center gap-1.5">
+                                <span className="inline-flex items-center gap-2">
                                   {label}
-                                  {days > 0 && <span className="text-xs font-medium rounded px-1.5 py-0.5 bg-danger-soft text-danger">{days}d overdue</span>}
+                                  {days > 0 && <span className="text-xs font-medium rounded px-2 py-1 bg-danger-soft text-danger">{days}d overdue</span>}
                                 </span>
                               );
                             })() : "—"
@@ -279,9 +279,9 @@ export function RiskRegister() {
             <div className="flex items-center justify-between gap-4 px-3 py-3 border-t border-border">
               <span className="text-xs text-muted-foreground">Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, rows.length)} of {rows.length}</span>
               <div className="flex items-center gap-2">
-                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Previous</button>
+                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1} className="px-3 py-2 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Previous</button>
                 <span className="text-sm text-muted-foreground">Page {safePage} of {totalPages}</span>
-                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Next</button>
+                <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} className="px-3 py-2 text-sm border border-input rounded hover:bg-muted disabled:opacity-40">Next</button>
               </div>
             </div>
           )}

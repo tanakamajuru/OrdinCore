@@ -328,7 +328,7 @@ export function Trends() {
         </div>
 
         <div className="mt-6 p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-start gap-3">
-          <div className="w-5 h-5 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs  mt-0.5">!</div>
+          <div className="w-5 h-5 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs  mt-1">!</div>
           <p className="text-xs text-muted-foreground">
             Strategic Telemetry Note: Signal and incident lines show severity-weighted weekly burden using occurrence dates and UK calendar weeks. Safeguarding and escalation bars show recorded weekly volume. These charts provide governance evidence; they do not predict outcomes or replace qualitative review.
           </p>

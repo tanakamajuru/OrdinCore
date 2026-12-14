@@ -131,7 +131,7 @@ export function ServiceReviewRollup() {
                 {!rollup.signoff && !rollup.assurance_ready && (rollup.blockers?.length > 0) && (
                   <div className="mt-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2 font-medium mb-1"><AlertTriangle className="w-4 h-4 shrink-0" /> Provider assurance not ready</div>
-                    <ul className="list-disc pl-5 space-y-0.5">
+                    <ul className="list-disc pl-5 space-y-1">
                       {rollup.blockers.map((b: any) => <li key={b.service_id}>{b.name} — {b.reason}</li>)}
                     </ul>
                   </div>
@@ -206,10 +206,10 @@ export function ServiceReviewRollup() {
                 <div className="text-xs text-muted-foreground mt-1">Signals across services</div>
               </div>
               <div className="bg-card border border-border rounded-lg p-4 col-span-2">
-                <div className="text-xs text-muted-foreground mb-1.5">Positions</div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="text-xs text-muted-foreground mb-2">Positions</div>
+                <div className="flex flex-wrap gap-2">
                   {Object.entries(data.summary.positions).map(([p, n]: any) => (
-                    <span key={p} className={`text-xs rounded px-2 py-0.5 ${POSITION_TONE[p] || "bg-muted text-muted-foreground"}`}>{p}: {n}</span>
+                    <span key={p} className={`text-xs rounded px-2 py-1 ${POSITION_TONE[p] || "bg-muted text-muted-foreground"}`}>{p}: {n}</span>
                   ))}
                 </div>
               </div>
@@ -232,7 +232,7 @@ export function ServiceReviewRollup() {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h3 className="font-semibold text-foreground">{h.house_name}</h3>
                     <div className="flex items-center gap-2 shrink-0">
-                      {h.position && <span className={`text-xs rounded px-2 py-0.5 ${POSITION_TONE[h.position] || "bg-muted text-muted-foreground"}`}>{h.position}</span>}
+                      {h.position && <span className={`text-xs rounded px-2 py-1 ${POSITION_TONE[h.position] || "bg-muted text-muted-foreground"}`}>{h.position}</span>}
                       {hasReview ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <span className="text-xs text-warning-ink font-medium">Not started</span>}
                     </div>
                   </div>

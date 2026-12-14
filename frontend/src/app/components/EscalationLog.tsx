@@ -609,7 +609,7 @@ export function EscalationLog() {
             const query = qs.toString();
             downloadPdf(`/escalations/summary/pdf${query ? `?${query}` : ''}`, `Escalations_Summary_${new Date().toISOString().split("T")[0]}.pdf`);
           }}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-border hover:bg-muted shrink-0">
+            className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-border hover:bg-muted shrink-0">
             <Download className="w-3.5 h-3.5" /> Download summary PDF
           </button>
         </div>
@@ -647,7 +647,7 @@ export function EscalationLog() {
                 { key: 'resolved', label: 'Closed', n: counts.resolved },
               ] as const).map(t => (
                 <button key={t.key} onClick={() => setFilter(t.key)}
-                  className={`px-3 py-2.5 text-sm border-b-2 transition-colors ${
+                  className={`px-3 py-3 text-sm border-b-2 transition-colors ${
                     filter === t.key ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}>
                   {t.label} <span className="text-xs opacity-70">({t.n})</span>
@@ -706,7 +706,7 @@ export function EscalationLog() {
                 <CardContent className="p-5">
                   <div className="flex justify-between items-start mb-3 gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                      <span className={`px-2 py-0.5 text-xs  uppercase ${getPriorityColor(esc.priority)}`}>
+                      <span className={`px-2 py-1 text-xs  uppercase ${getPriorityColor(esc.priority)}`}>
                         {esc.priority}
                       </span>
                       <span className="text-gray-400 text-xs">|</span>
@@ -714,11 +714,11 @@ export function EscalationLog() {
                         <MapPin className="w-3 h-3" /> {esc.house_name}
                       </span>
                       {esc.metadata?.update_pending_ack === mySideForAck && (
-                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-100 text-amber-800 whitespace-nowrap">Update to acknowledge</span>
+                        <span className="px-2 py-1 text-[11px] font-semibold rounded bg-amber-100 text-amber-800 whitespace-nowrap">Update to acknowledge</span>
                       )}
                     </div>
                     <div className="text-right shrink-0">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.chip}`}>{meta.label}</span>
+                      <span className={`px-2 py-1 rounded text-[11px] font-semibold whitespace-nowrap ${meta.chip}`}>{meta.label}</span>
                       <span className={`block mt-1 text-[11px] font-medium ${deadlineLabel(esc).startsWith('Overdue') ? 'text-destructive' : 'text-muted-foreground'}`}>{deadlineLabel(esc)}</span>
                     </div>
                   </div>
@@ -748,10 +748,10 @@ export function EscalationLog() {
                 </span>
                 <div className="flex items-center gap-2">
                   <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1}
-                    className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed">Previous</button>
+                    className="px-3 py-2 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed">Previous</button>
                   <span className="text-sm text-muted-foreground">Page {safePage} of {totalPages}</span>
                   <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}
-                    className="px-3 py-1.5 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
+                    className="px-3 py-2 text-sm border-2 border-border rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
                 </div>
               </div>
             )}
@@ -764,7 +764,7 @@ export function EscalationLog() {
               // staying pinned while the list scrolls — the reported "one side scrolls" clumsiness.
               <div className="space-y-6">
                 <button type="button" onClick={() => setSelectedEscalation(null)}
-                  className="lg:hidden inline-flex items-center gap-1.5 text-sm text-primary font-medium">
+                  className="lg:hidden inline-flex items-center gap-2 text-sm text-primary font-medium">
                   ← Back to escalations
                 </button>
                 <Card className="border-2 border-border shadow-xl">
@@ -773,10 +773,10 @@ export function EscalationLog() {
                       <CardTitle className="text-lg text-foreground">Review escalation</CardTitle>
                       <div className="flex items-center gap-2">
                         <button onClick={() => navigate(`/governance-pulse${selectedEscalation.house_id ? `?houseId=${selectedEscalation.house_id}` : ''}`)} title="Log a new signal related to this escalation"
-                          className="flex items-center gap-1 px-2 py-1.5 rounded border border-border hover:bg-muted text-xs font-medium text-foreground">
+                          className="flex items-center gap-1 px-2 py-2 rounded border border-border hover:bg-muted text-xs font-medium text-foreground">
                           <Plus className="w-3.5 h-3.5" /> Add signal
                         </button>
-                        <button onClick={() => downloadPdf(`/escalations/${selectedEscalation.id}/pdf`, `Escalation_${selectedEscalation.id}.pdf`)} title="Download this escalation as a PDF" className="p-1.5 rounded hover:bg-muted text-muted-foreground">
+                        <button onClick={() => downloadPdf(`/escalations/${selectedEscalation.id}/pdf`, `Escalation_${selectedEscalation.id}.pdf`)} title="Download this escalation as a PDF" className="p-2 rounded hover:bg-muted text-muted-foreground">
                           <Download className="w-4 h-4" />
                         </button>
                         <span className={`px-2 py-1 rounded text-[11px] font-semibold ${getPriorityColor(selectedEscalation.priority)}`}>{selectedEscalation.priority}</span>
@@ -804,7 +804,7 @@ export function EscalationLog() {
                       {selectedEscalation.risk_id && (
                         <button
                           onClick={() => navigate(`/risk-register/${selectedEscalation.risk_id}`)}
-                          className="mt-2 inline-flex items-center gap-1.5 text-sm text-primary font-medium hover:underline">
+                          className="mt-2 inline-flex items-center gap-2 text-sm text-primary font-medium hover:underline">
                           View full risk record — controls, action logs & effectiveness <ChevronRight className="w-4 h-4" />
                         </button>
                       )}
@@ -826,15 +826,15 @@ export function EscalationLog() {
                         moved out so it is visible immediately, not one extra click away. */}
                     {(selectedEscalation.observation || selectedEscalation.signal_severity) && (
                       <div className="border-2 border-border rounded-lg p-3 bg-background">
-                        <label className="text-xs uppercase text-muted-foreground mb-2 flex items-center gap-1.5"><Activity className="w-3.5 h-3.5" /> Originating signal</label>
+                        <label className="text-xs uppercase text-muted-foreground mb-2 flex items-center gap-2"><Activity className="w-3.5 h-3.5" /> Originating signal</label>
                         <div className="flex flex-wrap items-center gap-2 mb-2">
                           {selectedEscalation.signal_severity && (
-                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
+                            <span className={`text-[11px] font-semibold px-2 py-1 rounded ${
                               ['High', 'Critical'].includes(selectedEscalation.signal_severity) ? 'bg-destructive/10 text-destructive' : 'bg-muted text-foreground'
                             }`}>{selectedEscalation.signal_severity}</span>
                           )}
                           {firstDomain(selectedEscalation.signal_risk_domain) && (
-                            <span className="text-[11px] px-2 py-0.5 rounded bg-primary/10 text-primary">{firstDomain(selectedEscalation.signal_risk_domain)}</span>
+                            <span className="text-[11px] px-2 py-1 rounded bg-primary/10 text-primary">{firstDomain(selectedEscalation.signal_risk_domain)}</span>
                           )}
                           {selectedEscalation.signal_related_person && (
                             <span className="text-[11px] text-muted-foreground flex items-center gap-1"><User className="w-3 h-3" /> {selectedEscalation.signal_related_person}</span>
@@ -1038,7 +1038,7 @@ export function EscalationLog() {
                           </div>
                         </div>
                         {reviewDecision && <>
-                        <label className="text-xs uppercase text-muted-foreground flex items-center gap-1.5">
+                        <label className="text-xs uppercase text-muted-foreground flex items-center gap-2">
                           Review outcome and rationale {!resolutionNotes && <span className="text-amber-600 normal-case font-medium">· required</span>}
                         </label>
                         <textarea
@@ -1075,13 +1075,13 @@ export function EscalationLog() {
                                 value={nextReviewAt}
                                 min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
                                 onChange={(e) => setNextReviewAt(e.target.value)}
-                                className={`w-full p-2.5 border-2 rounded-lg bg-background text-sm ${!nextReviewAt ? 'border-amber-400' : 'border-border'}`}
+                                className={`w-full p-3 border-2 rounded-lg bg-background text-sm ${!nextReviewAt ? 'border-amber-400' : 'border-border'}`}
                               />
                             </div>
                             <div>
                               <label className="text-[11px] text-muted-foreground block mb-1">Monitoring owner {!monitorOwner && <span className="text-amber-600">· required</span>}</label>
                               <select value={monitorOwner} onChange={(e) => setMonitorOwner(e.target.value)}
-                                className={`w-full p-2.5 border-2 rounded-lg bg-background text-sm ${!monitorOwner ? 'border-amber-400' : 'border-border'}`}>
+                                className={`w-full p-3 border-2 rounded-lg bg-background text-sm ${!monitorOwner ? 'border-amber-400' : 'border-border'}`}>
                                 <option value="">Who is watching this?</option>
                                 {assignees.map((u: any) => <option key={u.id} value={u.id}>{u.name || `${u.first_name || ''} ${u.last_name || ''}`.trim()} ({String(u.role || '').replace(/_/g, ' ')})</option>)}
                               </select>
@@ -1091,13 +1091,13 @@ export function EscalationLog() {
                             <label className="text-[11px] text-muted-foreground block mb-1">What evidence is being watched? (optional)</label>
                             <input type="text" value={monitorEvidence} onChange={(e) => setMonitorEvidence(e.target.value)}
                               placeholder="e.g. no further incidents; GP response received; medication chart clean"
-                              className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+                              className="w-full p-3 border-2 border-border rounded-lg bg-background text-sm" />
                           </div>
                           <div>
                             <label className="text-[11px] text-muted-foreground block mb-1">Trigger for action / further escalation (optional)</label>
                             <input type="text" value={monitorTrigger} onChange={(e) => setMonitorTrigger(e.target.value)}
                               placeholder="e.g. any recurrence within 14 days → allocate an action"
-                              className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+                              className="w-full p-3 border-2 border-border rounded-lg bg-background text-sm" />
                           </div>
                           <Button
                             onClick={() => { if (requireNote()) handleUpdateProgress(); }}
@@ -1106,7 +1106,7 @@ export function EscalationLog() {
                             title={!resolutionNotes ? "Add a note to enable" : !nextReviewAt ? "Set a next review date" : !monitorOwner ? "Name the monitoring owner" : "Keep this escalation open and log progress"}
                             className={`w-full border-border text-foreground hover:bg-muted ${!resolutionNotes || !nextReviewAt || !monitorOwner ? 'opacity-60' : ''}`}
                           >
-                            <Clock className="w-4 h-4 mr-1.5" /> Keep open · continue monitoring
+                            <Clock className="w-4 h-4 mr-2" /> Keep open · continue monitoring
                           </Button>
                         </div>}
                         {!resolutionNotes && (
@@ -1127,7 +1127,7 @@ export function EscalationLog() {
                           <div>
                             <label className="text-[11px] text-muted-foreground block mb-1">Registered Manager {!returnRm && <span className="text-amber-600">· required</span>}</label>
                             <select value={returnRm} onChange={(e) => setReturnRm(e.target.value)}
-                              className={`w-full p-2.5 border-2 rounded-lg bg-background text-sm ${!returnRm ? 'border-amber-400' : 'border-border'}`}>
+                              className={`w-full p-3 border-2 rounded-lg bg-background text-sm ${!returnRm ? 'border-amber-400' : 'border-border'}`}>
                               <option value="">Who should review it?</option>
                               {assignees.filter((u: any) => String(u.role || '').toUpperCase() === 'REGISTERED_MANAGER').map((u: any) =>
                                 <option key={u.id} value={u.id}>{u.name || `${u.first_name || ''} ${u.last_name || ''}`.trim()}</option>)}
@@ -1137,7 +1137,7 @@ export function EscalationLog() {
                             <label className="text-[11px] text-muted-foreground block mb-1">What should they review? (optional)</label>
                             <input type="text" value={returnInstructions} onChange={(e) => setReturnInstructions(e.target.value)}
                               placeholder="e.g. confirm the GP review happened and update the risk rating"
-                              className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+                              className="w-full p-3 border-2 border-border rounded-lg bg-background text-sm" />
                           </div>
                           <button
                             onClick={() => { if (requireNote() && returnRm) handleReturnToRm(); }}
@@ -1180,12 +1180,12 @@ export function EscalationLog() {
                               value={taskForm.title}
                               onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
                               placeholder="What needs doing? (e.g. review controls, complete competency check)"
-                              className="w-full bg-input-background border-2 border-border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              className="w-full bg-input-background border-2 border-border rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                             />
                             <select
                               value={taskForm.review_requirement}
                               onChange={(e) => setTaskForm({ ...taskForm, review_requirement: e.target.value as any, intended_outcome: e.target.value === 'COMPLETION_ONLY' ? '' : taskForm.intended_outcome })}
-                              className="w-full bg-input-background border-2 border-border rounded-lg p-2.5 text-sm focus:outline-none"
+                              className="w-full bg-input-background border-2 border-border rounded-lg p-3 text-sm focus:outline-none"
                             >
                               <option value="EFFECTIVENESS_REQUIRED">Review whether this worked</option>
                               <option value="COMPLETION_ONLY">Confirm completion only</option>
@@ -1194,13 +1194,13 @@ export function EscalationLog() {
                               value={taskForm.intended_outcome}
                               onChange={(e) => setTaskForm({ ...taskForm, intended_outcome: e.target.value })}
                               placeholder="What should change if this action works?"
-                              className="w-full min-h-20 bg-input-background border-2 border-border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              className="w-full min-h-20 bg-input-background border-2 border-border rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                             />}
                             <div className="flex flex-col sm:flex-row gap-2">
                               <select
                                 value={taskForm.assigned_to}
                                 onChange={(e) => setTaskForm({ ...taskForm, assigned_to: e.target.value })}
-                                className="flex-1 bg-input-background border-2 border-border rounded-lg p-2.5 text-sm focus:outline-none"
+                                className="flex-1 bg-input-background border-2 border-border rounded-lg p-3 text-sm focus:outline-none"
                               >
                                 <option value="">Responsible person…</option>
                                 {assignees.map((u) => (
@@ -1211,7 +1211,7 @@ export function EscalationLog() {
                                 type="date"
                                 value={taskForm.due_date}
                                 onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })}
-                                className="bg-input-background border-2 border-border rounded-lg p-2.5 text-sm focus:outline-none"
+                                className="bg-input-background border-2 border-border rounded-lg p-3 text-sm focus:outline-none"
                               />
                             </div>
                             {/* Duplicate-candidate warning (Nov 2026 brief): a similar open task already
@@ -1223,11 +1223,11 @@ export function EscalationLog() {
                                 <p className="text-amber-800">"{duplicateTaskWarning.title}" — assigned to {duplicateTaskWarning.assigned_to_name || 'someone'}{duplicateTaskWarning.due_date ? `, due ${new Date(duplicateTaskWarning.due_date).toLocaleDateString('en-GB')}` : ''}, status {duplicateTaskWarning.status || 'Open'}.</p>
                                 <div className="flex flex-wrap gap-2">
                                   <button type="button" onClick={() => navigate(`/my-actions?action_id=${duplicateTaskWarning.id}`)}
-                                    className="px-3 py-1.5 rounded-lg border border-amber-400 text-amber-800 text-xs font-semibold hover:bg-amber-100">View existing</button>
+                                    className="px-3 py-2 rounded-lg border border-amber-400 text-amber-800 text-xs font-semibold hover:bg-amber-100">View existing</button>
                                   <button type="button" onClick={() => setDuplicateTaskWarning(null)}
-                                    className="px-3 py-1.5 rounded-lg border border-border text-xs hover:bg-muted">Cancel</button>
+                                    className="px-3 py-2 rounded-lg border border-border text-xs hover:bg-muted">Cancel</button>
                                   <button type="button" onClick={() => allocateTask(true)}
-                                    className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">Create separate task anyway</button>
+                                    className="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">Create separate task anyway</button>
                                 </div>
                               </div>
                             )}
@@ -1235,7 +1235,7 @@ export function EscalationLog() {
                               onClick={() => allocateTask(false)}
                               disabled={assigningTask || !taskForm.title.trim() || (taskForm.review_requirement === 'EFFECTIVENESS_REQUIRED' && !taskForm.intended_outcome.trim()) || !taskForm.assigned_to || !taskForm.due_date || !resolutionNotes.trim()}
                               title={!resolutionNotes.trim() ? 'Add the rationale above — why is this action needed?' : undefined}
-                              className="w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+                              className="w-full px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
                             >
                               {assigningTask ? 'Saving…' : 'Save decision and allocate action'}
                             </button>
@@ -1300,9 +1300,9 @@ export function EscalationLog() {
                             return (
                             <div key={action.id} className="text-xs border-l-2 border-primary pl-3 py-1">
                               <p className=" text-primary">{action.action_type.toUpperCase()}{isLatestMonitoring ? ' · latest monitoring review' : ''}</p>
-                              <p className="text-muted-foreground mt-0.5">{action.description}</p>
+                              <p className="text-muted-foreground mt-1">{action.description}</p>
                               {hasMonitoring && (
-                                <div className="mt-1.5 space-y-0.5 text-[11px] text-foreground/80">
+                                <div className="mt-2 space-y-1 text-[11px] text-foreground/80">
                                   <p>Monitoring owner: {m.monitoring_owner_name || (m.monitoring_owner_id ? 'Recorded' : 'Not recorded')}</p>
                                   <p>Evidence to watch: {m.evidence_to_observe || 'Not recorded'}</p>
                                   <p>Trigger for action/escalation: {m.monitoring_trigger || 'Not recorded'}</p>

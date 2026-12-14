@@ -53,7 +53,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 const inputCls = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:bg-muted disabled:text-muted-foreground";
-const btnP = "inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3.5 py-2 text-sm font-semibold shadow-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed";
+const btnP = "inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold shadow-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed";
 const thRow = "text-left text-xs uppercase tracking-wider text-muted-foreground font-semibold border-b border-border";
 const rowCls = "border-b border-border/60 hover:bg-muted/40 transition-colors";
 function ModalActions({ onCancel, onOk, okLabel, cancelLabel = "Cancel", busy, danger }: { onCancel: () => void; onOk: () => void; okLabel: string; cancelLabel?: string; busy?: boolean; danger?: boolean }) {
@@ -77,7 +77,7 @@ function Panel({ title, children, right }: { title: string; children: any; right
 }
 function Badge({ tone, children }: { tone: "green" | "amber" | "red" | "slate" | "blue"; children: any }) {
   const map = { green: "bg-success-soft text-success-ink border-success-border", amber: "bg-warning-soft text-warning-ink border-warning-border", red: "bg-danger-soft text-danger border-danger-border", slate: "bg-muted text-muted-foreground border-border", blue: "bg-info-soft text-info border-info-border" }[tone];
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${map}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full border px-2 py-1 text-xs font-semibold ${map}`}>{children}</span>;
 }
 function Spinner() { return <div className="py-16 flex justify-center"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" /></div>; }
 
@@ -136,21 +136,21 @@ export default function OrganisationAdmin() {
       {/* Mobile drawer backdrop */}
       {navOpen && <div className="fixed inset-0 bg-[rgba(0,16,56,.45)] z-30 lg:hidden" onClick={() => setNavOpen(false)} />}
       <aside className={`w-64 shrink-0 min-h-screen flex flex-col text-sidebar-foreground fixed lg:static inset-y-0 left-0 z-40 transform transition-transform duration-200 lg:translate-x-0 ${navOpen ? "translate-x-0" : "-translate-x-full"}`} style={{ background: "var(--oc-navy)" }}>
-        <div className="px-5 py-5 flex items-center gap-2.5 border-b border-white/10">
+        <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10">
           <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center"><Shield size={18} className="text-white" /></div>
-          <div className="flex-1"><div className="font-bold tracking-tight text-white leading-none">ORDIN <span className="font-light">CORE</span></div><div className="text-xs text-info/70 mt-0.5">Safer care. Stronger organisations.</div></div>
+          <div className="flex-1"><div className="font-bold tracking-tight text-white leading-none">ORDIN <span className="font-light">CORE</span></div><div className="text-xs text-info/70 mt-1">Safer care. Stronger organisations.</div></div>
           <button onClick={() => setNavOpen(false)} className="lg:hidden text-info/80 p-1" aria-label="Close menu"><X size={20} /></button>
         </div>
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {NAV.map(n => (
             <button key={n.key} onClick={() => { setSection(n.key); setNavOpen(false); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${section === n.key ? "bg-sidebar-primary text-white shadow-sm" : "text-[var(--sidebar-nav-text)] hover:bg-[var(--sidebar-nav-hover)] hover:text-white"}`}>
+              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${section === n.key ? "bg-sidebar-primary text-white shadow-sm" : "text-[var(--sidebar-nav-text)] hover:bg-[var(--sidebar-nav-hover)] hover:text-white"}`}>
               <n.icon size={18} strokeWidth={1.8} /> {n.label}
             </button>
           ))}
         </nav>
         <div className="px-3 pb-2">
-          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-info/80 hover:bg-white/8 hover:text-white transition-colors">
+          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium text-info/80 hover:bg-white/8 hover:text-white transition-colors">
             <LogOut size={18} strokeWidth={1.8} /> Log out
           </button>
         </div>
@@ -169,8 +169,8 @@ export default function OrganisationAdmin() {
             <p className="text-muted-foreground mt-1"><span className="font-semibold text-foreground/80">{data?.company || "…"}</span> · Provider workspace</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 text-primary px-3 py-1.5 text-sm font-semibold"><Shield size={15} /> Company Admin</span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted text-muted-foreground px-3 py-1.5 text-sm font-medium border border-border" title="Access is scoped to your organisation by the platform. This describes the access model, not a test result."><Lock size={14} /> Organisation-scoped</span>
+            <span className="inline-flex items-center gap-2 rounded-lg bg-primary/10 text-primary px-3 py-2 text-sm font-semibold"><Shield size={15} /> Company Admin</span>
+            <span className="inline-flex items-center gap-2 rounded-lg bg-muted text-muted-foreground px-3 py-2 text-sm font-medium border border-border" title="Access is scoped to your organisation by the platform. This describes the access model, not a test result."><Lock size={14} /> Organisation-scoped</span>
           </div>
         </header>
 
@@ -239,7 +239,7 @@ function OverviewSection({ data: rawData, go, reload }: { data: Overview | null;
             <li className="flex items-center gap-3"><UserX size={18} className="text-primary" /><span><strong>{a.inactive_assigned}</strong> inactive account{a.inactive_assigned === 1 ? "" : "s"} still assigned</span></li>
             <li className="flex items-center gap-3"><AlertTriangle size={18} className="text-warning-ink" /><span><strong>{a.failed_login_alerts}</strong> failed sign-in{a.failed_login_alerts === 1 ? "" : "s"} (7d)</span></li>
           </ul>
-          <button onClick={() => go("security")} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground py-2.5 text-sm font-semibold">Review access <ChevronRight size={16} /></button>
+          <button onClick={() => go("security")} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground py-3 text-sm font-semibold">Review access <ChevronRight size={16} /></button>
         </Panel>
         <Panel title="Services & assignments" right={<button onClick={() => go("services")} className="text-muted-foreground hover:text-primary"><ChevronRight size={18} /></button>}>
           {data.assignments.length === 0 ? <p className="text-sm text-muted-foreground">No active services yet.</p> :
@@ -247,13 +247,13 @@ function OverviewSection({ data: rawData, go, reload }: { data: Overview | null;
               <li key={s.id} className="flex items-center gap-3"><Building2 size={18} className="text-success-ink shrink-0" />
                 <div className="flex-1 min-w-0"><div className="text-sm font-medium text-foreground truncate">{s.name}</div><div className="text-xs text-muted-foreground capitalize">{s.service_type}</div></div>
                 <span className="text-sm text-muted-foreground whitespace-nowrap">{s.staff} staff</span></li>))}</ul>}
-          <button onClick={() => go("services")} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground py-2.5 text-sm font-semibold">Manage assignments <ChevronRight size={16} /></button>
+          <button onClick={() => go("services")} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground py-3 text-sm font-semibold">Manage assignments <ChevronRight size={16} /></button>
         </Panel>
         <Panel title="Recent admin activity" right={<button onClick={() => go("security")} className="text-muted-foreground hover:text-primary"><ChevronRight size={18} /></button>}>
           {data.activity.length === 0 ? <p className="text-sm text-muted-foreground">No recent activity.</p> :
             <ul className="space-y-1">{data.activity.slice(0, 5).map(ev => (
               <li key={ev.id}>
-                <button onClick={() => go("security")} className="w-full flex items-start gap-3 text-left -mx-1 px-1 py-1.5 rounded-lg hover:bg-muted/60 transition-colors">
+                <button onClick={() => go("security")} className="w-full flex items-start gap-3 text-left -mx-1 px-1 py-2 rounded-lg hover:bg-muted/60 transition-colors">
                   <span className="w-8 h-8 rounded-full bg-muted text-foreground/70 text-xs font-semibold flex items-center justify-center shrink-0">{initials(ev.actor)}</span>
                   <div className="min-w-0 flex-1"><div className="text-sm text-foreground"><strong>{ev.actor}</strong> {ev.text}</div><div className="text-xs text-muted-foreground">{ago(ev.at)}</div></div>
                   <ChevronRight size={14} className="text-muted-foreground shrink-0 mt-2" />
@@ -279,7 +279,7 @@ function OverviewSection({ data: rawData, go, reload }: { data: Overview | null;
           </div>
         </Panel>
       </div>
-      <div className="flex justify-end"><button onClick={reload} className="text-sm text-primary inline-flex items-center gap-1.5"><RefreshCw size={14} /> Refresh</button></div>
+      <div className="flex justify-end"><button onClick={reload} className="text-sm text-primary inline-flex items-center gap-2"><RefreshCw size={14} /> Refresh</button></div>
     </div>
   );
 }
@@ -289,7 +289,7 @@ function SecTile({ ok, title, sub }: { ok: boolean; title: string; sub: string }
     <div className="text-xs text-muted-foreground mt-1">{sub}</div></div>;
 }
 function QuickAction({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
-  return <button onClick={onClick} className="rounded-lg border border-border bg-card hover:bg-muted px-3 py-3 flex items-center gap-2.5 text-sm font-medium text-foreground"><Icon size={17} className="text-primary" /> {label}</button>;
+  return <button onClick={onClick} className="rounded-lg border border-border bg-card hover:bg-muted px-3 py-3 flex items-center gap-3 text-sm font-medium text-foreground"><Icon size={17} className="text-primary" /> {label}</button>;
 }
 
 /* ---------- People & Access ---------- */
@@ -476,8 +476,8 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
     catch (e: any) { toast.error(errMsg(e, "Failed to update user.")); }
   };
 
-  const tabCls = (on: boolean) => `px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
-  const btnG = "inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted";
+  const tabCls = (on: boolean) => `px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
+  const btnG = "inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-3 py-2 hover:bg-muted";
   const menuItem = "w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-md";
 
   return (
@@ -487,14 +487,14 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
           <button className={tabCls(view === "active")} onClick={() => { setView("active"); setMenu(null); }}>Active</button>
           <button className={tabCls(view === "archived")} onClick={() => { setView("archived"); setMenu(null); }}>Archived ({archivedCount})</button>
         </div>
-        <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-background text-sm w-44" /></div>
+        <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" className="pl-8 pr-3 py-2 rounded-lg border border-border bg-background text-sm w-44" /></div>
         <button onClick={() => setInvite(true)} className={btnP}><UserPlus size={15} /> Create account</button>
       </div>}>
       {loading ? <Spinner /> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className={thRow}>
-              <th className="py-2.5 pr-3">Name</th><th className="py-2.5 pr-3">Email</th><th className="py-2.5 pr-3">Job title</th><th className="py-2.5 pr-3">Interface</th><th className="py-2.5 pr-3">Service(s)</th><th className="py-2.5 pr-3">Status</th><th className="py-2.5 pr-3">Last sign-in</th><th className="py-2.5 text-right">Actions</th></tr></thead>
+              <th className="py-3 pr-3">Name</th><th className="py-3 pr-3">Email</th><th className="py-3 pr-3">Job title</th><th className="py-3 pr-3">Interface</th><th className="py-3 pr-3">Service(s)</th><th className="py-3 pr-3">Status</th><th className="py-3 pr-3">Last sign-in</th><th className="py-3 text-right">Actions</th></tr></thead>
             <tbody>
               {filtered.map(u => {
                 const st = statusOf(u);
@@ -505,7 +505,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                 const titleOptions = JOB_TITLES.includes(title) ? JOB_TITLES : [title, ...JOB_TITLES];
                 return (
                   <tr key={u.id} className={`${rowCls} ${menu === u.id ? "bg-muted/50" : ""}`}>
-                    <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">{initials(fullName(u))}</span><span className="font-semibold text-foreground">{fullName(u)}</span>{u.mfa_enabled ? <Lock size={12} className="text-success-ink" /> : null}</div></td>
+                    <td className="py-3 pr-3"><div className="flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">{initials(fullName(u))}</span><span className="font-semibold text-foreground">{fullName(u)}</span>{u.mfa_enabled ? <Lock size={12} className="text-success-ink" /> : null}</div></td>
                     <td className="py-3 pr-3 text-muted-foreground">{u.email}</td>
                     <td className="py-3 pr-3">
                       {archived ? <span className="text-foreground">{title}</span> : (
@@ -526,7 +526,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                       {archived ? (
                         <>
                           <button onClick={() => go?.("retention")} className={`${btnG} mr-2`}>View records</button>
-                          <button onClick={() => reactivate(u)} className="inline-flex items-center gap-1 text-xs font-semibold rounded-lg px-2.5 py-1.5 border text-success-ink border-success-border hover:bg-success-soft"><RefreshCw size={13} /> Reactivate account</button>
+                          <button onClick={() => reactivate(u)} className="inline-flex items-center gap-1 text-xs font-semibold rounded-lg px-3 py-2 border text-success-ink border-success-border hover:bg-success-soft"><RefreshCw size={13} /> Reactivate account</button>
                         </>
                       ) : (
                         <>
@@ -572,7 +572,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2 space-y-1">
               {houses.length === 0 && <p className="text-xs text-muted-foreground px-1">No services set up yet.</p>}
               {activeHouses.map(h => (
-                <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-0.5">
+                <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-1">
                   <input type="checkbox" checked={inviteHouses.includes(h.id)} onChange={() => setInviteHouses(toggleIn(inviteHouses, h.id))} />
                   {h.name}
                 </label>
@@ -597,7 +597,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
               {activeHouses.map(h => {
                 const ending = originalHouses.includes(h.id) && !editHouses.includes(h.id);
                 return (
-                  <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-0.5">
+                  <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-1">
                     <input type="checkbox" checked={editHouses.includes(h.id)} onChange={() => setEditHouses(toggleIn(editHouses, h.id))} />
                     <span className={ending ? "line-through text-muted-foreground" : ""}>{h.name}</span>
                     {ending && <span className="ml-auto text-xs text-muted-foreground">records kept with {h.name}</span>}
@@ -613,7 +613,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
       {moveFor && (
         <Modal title={`Move ${fullName(moveFor)}`} onClose={() => setMoveFor(null)}>
           <p className="text-xs text-muted-foreground -mt-1">{titleOf(moveFor)} · {roleLabel(moveFor.role)} interface</p>
-          <div className="flex gap-1.5"><span className="h-1 flex-1 rounded-full bg-primary" /><span className={`h-1 flex-1 rounded-full ${mvStep === 2 ? "bg-primary" : "bg-border"}`} /></div>
+          <div className="flex gap-2"><span className="h-1 flex-1 rounded-full bg-primary" /><span className={`h-1 flex-1 rounded-full ${mvStep === 2 ? "bg-primary" : "bg-border"}`} /></div>
           {mvStep === 1 ? (
             <>
               <p className="text-xs text-muted-foreground">Moves this person to a different service. Records they created stay with the service where they were created, and its managers can still see them.</p>
@@ -634,8 +634,8 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
               <p className="text-xs text-muted-foreground">Reason: “{mvWhy.trim()}”.</p>
               {mvFrom && (
                 <ul className="text-xs text-muted-foreground space-y-1 rounded-lg border border-border p-3">
-                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-success-ink shrink-0" /> Records they created at {houseName(mvFrom)} stay with {houseName(mvFrom)}.</li>
-                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-success-ink shrink-0" /> Their access to {houseName(mvFrom)} ends on the move date. The move is added to their assignment history.</li>
+                  <li className="flex gap-2"><CheckCircle2 size={14} className="text-success-ink shrink-0" /> Records they created at {houseName(mvFrom)} stay with {houseName(mvFrom)}.</li>
+                  <li className="flex gap-2"><CheckCircle2 size={14} className="text-success-ink shrink-0" /> Their access to {houseName(mvFrom)} ends on the move date. The move is added to their assignment history.</li>
                 </ul>
               )}
               <ModalActions onCancel={() => setMvStep(1)} cancelLabel="Back" onOk={confirmMove} busy={busy} okLabel="Confirm move" />
@@ -648,12 +648,12 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
         <Modal title={`Assignment history — ${fullName(historyFor)}`} onClose={() => setHistoryFor(null)}>
           <p className="text-xs text-muted-foreground -mt-1">{titleOf(historyFor)} · {roleLabel(historyFor.role)} interface</p>
           {loadingHistory ? <Spinner /> : history.length === 0 ? <p className="text-sm text-muted-foreground">No assignment history recorded.</p> : (
-            <ol className="relative border-l-2 border-border ml-1.5 space-y-4 py-1">
+            <ol className="relative border-l-2 border-border ml-2 space-y-4 py-1">
               {history.map((h: any) => (
                 <li key={h.id} className="pl-4 relative">
                   <span className={`absolute -left-[7px] top-1 w-3 h-3 rounded-full ${h.ended_at ? "bg-border" : "bg-primary"}`} />
                   <div className="flex items-center justify-between gap-2"><span className="font-semibold text-sm text-foreground">{h.house_name}</span><span className="text-xs text-muted-foreground">{fmtDay(h.started_at)} → {h.ended_at ? fmtDay(h.ended_at) : "current"}</span></div>
-                  {historyNote(h) && <p className="text-xs text-muted-foreground mt-0.5">{historyNote(h)}</p>}
+                  {historyNote(h) && <p className="text-xs text-muted-foreground mt-1">{historyNote(h)}</p>}
                 </li>
               ))}
             </ol>
@@ -843,30 +843,30 @@ function ServiceUsersSection() {
     <Panel title={`Service Users (${shown.length})`} right={
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-lg border border-border p-1">
-          <button className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${view === "active" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("active")}>Active</button>
-          <button className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${view === "inactive" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("inactive")}>Inactive ({inactiveCount})</button>
+          <button className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${view === "active" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("active")}>Active</button>
+          <button className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${view === "inactive" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("inactive")}>Inactive ({inactiveCount})</button>
         </div>
         <button onClick={() => setAddOpen(true)} className={btnP}><UserPlus size={15} /> Add client</button>
       </div>}>
       {loading ? <Spinner /> : shown.length === 0 ? <p className="text-sm text-muted-foreground">No service users yet.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className={thRow}><th className="py-2.5 pr-3">Name</th><th className="py-2.5 pr-3">Current service</th><th className="py-2.5 pr-3">Status</th><th className="py-2.5 text-right">Actions</th></tr></thead>
+            <thead><tr className={thRow}><th className="py-3 pr-3">Name</th><th className="py-3 pr-3">Current service</th><th className="py-3 pr-3">Status</th><th className="py-3 text-right">Actions</th></tr></thead>
             <tbody>
               {shown.map(su => (
                 <tr key={su.id} className={rowCls}>
-                  <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">{initials(fullName(su))}</span><span className="font-semibold text-foreground">{fullName(su)}</span></div></td>
+                  <td className="py-3 pr-3"><div className="flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">{initials(fullName(su))}</span><span className="font-semibold text-foreground">{fullName(su)}</span></div></td>
                   <td className="py-3 pr-3 text-muted-foreground">{su.house_name || houses.find(h => h.id === su.house_id)?.name || "—"}</td>
                   <td className="py-3 pr-3">{isActive(su) ? <Badge tone="green">Active</Badge> : <span title={su.deactivation_reason || undefined}><Badge tone="slate">Inactive</Badge></span>}</td>
                   <td className="py-3 text-right whitespace-nowrap">
-                    <button onClick={() => openHistory(su)} className="text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted inline-flex items-center gap-1 mr-2"><Calendar size={13} /> History</button>
+                    <button onClick={() => openHistory(su)} className="text-xs font-semibold text-foreground border border-border rounded-lg px-3 py-2 hover:bg-muted inline-flex items-center gap-1 mr-2"><Calendar size={13} /> History</button>
                     {isActive(su) ? (
                       <>
-                        <button onClick={() => openTransfer(su)} className="text-xs font-semibold text-primary border border-primary/30 rounded-lg px-2.5 py-1.5 hover:bg-primary/10 inline-flex items-center gap-1 mr-2"><ArrowLeftRight size={13} /> Transfer</button>
-                        <button onClick={() => { setDeact(su); setDeactWhy(""); }} className="text-xs font-semibold text-danger border border-danger-border rounded-lg px-2.5 py-1.5 hover:bg-danger-soft inline-flex items-center gap-1"><UserX size={13} /> Deactivate</button>
+                        <button onClick={() => openTransfer(su)} className="text-xs font-semibold text-primary border border-primary/30 rounded-lg px-3 py-2 hover:bg-primary/10 inline-flex items-center gap-1 mr-2"><ArrowLeftRight size={13} /> Transfer</button>
+                        <button onClick={() => { setDeact(su); setDeactWhy(""); }} className="text-xs font-semibold text-danger border border-danger-border rounded-lg px-3 py-2 hover:bg-danger-soft inline-flex items-center gap-1"><UserX size={13} /> Deactivate</button>
                       </>
                     ) : (
-                      <button onClick={() => reactivateSU(su)} className="text-xs font-semibold text-success-ink border border-success-border rounded-lg px-2.5 py-1.5 hover:bg-success-soft inline-flex items-center gap-1"><UserCheck size={13} /> Reactivate</button>
+                      <button onClick={() => reactivateSU(su)} className="text-xs font-semibold text-success-ink border border-success-border rounded-lg px-3 py-2 hover:bg-success-soft inline-flex items-center gap-1"><UserCheck size={13} /> Reactivate</button>
                     )}
                   </td>
                 </tr>
@@ -905,17 +905,17 @@ function ServiceUsersSection() {
               <div className="mt-3 rounded-lg border border-border p-3 text-sm">
                 {previewing ? <span className="text-muted-foreground text-xs">Checking outstanding work…</span> : outTotal > 0 ? (
                   <>
-                    <p className="text-foreground font-medium mb-1 flex items-center gap-1.5"><AlertTriangle size={14} className="text-warning-ink" /> Outstanding work stays owned by {transfer.house_name || houseName(transfer.house_id)}</p>
-                    <ul className="text-muted-foreground text-xs space-y-0.5">
+                    <p className="text-foreground font-medium mb-1 flex items-center gap-2"><AlertTriangle size={14} className="text-warning-ink" /> Outstanding work stays owned by {transfer.house_name || houseName(transfer.house_id)}</p>
+                    <ul className="text-muted-foreground text-xs space-y-1">
                       {out.open_actions > 0 && <li>{out.open_actions} open action{out.open_actions === 1 ? "" : "s"}</li>}
                       {out.open_risks > 0 && <li>{out.open_risks} open risk{out.open_risks === 1 ? "" : "s"}</li>}
                       {out.open_escalations > 0 && <li>{out.open_escalations} open escalation{out.open_escalations === 1 ? "" : "s"}</li>}
                       {out.open_interventions > 0 && <li>{out.open_interventions} active improvement plan{out.open_interventions === 1 ? "" : "s"}</li>}
                     </ul>
-                    <p className="text-xs text-muted-foreground mt-1.5">These are not reassigned by the transfer — the originating service remains accountable. Arrange any handover separately.</p>
+                    <p className="text-xs text-muted-foreground mt-2">These are not reassigned by the transfer — the originating service remains accountable. Arrange any handover separately.</p>
                   </>
                 ) : (
-                  <p className="text-muted-foreground text-xs flex items-center gap-1.5"><CheckCircle2 size={14} className="text-success-ink" /> No open actions, risks or escalations are linked to this person.</p>
+                  <p className="text-muted-foreground text-xs flex items-center gap-2"><CheckCircle2 size={14} className="text-success-ink" /> No open actions, risks or escalations are linked to this person.</p>
                 )}
                 {preview?.outstanding?.total_signals != null && <p className="text-xs text-muted-foreground mt-2">Governance history ({preview.outstanding.total_signals} signal{preview.outstanding.total_signals === 1 ? "" : "s"}) stays with the originating service.</p>}
               </div>
@@ -930,12 +930,12 @@ function ServiceUsersSection() {
           {loadingP ? <Spinner /> : placements.length === 0 ? <p className="text-sm text-muted-foreground">No placement history recorded.</p> : (
             <ul className="divide-y divide-border">
               {placements.map((p: any) => (
-                <li key={p.id} className="py-2.5 text-sm">
+                <li key={p.id} className="py-3 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-foreground">{p.house_name}</span>
                     <span className="text-xs text-muted-foreground">{fmtDate(p.started_at)} → {p.ended_at ? fmtDate(p.ended_at) : "current"}</span>
                   </div>
-                  {p.transfer_reason && <p className="text-xs text-muted-foreground mt-0.5">Reason: {p.transfer_reason}</p>}
+                  {p.transfer_reason && <p className="text-xs text-muted-foreground mt-1">Reason: {p.transfer_reason}</p>}
                 </li>
               ))}
             </ul>
@@ -1030,29 +1030,29 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
         <p className="text-xs text-muted-foreground mb-3">All services are reviewed on this day. Reviews can take place at different times. A change applies to future periods only — existing periods, due dates and signed reviews are unchanged{sched?.timezone ? ` (${sched.timezone})` : ""}.</p>
         {sched?.review_dow != null && <p className="text-xs text-foreground mb-2"><span className="font-medium">In force now:</span> {DOW_NAMES[sched.review_dow]} · due by {String(sched.review_time || "").slice(0, 5)}</p>}
         {Array.isArray(sched?.pending) && sched.pending.length > 0 && (
-          <div className="mb-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-2.5">
+          <div className="mb-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-3">
             <span className="font-semibold">Scheduled change:</span> {sched.pending.map((p: any, i: number) => <span key={i}>{DOW_NAMES[p.review_dow]} · {String(p.review_time || "").slice(0, 5)} from {new Date(p.effective_from).toLocaleDateString("en-GB")}{p.reason ? ` (${p.reason})` : ""}{i < sched.pending.length - 1 ? "; " : ""}</span>)}
           </div>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-muted-foreground block mb-1">Weekly review day</label>
-            <select value={schedForm.review_dow} onChange={(e) => setSchedForm({ ...schedForm, review_dow: Number(e.target.value) })} className="w-full p-2.5 border border-input rounded-lg bg-background text-sm">
+            <select value={schedForm.review_dow} onChange={(e) => setSchedForm({ ...schedForm, review_dow: Number(e.target.value) })} className="w-full p-3 border border-input rounded-lg bg-background text-sm">
               {DOW_NAMES.map((n, i) => <option key={n} value={i}>{n}</option>)}
             </select>
           </div>
           <div>
             <label className="text-xs text-muted-foreground block mb-1">Review due time</label>
-            <input type="time" value={schedForm.review_time} onChange={(e) => setSchedForm({ ...schedForm, review_time: e.target.value })} className="w-full p-2.5 border border-input rounded-lg bg-background text-sm" />
+            <input type="time" value={schedForm.review_time} onChange={(e) => setSchedForm({ ...schedForm, review_time: e.target.value })} className="w-full p-3 border border-input rounded-lg bg-background text-sm" />
           </div>
         </div>
         <label className="text-xs text-muted-foreground block mt-3 mb-1">Reason for the change <span className="text-danger">*</span></label>
-        <input value={schedForm.reason} onChange={(e) => setSchedForm({ ...schedForm, reason: e.target.value })} placeholder="Why the schedule is changing" className="w-full p-2.5 border border-input rounded-lg bg-background text-sm" />
+        <input value={schedForm.reason} onChange={(e) => setSchedForm({ ...schedForm, reason: e.target.value })} placeholder="Why the schedule is changing" className="w-full p-3 border border-input rounded-lg bg-background text-sm" />
         <div className="flex justify-end mt-3"><button onClick={saveSchedule} disabled={schedSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{schedSaving ? "Saving…" : "Save for future periods"}</button></div>
         {Array.isArray(sched?.history) && sched.history.length > 0 && (
           <div className="mt-4 border-t border-border pt-3">
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Schedule change history</div>
-            <ul className="space-y-1.5 text-xs text-muted-foreground">
+            <ul className="space-y-2 text-xs text-muted-foreground">
               {sched.history.slice(0, 6).map((h: any, i: number) => {
                 const v = h.new_values || {};
                 const after = v.after || {};
@@ -1074,7 +1074,7 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
       </Panel>
       <Panel
         title="Plain-language wording review (Stage B)"
-        right={<label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showAllCatalogue} onChange={(e) => setShowAllCatalogue(e.target.checked)} />Show approved/rejected too</label>}
+        right={<label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={showAllCatalogue} onChange={(e) => setShowAllCatalogue(e.target.checked)} />Show approved/rejected too</label>}
       >
         <p className="text-xs text-muted-foreground mb-3">
           Simplified display wording is prepared here but never affects what staff submit — the underlying canonical theme/signal is always what's recorded. A row only changes what people see once it is approved below.
@@ -1102,8 +1102,8 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
                   </div>
                   {canApprove && (c.review_status === "DRAFT" || c.review_status === "IN_REVIEW") && (
                     <div className="flex gap-2 shrink-0">
-                      <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "APPROVED")} className="px-3 py-1.5 rounded-lg bg-[var(--oc-success-solid)] text-white text-xs font-semibold disabled:opacity-50">Approve</button>
-                      <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "REJECTED")} className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold disabled:opacity-50">Reject</button>
+                      <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "APPROVED")} className="px-3 py-2 rounded-lg bg-[var(--oc-success-solid)] text-white text-xs font-semibold disabled:opacity-50">Approve</button>
+                      <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "REJECTED")} className="px-3 py-2 rounded-lg border border-border text-xs font-semibold disabled:opacity-50">Reject</button>
                     </div>
                   )}
                 </div>
@@ -1146,13 +1146,13 @@ function SecuritySection({ data, onChanged }: { data: Overview | null; onChanged
         {loadingR ? <Spinner /> : reviewsErr ? (
           <div className="text-sm text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-3 flex items-center justify-between gap-3">
             <span className="flex items-center gap-2"><AlertTriangle size={16} /> Access reviews are unavailable right now — this does not mean none are due.</span>
-            <button onClick={loadReviews} className="text-xs font-semibold text-warning-ink border border-warning-border rounded px-2.5 py-1 hover:bg-warning-soft shrink-0">Retry</button>
+            <button onClick={loadReviews} className="text-xs font-semibold text-warning-ink border border-warning-border rounded px-3 py-1 hover:bg-warning-soft shrink-0">Retry</button>
           </div>
         ) : reviews.length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><CheckCircle2 size={16} className="text-success-ink" /> All access is up to date.</p> :
           <ul className="divide-y divide-border">{reviews.map(r => (
             <li key={r.id} className="py-3 flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-muted text-foreground/70 text-xs font-semibold flex items-center justify-center shrink-0">{initials(r.user_name)}</span>
               <div className="flex-1 min-w-0"><div className="text-sm font-medium text-foreground truncate">{r.user_name || r.email}</div><div className="text-xs text-muted-foreground truncate">{r.email} · {roleLabel(r.role)} · last sign-in {ago(r.last_login)}</div></div>
-              <button onClick={() => complete(r.id)} className="text-xs font-semibold text-primary border border-primary/30 rounded px-2.5 py-1 hover:bg-primary/10">Confirm access</button></li>))}</ul>}
+              <button onClick={() => complete(r.id)} className="text-xs font-semibold text-primary border border-primary/30 rounded px-3 py-1 hover:bg-primary/10">Confirm access</button></li>))}</ul>}
       </Panel>
       <AuditLogPanel />
     </div>
@@ -1194,14 +1194,14 @@ function AuditLogPanel() {
   return (
     <Panel title={`Audit log${total ? ` (${total})` : ""}`} right={
       <div className="flex items-center gap-1 text-xs">
-        <button onClick={() => setFilter("all")} className={`px-2.5 py-1 rounded-lg font-medium ${filter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>All activity</button>
-        <button onClick={() => setFilter("security")} className={`px-2.5 py-1 rounded-lg font-medium ${filter === "security" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Security alerts</button>
+        <button onClick={() => setFilter("all")} className={`px-3 py-1 rounded-lg font-medium ${filter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>All activity</button>
+        <button onClick={() => setFilter("security")} className={`px-3 py-1 rounded-lg font-medium ${filter === "security" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>Security alerts</button>
       </div>
     }>
       {loading ? <Spinner /> : err ? (
         <div className="text-sm text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-3 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2"><AlertTriangle size={16} /> Could not load the audit log.</span>
-          <button onClick={() => load()} className="text-xs font-semibold text-warning-ink border border-warning-border rounded px-2.5 py-1 hover:bg-warning-soft shrink-0">Retry</button>
+          <button onClick={() => load()} className="text-xs font-semibold text-warning-ink border border-warning-border rounded px-3 py-1 hover:bg-warning-soft shrink-0">Retry</button>
         </div>
       ) : items.length === 0 ? <p className="text-sm text-muted-foreground">No activity recorded{filter === "security" ? " for failed sign-ins" : ""}.</p> : (
         <>
@@ -1219,10 +1219,10 @@ function AuditLogPanel() {
                       <div className="text-sm text-foreground"><strong>{ev.actor_name || ev.actor_email || "Unknown"}</strong> {ev.text}</div>
                       <div className="text-xs text-muted-foreground">{fullDate(ev.created_at)}{ev.ip_address ? ` · ${ev.ip_address}` : ""}</div>
                     </div>
-                    <ChevronRight size={16} className={`text-muted-foreground shrink-0 mt-1.5 transition-transform ${open ? "rotate-90" : ""}`} />
+                    <ChevronRight size={16} className={`text-muted-foreground shrink-0 mt-2 transition-transform ${open ? "rotate-90" : ""}`} />
                   </button>
                   {open && (
-                    <div className="ml-11 mb-3 -mt-1 rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-1.5">
+                    <div className="ml-11 mb-3 -mt-1 rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-2">
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                         <div><span className="text-muted-foreground">Action: </span><code className="text-foreground">{ev.action}</code></div>
                         <div><span className="text-muted-foreground">Resource: </span><span className="text-foreground">{ev.resource}{ev.resource_id ? ` · ${ev.resource_id}` : ""}</span></div>
@@ -1249,8 +1249,8 @@ function AuditLogPanel() {
             <div className="flex items-center justify-between mt-3 pt-3 border-t border-border text-xs text-muted-foreground">
               <span>Page {page} of {pages}</span>
               <div className="flex gap-2">
-                <button onClick={() => goPage(page - 1)} disabled={page <= 1} className="px-2.5 py-1 rounded-lg border border-border font-medium disabled:opacity-40">Previous</button>
-                <button onClick={() => goPage(page + 1)} disabled={page >= pages} className="px-2.5 py-1 rounded-lg border border-border font-medium disabled:opacity-40">Next</button>
+                <button onClick={() => goPage(page - 1)} disabled={page <= 1} className="px-3 py-1 rounded-lg border border-border font-medium disabled:opacity-40">Previous</button>
+                <button onClick={() => goPage(page + 1)} disabled={page >= pages} className="px-3 py-1 rounded-lg border border-border font-medium disabled:opacity-40">Next</button>
               </div>
             </div>
           )}
@@ -1306,7 +1306,7 @@ function RetentionSection(_props: { data: Overview | null }) {
   const aqq = aq.trim().toLowerCase();
   const shown = pool.filter(r => !aqq || `${r.name} ${r.sub} ${r.service}`.toLowerCase().includes(aqq));
   const print = (r: any) => printRecord(r.name, [...r.fields, ["Archived", fmtDay(r.archived)], ["Keep until", fmtDay(r.until)]], "Printed from OrdinCore. This is an archived, read-only record.");
-  const tabCls = (on: boolean) => `px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
+  const tabCls = (on: boolean) => `px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`;
 
   return (
     <div className="space-y-6">
@@ -1325,7 +1325,7 @@ function RetentionSection(_props: { data: Overview | null }) {
         </div>
         <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-sm">
           <div className="font-semibold text-foreground">Review before anything is destroyed</div>
-          <p className="text-muted-foreground text-xs mt-0.5">When a retention period ends, records go to a review list. Nothing is removed until an authorised person approves it.</p>
+          <p className="text-muted-foreground text-xs mt-1">When a retention period ends, records go to a review list. Nothing is removed until an authorised person approves it.</p>
         </div>
         <p className="mt-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg px-3 py-2 flex items-center gap-2"><AlertTriangle size={14} className="shrink-0" /> Check this period with your data protection lead. Some care records may need to be kept for longer.</p>
         <div className="flex justify-end mt-4"><button onClick={saveRetention} disabled={!dirty || saving} className={`${btnP} ${dirty ? "ring-4 ring-primary/20" : ""}`}>Save retention policy</button></div>
@@ -1337,13 +1337,13 @@ function RetentionSection(_props: { data: Overview | null }) {
             <button className={tabCls(tab === "staff")} onClick={() => setTab("staff")}>Staff</button>
             <button className={tabCls(tab === "clients")} onClick={() => setTab("clients")}>Service users</button>
           </div>
-          <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" /><input value={aq} onChange={e => setAq(e.target.value)} placeholder="Search…" className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-background text-sm w-44" /></div>
+          <div className="relative"><Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" /><input value={aq} onChange={e => setAq(e.target.value)} placeholder="Search…" className="pl-8 pr-3 py-2 rounded-lg border border-border bg-background text-sm w-44" /></div>
         </div>}>
         <p className="text-xs text-muted-foreground mb-3">Archived items are read-only. Authorised roles can view and print them until the retention period ends.</p>
         {loading ? <Spinner /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className={thRow}><th className="py-2.5 pr-3">Name</th><th className="py-2.5 pr-3">Service</th><th className="py-2.5 pr-3">Archived · keep until</th><th className="py-2.5 text-right">Actions</th></tr></thead>
+              <thead><tr className={thRow}><th className="py-3 pr-3">Name</th><th className="py-3 pr-3">Service</th><th className="py-3 pr-3">Archived · keep until</th><th className="py-3 text-right">Actions</th></tr></thead>
               <tbody>
                 {shown.map(r => (
                   <tr key={r.id} className={rowCls}>
@@ -1351,8 +1351,8 @@ function RetentionSection(_props: { data: Overview | null }) {
                     <td className="py-3 pr-3 text-muted-foreground">{r.service}</td>
                     <td className="py-3 pr-3 text-muted-foreground">{fmtDay(r.archived)} · {fmtDay(r.until)}</td>
                     <td className="py-3 text-right whitespace-nowrap">
-                      <button onClick={() => setView(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted mr-2">View</button>
-                      <button onClick={() => print(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-2.5 py-1.5 hover:bg-muted"><Printer size={13} /> Print</button>
+                      <button onClick={() => setView(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-3 py-2 hover:bg-muted mr-2">View</button>
+                      <button onClick={() => print(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-foreground border border-border rounded-lg px-3 py-2 hover:bg-muted"><Printer size={13} /> Print</button>
                     </td>
                   </tr>
                 ))}
@@ -1367,7 +1367,7 @@ function RetentionSection(_props: { data: Overview | null }) {
         <Modal title="Read-only — archived" onClose={() => setView(null)}>
           <div>
             <div className="font-semibold text-foreground">{view.name}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{view.service} · Archived {fmtDay(view.archived)} · Keep until {fmtDay(view.until)}</div>
+            <div className="text-xs text-muted-foreground mt-1">{view.service} · Archived {fmtDay(view.archived)} · Keep until {fmtDay(view.until)}</div>
           </div>
           <dl className="divide-y divide-border rounded-lg border border-border">
             {view.fields.map(([k, v]: [string, any]) => (
@@ -1447,7 +1447,7 @@ function BillingSection() {
       )}
       <Panel title="Your subscription" right={<Badge tone={tone as any}>{statusLabel}</Badge>}>
         {quote.hasQuote && (
-          <div className="rounded-lg border border-warning-border bg-warning-soft/70 px-3 py-2.5 mb-4 text-sm text-warning-ink">
+          <div className="rounded-lg border border-warning-border bg-warning-soft/70 px-3 py-3 mb-4 text-sm text-warning-ink">
             One or more services need an individual quotation (16+ client capacity, or 11+ supported-living sites). Contact <a className="underline" href="mailto:support@ordincore.co.uk">support@ordincore.co.uk</a> before subscribing.
           </div>
         )}
@@ -1455,19 +1455,19 @@ function BillingSection() {
           <div className="rounded-lg border border-border bg-background p-4">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Supported living</div>
             <div className="text-lg font-semibold text-foreground mt-1">{quote.supportedLiving.lines.length ? gbp(quote.supportedLiving.total) + "/mo" : "—"}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{quote.supportedLiving.lines.length} site{quote.supportedLiving.lines.length === 1 ? "" : "s"}</div>
+            <div className="text-xs text-muted-foreground mt-1">{quote.supportedLiving.lines.length} site{quote.supportedLiving.lines.length === 1 ? "" : "s"}</div>
           </div>
           <div className="rounded-lg border border-border bg-background p-4">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">Homecare</div>
             <div className="text-lg font-semibold text-foreground mt-1">{quote.homecare && !quote.homecare.quote ? gbp(quote.homecare.total) + "/mo" : "—"}</div>
-            {quote.homecare && <div className="text-xs text-muted-foreground mt-0.5">{quote.homecare.clientCount} clients · {quote.homecare.branchCount} branch{quote.homecare.branchCount === 1 ? "" : "es"}</div>}
+            {quote.homecare && <div className="text-xs text-muted-foreground mt-1">{quote.homecare.clientCount} clients · {quote.homecare.branchCount} branch{quote.homecare.branchCount === 1 ? "" : "es"}</div>}
           </div>
         </div>
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 mt-4">
           <div className="text-xs uppercase tracking-wide text-muted-foreground">Total monthly charge</div>
           <div className="text-xl font-bold text-foreground mt-1">{quote.hasQuote ? "Includes quotation item(s)" : gbp(quote.total) + "/mo"}</div>
           {!!(quote.discounts?.combinedService || quote.discounts?.pilot || quote.discounts?.foundingCustomer) && (
-            <ul className="text-xs text-muted-foreground mt-2 space-y-0.5">
+            <ul className="text-xs text-muted-foreground mt-2 space-y-1">
               {!!quote.discounts.combinedService && <li>Combined-service discount applied: −{gbp(quote.discounts.combinedService)}/mo</li>}
               {!!quote.discounts.pilot && <li>Pilot rate applied (50% off): −{gbp(quote.discounts.pilot)}/mo</li>}
               {!!quote.discounts.foundingCustomer && <li>Founding-customer rate applied (15% off): −{gbp(quote.discounts.foundingCustomer)}/mo</li>}

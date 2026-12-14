@@ -44,7 +44,7 @@ function StatCard({ icon: Icon, label, value, tone, delta, deltaTone, viewLabel,
       </div>
       {delta && <div className={`mt-2 text-xs ${deltaTone || "text-muted-foreground"}`}>{delta}</div>}
       {viewLabel && (
-        <button onClick={onView} className="mt-3 pt-2 border-t border-border/60 text-xs text-primary flex items-center gap-1 hover:gap-1.5 transition-all">
+        <button onClick={onView} className="mt-3 pt-2 border-t border-border/60 text-xs text-primary flex items-center gap-1 hover:gap-2 transition-all">
           {viewLabel} <ArrowRight className="w-3 h-3" />
         </button>
       )}
@@ -211,7 +211,7 @@ export function TeamLeaderDashboard() {
                 </button>
                 {notifOpen && (
                   <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto bg-card border border-border rounded-lg shadow-lg z-50">
-                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-border sticky top-0 bg-card">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-border sticky top-0 bg-card">
                       <span className="text-sm font-semibold">Notifications</span>
                       {unreadCount > 0 && <button onClick={markAllNotifs} className="text-xs text-primary">Mark all read</button>}
                     </div>
@@ -223,11 +223,11 @@ export function TeamLeaderDashboard() {
                           <button key={n.id} onClick={() => openNotification(n)}
                             className={`w-full text-left px-4 py-3 hover:bg-muted/40 ${!(n.is_read ?? n.read) ? 'bg-primary/5' : ''}`}>
                             <div className="flex items-start gap-2">
-                              {!(n.is_read ?? n.read) && <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />}
+                              {!(n.is_read ?? n.read) && <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />}
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-foreground truncate">{n.title}</p>
                                 {n.body && <p className="text-xs text-muted-foreground line-clamp-2">{n.body}</p>}
-                                <p className="text-xs text-muted-foreground mt-0.5">{n.created_at ? new Date(n.created_at).toLocaleString("en-GB") : ""}</p>
+                                <p className="text-xs text-muted-foreground mt-1">{n.created_at ? new Date(n.created_at).toLocaleString("en-GB") : ""}</p>
                               </div>
                             </div>
                           </button>
@@ -240,7 +240,7 @@ export function TeamLeaderDashboard() {
               <button onClick={() => toast.info("Help & Guides are coming soon.")} className="p-2 rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted">
                 <HelpCircle className="w-4 h-4" />
               </button>
-              <button onClick={() => navigate("/profile")} className="flex items-center gap-2 px-2 py-1.5 rounded-lg border border-border bg-card hover:bg-muted">
+              <button onClick={() => navigate("/profile")} className="flex items-center gap-2 px-2 py-2 rounded-lg border border-border bg-card hover:bg-muted">
                 <span className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold">{initials}</span>
                 <span className="text-sm text-foreground hidden sm:block">Team Leader</span>
               </button>
@@ -290,7 +290,7 @@ export function TeamLeaderDashboard() {
                   <span className="text-xs text-muted-foreground">Total Signals</span>
                 </div>
               </div>
-              <div className="space-y-1.5 text-xs flex-1">
+              <div className="space-y-2 text-xs flex-1">
                 {themeData.slice(0, 6).map(d => {
                   const pct = totalSignals ? Math.round((d.value / totalSignals) * 100) : 0;
                   return (
@@ -319,12 +319,12 @@ export function TeamLeaderDashboard() {
                     const status = s.review_status || s.status || "New";
                     return (
                       <tr key={s.id} className="border-b border-border/50 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/signals/${s.id}`)}>
-                        <td className="py-2.5 pr-2 whitespace-nowrap">{new Date(s.entry_date || s.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                        <td className="py-3 pr-2 whitespace-nowrap">{new Date(s.entry_date || s.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
                         <td className="px-2 font-medium">{Array.isArray(s.risk_domain) ? s.risk_domain[0] : (s.risk_domain || s.signal_type)}</td>
                         <td className="px-2 text-muted-foreground">{s.related_person || "—"}</td>
                         <td className="px-2 max-w-[220px] truncate text-muted-foreground">{s.description}</td>
-                        <td className="px-2"><span className={`text-xs rounded px-2 py-0.5 ${SEVERITY_BADGE[s.severity] || "bg-muted"}`}>{s.severity}</span></td>
-                        <td className="px-2"><span className={`text-xs rounded px-2 py-0.5 ${STATUS_BADGE[status] || "bg-muted text-muted-foreground"}`}>{status}</span></td>
+                        <td className="px-2"><span className={`text-xs rounded px-2 py-1 ${SEVERITY_BADGE[s.severity] || "bg-muted"}`}>{s.severity}</span></td>
+                        <td className="px-2"><span className={`text-xs rounded px-2 py-1 ${STATUS_BADGE[status] || "bg-muted text-muted-foreground"}`}>{status}</span></td>
                       </tr>
                     );
                   })}
@@ -344,7 +344,7 @@ export function TeamLeaderDashboard() {
               {myActions.slice(0, 5).map(a => (
                 <div key={a.id} className="flex items-center justify-between text-sm border-b border-border/50 pb-2 cursor-pointer hover:bg-muted/30" onClick={() => navigate("/my-actions")}>
                   <div><div className="font-medium line-clamp-1">{a.title}</div><div className="text-xs text-muted-foreground">{a.due_date ? `Due ${new Date(a.due_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}` : ""}</div></div>
-                  <span className="text-xs rounded px-2 py-0.5 bg-warning-soft text-warning-ink whitespace-nowrap">{a.status}</span>
+                  <span className="text-xs rounded px-2 py-1 bg-warning-soft text-warning-ink whitespace-nowrap">{a.status}</span>
                 </div>
               ))}
               {myActions.length === 0 && <p className="text-xs text-muted-foreground py-6 text-center">No open actions</p>}
@@ -372,7 +372,7 @@ export function TeamLeaderDashboard() {
               {myEsc.slice(0, 5).map(e => (
                 <div key={e.id} className="flex items-center justify-between text-sm border-b border-border/50 pb-2 cursor-pointer hover:bg-muted/30" onClick={() => navigate(`/escalation-log?focus=${e.id}`)}>
                   <div><div className="font-medium line-clamp-1">{e.risk_title || e.reason || "Escalation"}</div><div className="text-xs text-muted-foreground">{e.escalated_to_name || ""}</div></div>
-                  <span className={`text-xs rounded px-2 py-0.5 whitespace-nowrap ${e.overdue ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning-ink"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || "Under Review")}</span>
+                  <span className={`text-xs rounded px-2 py-1 whitespace-nowrap ${e.overdue ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning-ink"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || "Under Review")}</span>
                 </div>
               ))}
               {myEsc.length === 0 && <p className="text-xs text-muted-foreground py-6 text-center">None</p>}
@@ -406,7 +406,7 @@ export function TeamLeaderDashboard() {
           <div className="bg-card border border-border rounded-lg p-5 shadow-sm">
             <h3 className="font-bold mb-4">What's New</h3>
             <div className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/15">
-              <span className="px-2 py-0.5 rounded bg-primary/15 text-primary text-xs font-semibold mt-0.5">NEW</span>
+              <span className="px-2 py-1 rounded bg-primary/15 text-primary text-xs font-semibold mt-1">NEW</span>
               <div className="text-sm">
                 <p className="font-medium flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-primary" /> Effectiveness reviews</p>
                 <p className="text-xs text-muted-foreground mt-1">You can now see when actions are working. Learn more in Help &amp; Guides.</p>

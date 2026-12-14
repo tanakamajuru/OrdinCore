@@ -234,7 +234,7 @@ export function PulseHistory() {
                       <td className="p-4">
                         <div className="flex flex-col gap-1">
                           <span className="text-foreground font-medium">{themeOf(pulse)}</span>
-                          <span className="px-1.5 py-0.5 bg-muted text-muted-foreground text-xs uppercase tracking-tighter w-fit rounded">
+                          <span className="px-2 py-1 bg-muted text-muted-foreground text-xs uppercase tracking-tighter w-fit rounded">
                             {pulse.signal_type}
                           </span>
                         </div>
@@ -288,7 +288,7 @@ export function PulseHistory() {
                 <button
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={safePage <= 1}
-                  className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-3 py-2 text-sm border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
@@ -296,7 +296,7 @@ export function PulseHistory() {
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={safePage >= totalPages}
-                  className="px-3 py-1.5 text-sm border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-3 py-2 text-sm border border-input rounded hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Next
                 </button>

@@ -93,7 +93,7 @@ function ProviderWeeklyAssuranceCard() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Week ending {fmtWeek(weekEnding)}</p>
-            <p className={`inline-block text-lg font-bold mt-0.5 px-2.5 py-0.5 rounded-lg ${/^assured\b/i.test(String(rollup.signoff.position || "")) ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink"}`}>{rollup.signoff.position || "—"}</p>
+            <p className={`inline-block text-lg font-bold mt-1 px-3 py-1 rounded-lg ${/^assured\b/i.test(String(rollup.signoff.position || "")) ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink"}`}>{rollup.signoff.position || "—"}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {rollup.director_validated_count ?? 0} of {rollup.included_service_count ?? rollup.sites_total ?? 0} Director validated
               {" | "}Signed {fmtWhen(rollup.signoff.acknowledged_at) || "—"}
@@ -132,7 +132,7 @@ function Donut({ data, centerLabel }: { data: { name: string; value: number; col
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-xl font-semibold">{centerLabel ?? total}</span></div>
       </div>
-      <div className="space-y-1.5 text-xs">
+      <div className="space-y-2 text-xs">
         {data.map((d) => (
           <div key={d.name} className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
@@ -363,7 +363,7 @@ export function ResponsibleIndividualDashboard() {
                   <div key={i} className={`rounded-lg border p-3 ${stateTone[v.state] || 'bg-muted border-border'}`}>
                     <div className="text-sm font-medium">{q}</div>
                     <div className="text-xs font-semibold mt-1">{v.state}</div>
-                    <div className="text-xs mt-0.5 opacity-90">{v.basis}</div>
+                    <div className="text-xs mt-1 opacity-90">{v.basis}</div>
                   </div>
                 ))}
               </div>
@@ -432,15 +432,15 @@ export function ResponsibleIndividualDashboard() {
               <tbody>
                 {riOversightEsc.slice(0, 6).map(e => (
                   <tr key={e.id} className="border-b border-border hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/escalation-log?focus=${e.id}`)}>
-                    <td className="py-2.5 px-2 border-r border-border">
+                    <td className="py-3 px-2 border-r border-border">
                       <div>{e.risk_title || e.reason || "Escalation"}</div>
                       {e.service_name && <div className="text-xs text-muted-foreground">{e.service_name}</div>}
                     </td>
                     <td className="px-2 border-r border-border max-w-[200px] truncate text-muted-foreground">{e.oversightReason}</td>
                     <td className="px-2 border-r border-border">{e.oversightOwnerName}</td>
-                    <td className="px-2 border-r border-border"><span className={`text-xs rounded px-2 py-0.5 ${e.overdue ? "bg-danger-soft text-danger" : "bg-muted"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
+                    <td className="px-2 border-r border-border"><span className={`text-xs rounded px-2 py-1 ${e.overdue ? "bg-danger-soft text-danger" : "bg-muted"}`}>{e.overdue ? "Overdue" : (e.lifecycle_status || e.status)}</span></td>
                     <td className="px-2">
-                      <span className={`text-xs font-medium rounded px-2 py-0.5 ${e.oversightIsDecision ? "bg-warning-soft text-warning-ink" : "bg-info-soft text-info"}`}>
+                      <span className={`text-xs font-medium rounded px-2 py-1 ${e.oversightIsDecision ? "bg-warning-soft text-warning-ink" : "bg-info-soft text-info"}`}>
                         {e.oversightIsDecision ? "Review escalation" : "View escalation"}
                       </span>
                       {e.oversightIsDecision && (

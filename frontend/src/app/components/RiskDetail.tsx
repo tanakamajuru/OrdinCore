@@ -698,7 +698,7 @@ export function RiskDetail() {
           <button
             onClick={() => downloadRiskPdf(risk.id, `Risk_${risk.id}.pdf`)}
             title="Download this risk record as a PDF"
-            className="flex items-center gap-2 px-3 py-1.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
+            className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
           >
             <Download className="w-4 h-4" /> Download PDF
           </button>
@@ -787,7 +787,7 @@ export function RiskDetail() {
             <div className="bg-card border border-border p-4 shadow-sm">
               <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
               <div className={`text-2xl font-semibold ${tone || "text-foreground"}`}>{value}</div>
-              {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
+              {sub && <div className="text-xs text-muted-foreground mt-1">{sub}</div>}
             </div>
           );
           return (
@@ -817,7 +817,7 @@ export function RiskDetail() {
                   {(m as any).priorityBasis?.reason && <div><span className="font-medium">Priority:</span> {(m as any).priorityBasis.reason}</div>}
                   {Array.isArray((m as any).assumptions) && (m as any).assumptions.length > 0 && (
                     <div><span className="font-medium">Assumptions:</span>
-                      <ul className="list-disc pl-5 mt-0.5">{(m as any).assumptions.map((a: string, i: number) => <li key={i}>{a}</li>)}</ul>
+                      <ul className="list-disc pl-5 mt-1">{(m as any).assumptions.map((a: string, i: number) => <li key={i}>{a}</li>)}</ul>
                     </div>
                   )}
                   <div className="italic">The Risk Index and Priority are reproducible decision-support values, not validated clinical scores.</div>
@@ -933,7 +933,7 @@ export function RiskDetail() {
                     <div className="flex items-center justify-between gap-3 mb-1">
                       <span className="text-sm font-semibold text-foreground">{s.related_person || s.signal_type || 'Signal'}</span>
                       <div className="flex items-center gap-2 shrink-0">
-                        {s.severity && <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded ${s.severity === 'Critical' ? 'bg-danger-soft text-danger' : s.severity === 'High' ? 'bg-warning-soft text-warning-ink' : 'bg-muted-foreground/10 text-muted-foreground'}`}>{s.severity}</span>}
+                        {s.severity && <span className={`text-xs font-bold uppercase px-2 py-1 rounded ${s.severity === 'Critical' ? 'bg-danger-soft text-danger' : s.severity === 'High' ? 'bg-warning-soft text-warning-ink' : 'bg-muted-foreground/10 text-muted-foreground'}`}>{s.severity}</span>}
                         <span className="text-xs text-muted-foreground">{s.entry_date ? new Date(s.entry_date).toLocaleDateString('en-GB') : ''}</span>
                       </div>
                     </div>
@@ -1010,7 +1010,7 @@ export function RiskDetail() {
                         <div className="flex items-center gap-3 mb-1">
                             <p className=" text-lg">{action.title || action.description}</p>
                             <span
-                            className={`inline-block px-2 py-0.5 text-xs  uppercase tracking-widest ${
+                            className={`inline-block px-2 py-1 text-xs  uppercase tracking-widest ${
                                 action.status === "Complete" || action.status === "Completed"
                                 ? "bg-primary text-primary-foreground"
                                 : "border border-border"
@@ -1035,24 +1035,24 @@ export function RiskDetail() {
                             never displayed here, so the card said "Completed" with no evidence of
                             what was actually done. */}
                         {(action.status === 'Complete' || action.status === 'Completed') && action.completion_evidence && (
-                          <p className="text-xs text-foreground mb-3 bg-muted/60 border border-border rounded px-2 py-1.5">
+                          <p className="text-xs text-foreground mb-3 bg-muted/60 border border-border rounded px-2 py-2">
                             <span className="font-medium">Evidence: </span>{action.completion_evidence}
                           </p>
                         )}
 
                         <div className="flex flex-wrap gap-2">
                             {action.verified_by_rm && (
-                                <div className="flex items-center gap-1.5 px-2 py-1 bg-primary text-primary-foreground text-xs  uppercase ">
+                                <div className="flex items-center gap-2 px-2 py-1 bg-primary text-primary-foreground text-xs  uppercase ">
                                     RM VERIFIED
                                 </div>
                             )}
                             {action.verified_by_ri && (
-                                <div className="flex items-center gap-1.5 px-2 py-1 bg-destructive text-primary-foreground text-xs  uppercase  ">
+                                <div className="flex items-center gap-2 px-2 py-1 bg-destructive text-primary-foreground text-xs  uppercase  ">
                                     RI VERIFIED
                                 </div>
                             )}
                             {(action.effectiveness_outcome || action.effectiveness) && (
-                                <div className={`flex items-center gap-1.5 px-2 py-1 text-xs  uppercase   ${(() => {
+                                <div className={`flex items-center gap-2 px-2 py-1 text-xs  uppercase   ${(() => {
                                     const e = (action.effectiveness_outcome || action.effectiveness || '').toLowerCase();
                                     return e === 'effective' ? 'bg-success text-primary-foreground'
                                       : (e.includes('partial') || e === 'neutral') ? 'bg-[var(--oc-warning-solid)] text-white'
@@ -1167,7 +1167,7 @@ export function RiskDetail() {
                       className="w-full text-left border border-border rounded-lg p-4 hover:border-primary transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <span className={`text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded ${isClosed ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink'}`}>{status}</span>
+                        <span className={`text-xs uppercase tracking-widest font-semibold px-2 py-1 rounded ${isClosed ? 'bg-success-soft text-success-ink' : 'bg-warning-soft text-warning-ink'}`}>{status}</span>
                         {daysOpen !== null && !isClosed && <span className="text-xs text-muted-foreground">{daysOpen} day{daysOpen === 1 ? '' : 's'} open</span>}
                       </div>
                       <p className="text-sm text-foreground mt-2">{e.reason || e.risk_title || 'Escalation'}</p>
@@ -1205,7 +1205,7 @@ export function RiskDetail() {
                 timeline.map((entry, idx) => (
                   <div key={entry.id || idx} className="flex gap-4">
                     <div className="relative">
-                      <div className="w-3 h-3 bg-primary mt-1.5" />
+                      <div className="w-3 h-3 bg-primary mt-2" />
                       {idx < timeline.length - 1 && (
                         <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-[var(--oc-neutral-solid)]" />
                       )}
@@ -1216,7 +1216,7 @@ export function RiskDetail() {
                           {entry.created_at ? new Date(entry.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A'}
                         </p>
                         {entry.record && entry.record !== 'Risk Event' && (
-                          <span className="text-xs px-2 py-0.5 border border-border bg-muted text-muted-foreground">
+                          <span className="text-xs px-2 py-1 border border-border bg-muted text-muted-foreground">
                             {entry.record}{entry.status ? ` · ${entry.status}` : ''}
                           </span>
                         )}
@@ -1345,7 +1345,7 @@ export function RiskDetail() {
                 )}
                 {/* Prevent new work before old work — soft advisory, never a hard block. */}
                 {newAction.assigned_to && (overdueByUser[newAction.assigned_to] ?? 0) >= 3 && (
-                  <p className="mt-2 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded px-2 py-1.5">
+                  <p className="mt-2 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded px-2 py-2">
                     ⚠ This person already has {overdueByUser[newAction.assigned_to]} overdue action(s). Consider clearing or reassigning that backlog before adding more routine work.
                   </p>
                 )}
@@ -1494,7 +1494,7 @@ export function RiskDetail() {
 
             {(() => { const a = actions.find(x => x.id === showVerifyAction); return a && (a.completion_rationale || a.completion_note) ? (
               <div className="mb-6 p-4 bg-muted/40 border border-border rounded-lg">
-                <p className="text-xs uppercase text-muted-foreground mb-1.5 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
+                <p className="text-xs uppercase text-muted-foreground mb-2 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
                 {a.completion_rationale && <p className="text-sm text-foreground whitespace-pre-line">{a.completion_rationale}</p>}
                 {a.completion_note && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-line">{a.completion_note}</p>}
               </div>
@@ -1545,7 +1545,7 @@ export function RiskDetail() {
 
             {(() => { const a = actions.find(x => x.id === showEffectivenessAction); return a && (a.completion_rationale || a.completion_note) ? (
               <div className="mb-6 p-4 bg-muted/40 border border-border rounded-lg">
-                <p className="text-xs uppercase text-muted-foreground mb-1.5 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
+                <p className="text-xs uppercase text-muted-foreground mb-2 tracking-widest">Team leader's account{a.completion_outcome ? ` · ${a.completion_outcome}` : ''}{a.completed_at ? ` · ${new Date(a.completed_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}</p>
                 {a.completion_rationale && <p className="text-sm text-foreground whitespace-pre-line">{a.completion_rationale}</p>}
                 {a.completion_note && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-line">{a.completion_note}</p>}
               </div>
@@ -1733,7 +1733,7 @@ export function RiskDetail() {
               return (
                 <div className="mb-4 rounded-lg border bg-teal-50 border-teal-200 p-3">
                   <div className="text-xs font-semibold uppercase tracking-wide text-teal-800 mb-2">What to check before closing the risk</div>
-                  <ol className="list-decimal list-inside space-y-1.5 text-sm text-foreground">
+                  <ol className="list-decimal list-inside space-y-2 text-sm text-foreground">
                     {steps.map((step, i) => (
                       <li key={i}>
                         {step.onClick ? (
@@ -1743,7 +1743,7 @@ export function RiskDetail() {
                         )}
                         {step.records?.map((record: any) => (
                           <button key={record.id} type="button" onClick={() => navigate(record.href)}
-                            className="block mt-0.5 ml-0.5 text-left text-xs underline underline-offset-2 text-teal-700 hover:text-teal-900">
+                            className="block mt-1 ml-1 text-left text-xs underline underline-offset-2 text-teal-700 hover:text-teal-900">
                             {record.title} · {record.status || record.current_rating}
                           </button>
                         ))}

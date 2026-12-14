@@ -135,10 +135,10 @@ export function ServiceUsers() {
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20 max-w-6xl mx-auto">
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Users size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><Users size={22} /></div>
           <div>
             <h1 className="text-3xl text-foreground font-semibold">Service Users</h1>
-            <p className="text-muted-foreground mt-0.5">The people you protect. Record each person's <b>vulnerability</b> (1–5) — the one clinical judgement the Risk Index can't compute. It weights <i>every</i> risk about that person (the V in the score), so a concern about a highly vulnerable person scores higher than the same concern about a resilient one.</p>
+            <p className="text-muted-foreground mt-1">The people you protect. Record each person's <b>vulnerability</b> (1–5) — the one clinical judgement the Risk Index can't compute. It weights <i>every</i> risk about that person (the V in the score), so a concern about a highly vulnerable person scores higher than the same concern about a resilient one.</p>
           </div>
         </div>
 
@@ -150,7 +150,7 @@ export function ServiceUsers() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search service users by name…"
-              className="w-full pl-9 pr-3 py-2.5 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full pl-9 pr-3 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div className="relative sm:w-64">
@@ -158,7 +158,7 @@ export function ServiceUsers() {
             <select
               value={site}
               onChange={(e) => setSite(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary appearance-none"
+              className="w-full pl-9 pr-3 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary appearance-none"
             >
               <option value="all">All sites / services</option>
               {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
@@ -177,7 +177,7 @@ export function ServiceUsers() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground border-b border-border bg-muted/30">
-                  <th className="py-2.5 px-4">Service User</th>
+                  <th className="py-3 px-4">Service User</th>
                   <th className="px-3">Site / Service</th>
                   <th className="px-3">Vulnerability</th>
                   <th className="px-3">Status</th>
@@ -188,7 +188,7 @@ export function ServiceUsers() {
                 {grouped.map((g) => (
                   g.rows.map((u, i) => (
                     <tr key={u.id} className="border-b border-border/50 hover:bg-muted/20">
-                      <td className="py-2.5 px-4 font-medium">{u.display_name || `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—"}</td>
+                      <td className="py-3 px-4 font-medium">{u.display_name || `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—"}</td>
                       <td className="px-3 text-muted-foreground">{i === 0 ? <span className="font-medium text-foreground">{g.name}</span> : g.name}</td>
                       <td className="px-3">
                         <select
@@ -201,7 +201,7 @@ export function ServiceUsers() {
                         </select>
                       </td>
                       <td className="px-3">
-                        <span className={`text-xs rounded px-2 py-0.5 ${u.is_active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"}`}>
+                        <span className={`text-xs rounded px-2 py-1 ${u.is_active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"}`}>
                           {u.is_active ? "Active" : "Inactive"}
                         </span>
                       </td>
@@ -211,7 +211,7 @@ export function ServiceUsers() {
                             <button
                               type="button"
                               onClick={() => openTransfer(u)}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted"
                             >
                               <ArrowRightLeft className="h-3.5 w-3.5" /> Move service
                             </button>
@@ -219,7 +219,7 @@ export function ServiceUsers() {
                               <button
                                 type="button"
                                 onClick={() => deactivate(u)}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
+                                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10"
                               >
                                 <UserMinus className="h-3.5 w-3.5" /> Deactivate
                               </button>
@@ -248,24 +248,24 @@ export function ServiceUsers() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">Destination service</label>
+                  <label className="mb-2 block text-sm font-medium">Destination service</label>
                   <select
                     value={destinationHouseId}
                     onChange={(e) => setDestinationHouseId(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2.5"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-3"
                   >
                     <option value="">Select destination…</option>
                     {houses.filter((h) => h.id !== moving.house_id).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">Reason for transfer</label>
+                  <label className="mb-2 block text-sm font-medium">Reason for transfer</label>
                   <textarea
                     value={transferReason}
                     onChange={(e) => setTransferReason(e.target.value)}
                     rows={3}
                     placeholder="For example: planned move following placement review"
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2.5"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-3"
                   />
                 </div>
                 <div className="rounded-lg border border-info-border bg-info-soft p-3 text-sm text-info">

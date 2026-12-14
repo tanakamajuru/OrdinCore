@@ -156,7 +156,7 @@ export function FrozenReports() {
             <p className="text-xs uppercase tracking-widest text-muted-foreground px-2 py-1">Reports</p>
             {catalog.map((r) => (
               <button key={r.key} onClick={() => pickReport(r)}
-                className={`w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-2.5 ${report?.key === r.key ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+                className={`w-full text-left px-3 py-3 rounded-lg flex items-center gap-3 ${report?.key === r.key ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>
                 <FileText size={15} /><span className="text-sm font-medium">{r.title}</span>
               </button>
             ))}
@@ -174,7 +174,7 @@ export function FrozenReports() {
                   <div className="flex flex-wrap gap-2 mb-4">
                     {allowedScopes.map((s) => (
                       <button key={s} onClick={() => setScope(s)}
-                        className={`px-3 py-1.5 rounded-lg text-sm border-2 ${scope === s ? "border-primary bg-primary/5 text-primary font-medium" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                        className={`px-3 py-2 rounded-lg text-sm border-2 ${scope === s ? "border-primary bg-primary/5 text-primary font-medium" : "border-border text-muted-foreground hover:bg-muted"}`}>
                         {SCOPE_LABEL[s]}
                       </button>
                     ))}
@@ -188,7 +188,7 @@ export function FrozenReports() {
                           const on = siteIds.includes(s.id);
                           return (
                             <button key={s.id} onClick={() => setSiteIds(on ? siteIds.filter((x) => x !== s.id) : [...siteIds, s.id])}
-                              className={`px-3 py-1.5 rounded-lg text-sm border-2 ${on ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                              className={`px-3 py-2 rounded-lg text-sm border-2 ${on ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}>
                               {s.name}
                             </button>
                           );
@@ -215,11 +215,11 @@ export function FrozenReports() {
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div>
                       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">From</label>
-                      <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background" />
+                      <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full p-3 border border-input rounded-lg bg-background" />
                     </div>
                     <div>
                       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">To</label>
-                      <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background" />
+                      <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="w-full p-3 border border-input rounded-lg bg-background" />
                     </div>
                   </div>
 
@@ -234,16 +234,16 @@ export function FrozenReports() {
                   <div className="bg-card border border-border rounded-lg p-5">
                     <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
                       <div className="flex items-center gap-2">
-                        <span className={`text-sm font-bold uppercase px-2.5 py-1 rounded ${STATUS_TONE[d.organisation?.status] || ""}`}>{d.organisation?.status}</span>
+                        <span className={`text-sm font-bold uppercase px-3 py-1 rounded ${STATUS_TONE[d.organisation?.status] || ""}`}>{d.organisation?.status}</span>
                         <span className="text-sm text-muted-foreground">Governance {d.organisation?.governance_confidence}% · Evidence {d.organisation?.evidence_confidence}%</span>
                       </div>
                       <div className="flex items-center gap-2">
                         {snapshot.status !== "APPROVED" && (
-                          <button onClick={() => approve(snapshot.id)} className="px-3 py-1.5 rounded-lg border border-success-border/40 text-success-ink hover:bg-[var(--oc-success-solid)]/5 text-sm flex items-center gap-1.5">
+                          <button onClick={() => approve(snapshot.id)} className="px-3 py-2 rounded-lg border border-success-border/40 text-success-ink hover:bg-[var(--oc-success-solid)]/5 text-sm flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4" /> Approve
                           </button>
                         )}
-                        <button onClick={() => download(snapshot.id)} className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-1.5">
+                        <button onClick={() => download(snapshot.id)} className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm flex items-center gap-2">
                           <Download className="w-4 h-4" /> PDF
                         </button>
                       </div>
@@ -252,7 +252,7 @@ export function FrozenReports() {
 
                     {d.organisation?.status === "CRITICAL" && (
                       <div className="flex items-start gap-2 text-sm text-danger bg-[var(--oc-danger-solid)]/10 border border-danger-border/30 rounded-lg p-3 mb-3">
-                        <AlertTriangle className="w-4 h-4 mt-0.5" /> A site is CRITICAL — the organisation position reflects that exception and is not an average.
+                        <AlertTriangle className="w-4 h-4 mt-1" /> A site is CRITICAL — the organisation position reflects that exception and is not an average.
                       </div>
                     )}
 
@@ -267,7 +267,7 @@ export function FrozenReports() {
                             {d.per_site.map((s: any) => (
                               <tr key={s.site_id} className="border-b border-border/50">
                                 <td className="py-2">{s.site_name}</td>
-                                <td><span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${STATUS_TONE[s.status] || ""}`}>{s.status}</span></td>
+                                <td><span className={`text-xs font-semibold px-2 py-1 rounded ${STATUS_TONE[s.status] || ""}`}>{s.status}</span></td>
                                 <td>{s.governance_confidence}%</td><td>{s.signals}</td><td>{s.open_risks}</td><td>{s.overdue_actions}</td>
                               </tr>
                             ))}
@@ -293,7 +293,7 @@ export function FrozenReports() {
                 <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Recent reports</p>
                 <div className="divide-y divide-border">
                   {history.slice(0, 8).map((h) => (
-                    <div key={h.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div key={h.id} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">{catalog.find((c) => c.key === h.report_key)?.title || h.report_key}</p>
                         <p className="text-xs text-muted-foreground">{h.scope_type} · {new Date(h.created_at).toLocaleDateString("en-GB")} · {h.status}{h.approved_by_name ? ` by ${h.approved_by_name}` : ""}</p>
@@ -324,7 +324,7 @@ export function FrozenReports() {
                     <p className="text-xs text-muted-foreground py-2">No unseen reconstructions — all caught up.</p>
                   ) : (
                     <div className="divide-y divide-border">{visible.map((r: any) => (
-                      <div key={r.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div key={r.id} className="flex items-center justify-between gap-3 py-3">
                         <div><p className="text-sm font-medium">{r.scope_label || r.scope}</p><p className="text-xs text-muted-foreground">Locked governance record{viewedIds.has(r.id) ? " · Viewed" : ""}</p></div>
                         <button onClick={() => downloadLockedReconstruction(r.id)} className="text-xs text-primary flex items-center gap-1"><Download className="w-3.5 h-3.5" />PDF</button>
                       </div>
@@ -344,7 +344,7 @@ function SelectRow({ label, value, onChange, options }: { label: string; value: 
   return (
     <div className="mb-4">
       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">{label}</label>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full p-3 border border-input rounded-lg bg-background">
         <option value="">Select {label.toLowerCase()}…</option>
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>

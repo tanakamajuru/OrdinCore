@@ -379,7 +379,7 @@ export default function SuperAdminDashboard() {
                   <select
                     value={(company as any).sector || 'SUPPORTED_LIVING'}
                     onChange={(e) => handleSectorChange(company, e.target.value)}
-                    className="text-xs bg-card border border-border rounded px-1.5 py-1 text-muted-foreground"
+                    className="text-xs bg-card border border-border rounded px-2 py-1 text-muted-foreground"
                     title="Governance sector"
                   >
                     <option value="SUPPORTED_LIVING">Supported Living</option>
@@ -399,14 +399,14 @@ export default function SuperAdminDashboard() {
                   <div className="flex items-center justify-end gap-2">
                     <button
                       onClick={() => { setSelectedCompany(company); setNewAdmin({ ...newAdmin, company_id: company.id }); setShowCreateAdmin(true); }}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs bg-card border border-border text-muted-foreground rounded hover:bg-muted transition-colors"
+                      className="flex items-center gap-1 px-3 py-2 text-xs bg-card border border-border text-muted-foreground rounded hover:bg-muted transition-colors"
                     >
                       <UserPlus className="w-3 h-3" />
                       Add Admin
                     </button>
                     <button
                       onClick={() => { setSelectedCompany(company); setShowManageAdmins(true); }}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs bg-card border border-border text-muted-foreground rounded hover:bg-muted transition-colors"
+                      className="flex items-center gap-1 px-3 py-2 text-xs bg-card border border-border text-muted-foreground rounded hover:bg-muted transition-colors"
                     >
                       <Users className="w-3 h-3" />
                       View Admins
@@ -414,7 +414,7 @@ export default function SuperAdminDashboard() {
                     {company.status === 'active' ? (
                       <button
                         onClick={() => confirmSuspendOrg(company)}
-                        className="flex items-center gap-1 px-3 py-1.5 text-xs bg-card border border-warning-border text-warning-ink rounded hover:bg-warning-soft transition-colors"
+                        className="flex items-center gap-1 px-3 py-2 text-xs bg-card border border-warning-border text-warning-ink rounded hover:bg-warning-soft transition-colors"
                       >
                         <AlertCircle className="w-3 h-3" />
                         Suspend
@@ -422,7 +422,7 @@ export default function SuperAdminDashboard() {
                     ) : company.status === 'suspended' ? (
                       <button
                         onClick={() => { setSelectedCompany(company); setShowUnsuspendModal(true); }}
-                        className="flex items-center gap-1 px-3 py-1.5 text-xs bg-card border border-success-border text-success-ink rounded hover:bg-success-soft transition-colors"
+                        className="flex items-center gap-1 px-3 py-2 text-xs bg-card border border-success-border text-success-ink rounded hover:bg-success-soft transition-colors"
                       >
                         <CheckCircle className="w-3 h-3" />
                         Unsuspend
@@ -430,7 +430,7 @@ export default function SuperAdminDashboard() {
                     ) : company.status === 'archived' ? (
                       <button
                         onClick={() => { setSelectedCompany(company); setShowUnarchiveModal(true); }}
-                        className="flex items-center gap-1 px-3 py-1.5 text-xs bg-card border border-info-border text-info rounded hover:bg-info-soft transition-colors"
+                        className="flex items-center gap-1 px-3 py-2 text-xs bg-card border border-info-border text-info rounded hover:bg-info-soft transition-colors"
                       >
                         <RefreshCw className="w-3 h-3" />
                         Unarchive
@@ -439,7 +439,7 @@ export default function SuperAdminDashboard() {
                     {company.status !== 'archived' && (
                       <button
                         onClick={() => confirmArchiveOrg(company)}
-                        className="flex items-center gap-1 px-3 py-1.5 text-xs bg-card border border-danger-border text-danger rounded hover:bg-destructive/10 transition-colors"
+                        className="flex items-center gap-1 px-3 py-2 text-xs bg-card border border-danger-border text-danger rounded hover:bg-destructive/10 transition-colors"
                       >
                         <Trash2 className="w-3 h-3" />
                         Archive
@@ -633,7 +633,7 @@ export default function SuperAdminDashboard() {
                             {admin.company_name || "Platform Admin"}
                           </td>
                           <td className="px-6 py-4">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs uppercase tracking-wider ${
+                            <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs uppercase tracking-wider ${
                               admin.status === 'active' 
                                 ? 'bg-success-soft text-success-ink' 
                                 : 'bg-warning-soft text-warning-ink'
@@ -645,7 +645,7 @@ export default function SuperAdminDashboard() {
                           <td className="px-6 py-4 text-right">
                             <div className="flex justify-end gap-3 items-center">
                               <div className="flex flex-col items-end mr-2">
-                                 <span className="text-xs text-muted-foreground uppercase tracking-tighter mb-0.5">Suspend / Activate</span>
+                                 <span className="text-xs text-muted-foreground uppercase tracking-tighter mb-1">Suspend / Activate</span>
                                  <Switch 
                                     checked={admin.status === 'active'} 
                                     onCheckedChange={() => toggleAdminStatus(admin)}
@@ -682,7 +682,7 @@ export default function SuperAdminDashboard() {
               </div>
               <button
                 onClick={handleSaveSettings}
-                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors cursor-pointer text-sm font-medium shadow-sm"
+                className="flex items-center gap-2 px-5 py-3 bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] transition-colors cursor-pointer text-sm font-medium shadow-sm"
               >
                 <Check className="w-4 h-4" />
                 Save Configurations
@@ -710,7 +710,7 @@ export default function SuperAdminDashboard() {
                       <option value="claude-35">Claude 3.5 Sonnet</option>
                       <option value="gpt-4o">GPT-4o Enterprise</option>
                     </select>
-                    <p className="text-xs text-muted-foreground mt-1.5">Selected engine coordinates cross-house pattern analysis and incident forensics reconstruction.</p>
+                    <p className="text-xs text-muted-foreground mt-2">Selected engine coordinates cross-house pattern analysis and incident forensics reconstruction.</p>
                   </div>
 
                   <div>
@@ -727,7 +727,7 @@ export default function SuperAdminDashboard() {
                       />
                       <span className="w-12 text-center text-sm bg-muted border border-border py-1 px-2 rounded-md">{temperature}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1.5">Lower temperatures trigger high determinism. Recommended for structured safety metrics.</p>
+                    <p className="text-xs text-muted-foreground mt-2">Lower temperatures trigger high determinism. Recommended for structured safety metrics.</p>
                   </div>
 
                   <div>
@@ -744,7 +744,7 @@ export default function SuperAdminDashboard() {
                       />
                       <span className="w-12 text-center text-sm bg-muted border border-border py-1 px-2 rounded-md">{complianceThreshold}%</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1.5">Flag systems automatically if process adherence dips below this parameter.</p>
+                    <p className="text-xs text-muted-foreground mt-2">Flag systems automatically if process adherence dips below this parameter.</p>
                   </div>
                 </div>
               </div>
@@ -806,7 +806,7 @@ export default function SuperAdminDashboard() {
                   <div className="flex-1">
                     <div className="flex items-center gap-3">
                       <span className="text-sm text-foreground font-semibold">Enable Maintenance Lockdown</span>
-                      <span className={`px-2 py-0.5 text-xs uppercase tracking-wider rounded ${
+                      <span className={`px-2 py-1 text-xs uppercase tracking-wider rounded ${
                         maintenanceMode ? "bg-danger-soft text-danger animate-pulse" : "bg-success-soft text-success-ink"
                       }`}>
                         {maintenanceMode ? "Lockdown Enabled" : "System Operational"}
@@ -891,7 +891,7 @@ export default function SuperAdminDashboard() {
                   </h2>
                   <p className="text-sm text-muted-foreground">{companies.length} organisations registered on the platform</p>
                 </div>
-                <button onClick={loadData} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer border border-border px-3 py-1.5 rounded bg-card">
+                <button onClick={loadData} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer border border-border px-3 py-2 rounded bg-card">
                   <RefreshCw className="w-4 h-4" />
                   Refresh
                 </button>

@@ -65,7 +65,7 @@ export function DailyGovernanceInbox() {
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-20 max-w-3xl mx-auto">
         <div className="flex items-center gap-3 mb-1">
-          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><ClipboardList size={22} /></div>
+          <div className="p-3 bg-primary/10 rounded-lg text-primary"><ClipboardList size={22} /></div>
           <div>
             <h1 className="text-2xl font-semibold text-foreground">Daily Governance</h1>
             <p className="text-sm text-muted-foreground">The daily briefs published by your Registered Manager. Acknowledge each one to confirm you've reviewed the day's priorities.</p>
@@ -128,10 +128,10 @@ export function DailyGovernanceInbox() {
             {totalPages > 1 && (
               <div className="flex items-center justify-between pt-2">
                 <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}
-                  className="text-sm px-3 py-1.5 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Prev</button>
+                  className="text-sm px-3 py-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Prev</button>
                 <span className="text-xs text-muted-foreground">Page {safePage} of {totalPages} · {filtered.length} brief{filtered.length === 1 ? "" : "s"}</span>
                 <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}
-                  className="text-sm px-3 py-1.5 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Next</button>
+                  className="text-sm px-3 py-2 rounded-lg border border-border disabled:opacity-40 hover:bg-muted">Next</button>
               </div>
             )}
           </div>

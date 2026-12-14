@@ -136,7 +136,7 @@ export default function ImmediateRulesAdmin() {
               {r.domain_name === '*' ? 'Any domain' : r.domain_name} · {r.sector.replace('_', ' ').toLowerCase()}
             </span>
             {isDefault && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground bg-muted px-2 py-1 rounded">
                 <Lock className="h-3 w-3" /> PLATFORM DEFAULT
               </span>
             )}
@@ -198,8 +198,8 @@ export default function ImmediateRulesAdmin() {
         </div>
 
         {r.rationale && (
-          <p className="text-xs text-muted-foreground mt-3 flex items-start gap-1.5">
-            <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {r.rationale}
+          <p className="text-xs text-muted-foreground mt-3 flex items-start gap-2">
+            <Info className="h-3.5 w-3.5 mt-1 shrink-0" /> {r.rationale}
           </p>
         )}
 
@@ -207,7 +207,7 @@ export default function ImmediateRulesAdmin() {
           <div className="flex justify-end mt-3">
             <Button size="sm" onClick={() => saveRule(r)} disabled={savingId === r.id}>
               {savingId === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              <span className="ml-1.5">Save</span>
+              <span className="ml-2">Save</span>
             </Button>
           </div>
         )}
@@ -231,12 +231,12 @@ export default function ImmediateRulesAdmin() {
             </p>
           </div>
           <Button onClick={() => setDraft(blankRule())} variant="outline">
-            <Plus className="h-4 w-4" /><span className="ml-1.5">New rule</span>
+            <Plus className="h-4 w-4" /><span className="ml-2">New rule</span>
           </Button>
         </div>
 
         <div className="rounded-lg bg-warning-soft border border-warning-border px-4 py-3 text-xs text-warning-ink flex items-start gap-2">
-          <Info className="h-4 w-4 mt-0.5 shrink-0" />
+          <Info className="h-4 w-4 mt-1 shrink-0" />
           <span>
             Lowering a threshold catches more, earlier — but too low floods the queue and erodes trust.
             Tune against what your service actually logs. Safeguarding stays at 1/1 by doctrine and should
@@ -301,7 +301,7 @@ export default function ImmediateRulesAdmin() {
             </div>
             <div className="flex justify-end gap-2 mt-4">
               <Button variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>
-              <Button onClick={createRule}><Save className="h-4 w-4" /><span className="ml-1.5">Create rule</span></Button>
+              <Button onClick={createRule}><Save className="h-4 w-4" /><span className="ml-2">Create rule</span></Button>
             </div>
           </div>
         )}
