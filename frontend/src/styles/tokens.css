@@ -126,6 +126,9 @@
   --sidebar-accent-foreground: var(--oc-accent-ink);
   --sidebar-border: var(--oc-line-strong);
   --sidebar-ring: var(--oc-brand);
+  /* Section 7.2 Sidebar table literal values: nav item text and hover fill. */
+  --sidebar-nav-text: #B4C3E3;
+  --sidebar-nav-hover: #0A1D4D;
 }
 
 /* ── Dark theme (.dark class) ── */

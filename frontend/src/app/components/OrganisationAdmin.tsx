@@ -41,8 +41,8 @@ const errMsg = (e: any, fb: string) => e?.response?.data?.message || fb;
 /* ---------- shared UI ---------- */
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: any }) {
   return (
-    <div className="fixed inset-0 z-50 bg-[#001038]/45 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="bg-card border border-border rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-[rgba(0,16,56,.45)] backdrop-blur-[2px] flex items-center justify-center p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" className="bg-card border border-border rounded-lg w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <h3 className="text-base font-bold text-foreground tracking-tight">{title}</h3>
           <button onClick={onClose} aria-label="Close" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"><X size={18} /></button>
@@ -54,13 +54,13 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 }
 const inputCls = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:bg-muted disabled:text-muted-foreground";
 const btnP = "inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3.5 py-2 text-sm font-semibold shadow-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed";
-const thRow = "text-left text-[11px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border";
+const thRow = "text-left text-xs uppercase tracking-wider text-muted-foreground font-semibold border-b border-border";
 const rowCls = "border-b border-border/60 hover:bg-muted/40 transition-colors";
 function ModalActions({ onCancel, onOk, okLabel, cancelLabel = "Cancel", busy, danger }: { onCancel: () => void; onOk: () => void; okLabel: string; cancelLabel?: string; busy?: boolean; danger?: boolean }) {
   return (
     <div className="flex justify-end gap-2 pt-3">
       <button onClick={onCancel} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">{cancelLabel}</button>
-      <button onClick={onOk} disabled={busy} className={`px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${danger ? "bg-red-600 text-white hover:bg-red-700" : "bg-primary text-primary-foreground hover:brightness-110"}`}>{okLabel}</button>
+      <button onClick={onOk} disabled={busy} className={`px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${danger ? "bg-[var(--oc-danger-solid)] text-white hover:bg-[var(--oc-danger-solid)]" : "bg-primary text-primary-foreground hover:brightness-110"}`}>{okLabel}</button>
     </div>
   );
 }
@@ -69,15 +69,15 @@ function Field({ label, children }: { label: string; children: any }) {
 }
 function Panel({ title, children, right }: { title: string; children: any; right?: any }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,16,56,0.04)]">
+    <div className="rounded-lg border border-border bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,16,56,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h2 className="text-lg font-bold text-foreground tracking-tight">{title}</h2>{right}</div>
       {children}
     </div>
   );
 }
 function Badge({ tone, children }: { tone: "green" | "amber" | "red" | "slate" | "blue"; children: any }) {
-  const map = { green: "bg-emerald-50 text-emerald-700 border-emerald-200", amber: "bg-amber-50 text-amber-700 border-amber-200", red: "bg-red-50 text-red-700 border-red-200", slate: "bg-muted text-muted-foreground border-border", blue: "bg-blue-50 text-blue-700 border-blue-200" }[tone];
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${map}`}>{children}</span>;
+  const map = { green: "bg-success-soft text-success-ink border-success-border", amber: "bg-warning-soft text-warning-ink border-warning-border", red: "bg-danger-soft text-danger border-danger-border", slate: "bg-muted text-muted-foreground border-border", blue: "bg-info-soft text-info border-info-border" }[tone];
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${map}`}>{children}</span>;
 }
 function Spinner() { return <div className="py-16 flex justify-center"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" /></div>; }
 
@@ -134,27 +134,27 @@ export default function OrganisationAdmin() {
     <div className="min-h-screen flex bg-background">
       {ConfirmModal}
       {/* Mobile drawer backdrop */}
-      {navOpen && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setNavOpen(false)} />}
-      <aside className={`w-64 shrink-0 min-h-screen flex flex-col text-[#D9E8F3] fixed lg:static inset-y-0 left-0 z-40 transform transition-transform duration-200 lg:translate-x-0 ${navOpen ? "translate-x-0" : "-translate-x-full"}`} style={{ background: "#001038" }}>
+      {navOpen && <div className="fixed inset-0 bg-[rgba(0,16,56,.45)] z-30 lg:hidden" onClick={() => setNavOpen(false)} />}
+      <aside className={`w-64 shrink-0 min-h-screen flex flex-col text-sidebar-foreground fixed lg:static inset-y-0 left-0 z-40 transform transition-transform duration-200 lg:translate-x-0 ${navOpen ? "translate-x-0" : "-translate-x-full"}`} style={{ background: "var(--oc-navy)" }}>
         <div className="px-5 py-5 flex items-center gap-2.5 border-b border-white/10">
-          <div className="w-9 h-9 rounded-lg bg-[#005CF8] flex items-center justify-center"><Shield size={18} className="text-white" /></div>
-          <div className="flex-1"><div className="font-bold tracking-tight text-white leading-none">ORDIN <span className="font-light">CORE</span></div><div className="text-[10px] text-sky-200/70 mt-0.5">Safer care. Stronger organisations.</div></div>
-          <button onClick={() => setNavOpen(false)} className="lg:hidden text-sky-100/80 p-1" aria-label="Close menu"><X size={20} /></button>
+          <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center"><Shield size={18} className="text-white" /></div>
+          <div className="flex-1"><div className="font-bold tracking-tight text-white leading-none">ORDIN <span className="font-light">CORE</span></div><div className="text-xs text-info/70 mt-0.5">Safer care. Stronger organisations.</div></div>
+          <button onClick={() => setNavOpen(false)} className="lg:hidden text-info/80 p-1" aria-label="Close menu"><X size={20} /></button>
         </div>
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {NAV.map(n => (
             <button key={n.key} onClick={() => { setSection(n.key); setNavOpen(false); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${section === n.key ? "bg-[#005CF8] text-white shadow-sm" : "text-[#B4C3E3] hover:bg-[#0A1D4D] hover:text-white"}`}>
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${section === n.key ? "bg-sidebar-primary text-white shadow-sm" : "text-[var(--sidebar-nav-text)] hover:bg-[var(--sidebar-nav-hover)] hover:text-white"}`}>
               <n.icon size={18} strokeWidth={1.8} /> {n.label}
             </button>
           ))}
         </nav>
         <div className="px-3 pb-2">
-          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-sky-100/80 hover:bg-white/8 hover:text-white transition-colors">
+          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-info/80 hover:bg-white/8 hover:text-white transition-colors">
             <LogOut size={18} strokeWidth={1.8} /> Log out
           </button>
         </div>
-        <div className="px-5 py-4 text-[11px] text-sky-200/50 leading-snug border-t border-white/10">Good governance<br />brighter tomorrows.</div>
+        <div className="px-5 py-4 text-xs text-info/50 leading-snug border-t border-white/10">Good governance<br />brighter tomorrows.</div>
       </aside>
 
       <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 max-w-[1280px] mx-auto">
@@ -174,9 +174,9 @@ export default function OrganisationAdmin() {
           </div>
         </header>
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 flex items-center gap-3 mb-6">
-          <ShieldCheck size={20} className="text-emerald-600 shrink-0" />
-          <span className="text-sm text-emerald-900">You can only view and manage <strong>{data?.company || "your organisation"}</strong></span>
+        <div className="rounded-lg border border-success-border bg-success-soft/70 px-4 py-3 flex items-center gap-3 mb-6">
+          <ShieldCheck size={20} className="text-success-ink shrink-0" />
+          <span className="text-sm text-success-ink">You can only view and manage <strong>{data?.company || "your organisation"}</strong></span>
         </div>
 
         {loading && section === "overview" ? <Spinner />
@@ -199,8 +199,8 @@ export default function OrganisationAdmin() {
 function StatCard({ icon: Icon, tint, label, value, onClick }: { icon: any; tint: string; label: string; value: number; onClick?: () => void }) {
   const Comp: any = onClick ? "button" : "div";
   return (
-    <Comp onClick={onClick} className={`rounded-2xl border border-border bg-card p-5 flex items-center gap-4 text-left w-full ${onClick ? "hover:border-primary/40 hover:shadow-sm transition-colors cursor-pointer" : ""}`}>
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${tint}`}><Icon size={22} /></div>
+    <Comp onClick={onClick} className={`rounded-lg border border-border bg-card p-5 flex items-center gap-4 text-left w-full ${onClick ? "hover:border-primary/40 hover:shadow-sm transition-colors cursor-pointer" : ""}`}>
+      <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${tint}`}><Icon size={22} /></div>
       <div className="flex-1"><div className="text-sm text-muted-foreground">{label}</div><div className="text-3xl font-bold text-foreground leading-tight">{value}</div></div>
       {onClick && <ChevronRight size={18} className="text-muted-foreground shrink-0" />}
     </Comp>
@@ -227,24 +227,24 @@ function OverviewSection({ data: rawData, go, reload }: { data: Overview | null;
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Users} tint="bg-blue-100 text-blue-700" label="Active users" value={data.stats.active_users} />
-        <StatCard icon={Building2} tint="bg-emerald-100 text-emerald-700" label="Services" value={data.stats.services} />
-        <StatCard icon={Calendar} tint="bg-amber-100 text-amber-700" label="Access reviews due" value={data.stats.access_reviews_due} />
-        <StatCard icon={AlertTriangle} tint="bg-red-100 text-red-700" label="Security alerts" value={data.stats.security_alerts} onClick={() => go("security")} />
+        <StatCard icon={Users} tint="bg-info-soft text-info" label="Active users" value={data.stats.active_users} />
+        <StatCard icon={Building2} tint="bg-success-soft text-success-ink" label="Services" value={data.stats.services} />
+        <StatCard icon={Calendar} tint="bg-warning-soft text-warning-ink" label="Access reviews due" value={data.stats.access_reviews_due} />
+        <StatCard icon={AlertTriangle} tint="bg-danger-soft text-danger" label="Security alerts" value={data.stats.security_alerts} onClick={() => go("security")} />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Panel title="Access requiring attention">
           <ul className="space-y-3 text-sm">
-            <li className="flex items-center gap-3"><Calendar size={18} className="text-red-500" /><span><strong>{a.access_reviews_due}</strong> access review{a.access_reviews_due === 1 ? "" : "s"} due</span></li>
+            <li className="flex items-center gap-3"><Calendar size={18} className="text-danger" /><span><strong>{a.access_reviews_due}</strong> access review{a.access_reviews_due === 1 ? "" : "s"} due</span></li>
             <li className="flex items-center gap-3"><UserX size={18} className="text-primary" /><span><strong>{a.inactive_assigned}</strong> inactive account{a.inactive_assigned === 1 ? "" : "s"} still assigned</span></li>
-            <li className="flex items-center gap-3"><AlertTriangle size={18} className="text-amber-500" /><span><strong>{a.failed_login_alerts}</strong> failed sign-in{a.failed_login_alerts === 1 ? "" : "s"} (7d)</span></li>
+            <li className="flex items-center gap-3"><AlertTriangle size={18} className="text-warning-ink" /><span><strong>{a.failed_login_alerts}</strong> failed sign-in{a.failed_login_alerts === 1 ? "" : "s"} (7d)</span></li>
           </ul>
           <button onClick={() => go("security")} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground py-2.5 text-sm font-semibold">Review access <ChevronRight size={16} /></button>
         </Panel>
         <Panel title="Services & assignments" right={<button onClick={() => go("services")} className="text-muted-foreground hover:text-primary"><ChevronRight size={18} /></button>}>
           {data.assignments.length === 0 ? <p className="text-sm text-muted-foreground">No active services yet.</p> :
             <ul className="space-y-3">{data.assignments.slice(0, 4).map(s => (
-              <li key={s.id} className="flex items-center gap-3"><Building2 size={18} className="text-emerald-600 shrink-0" />
+              <li key={s.id} className="flex items-center gap-3"><Building2 size={18} className="text-success-ink shrink-0" />
                 <div className="flex-1 min-w-0"><div className="text-sm font-medium text-foreground truncate">{s.name}</div><div className="text-xs text-muted-foreground capitalize">{s.service_type}</div></div>
                 <span className="text-sm text-muted-foreground whitespace-nowrap">{s.staff} staff</span></li>))}</ul>}
           <button onClick={() => go("services")} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground py-2.5 text-sm font-semibold">Manage assignments <ChevronRight size={16} /></button>
@@ -284,8 +284,8 @@ function OverviewSection({ data: rawData, go, reload }: { data: Overview | null;
   );
 }
 function SecTile({ ok, title, sub }: { ok: boolean; title: string; sub: string }) {
-  return <div className={`rounded-lg border p-3 ${ok ? "border-emerald-200 bg-emerald-50/60" : "border-amber-200 bg-amber-50/60"}`}>
-    <div className="flex items-center gap-2">{ok ? <CheckCircle2 size={16} className="text-emerald-600" /> : <AlertTriangle size={16} className="text-amber-600" />}<span className="text-sm font-medium text-foreground">{title}</span></div>
+  return <div className={`rounded-lg border p-3 ${ok ? "border-success-border bg-success-soft/60" : "border-warning-border bg-warning-soft/60"}`}>
+    <div className="flex items-center gap-2">{ok ? <CheckCircle2 size={16} className="text-success-ink" /> : <AlertTriangle size={16} className="text-warning-ink" />}<span className="text-sm font-medium text-foreground">{title}</span></div>
     <div className="text-xs text-muted-foreground mt-1">{sub}</div></div>;
 }
 function QuickAction({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
@@ -320,7 +320,7 @@ const escapeHtml = (s: any) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": 
 function printRecord(title: string, fields: [string, any][], footer: string) {
   const w = window.open("", "_blank", "width=820,height=900");
   if (!w) { toast.error("Allow pop-ups to print."); return; }
-  w.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;color:#001038;padding:32px}h1{font-size:20px;margin:0 0 16px}table{border-collapse:collapse;width:100%}td{border-top:1px solid #DCE4F0;padding:8px 6px;font-size:13px;vertical-align:top}td:first-child{color:#4F5D7A;width:34%;font-weight:600}p{font-size:11px;color:#4F5D7A;margin-top:20px}</style></head><body><h1>${escapeHtml(title)}</h1><table>${fields.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join("")}</table><p>${escapeHtml(footer)}</p></body></html>`);
+  w.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;color:#001038;padding:32px}h1{font-size:20px;margin:0 0 16px}table{border-collapse:collapse;width:100%}td{border-top:1px solid #D6E0EE;padding:8px 6px;font-size:13px;vertical-align:top}td:first-child{color:#4A5876;width:34%;font-weight:600}p{font-size:11px;color:#4A5876;margin-top:20px}</style></head><body><h1>${escapeHtml(title)}</h1><table>${fields.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join("")}</table><p>${escapeHtml(footer)}</p></body></html>`);
   w.document.close(); w.focus(); w.print();
 }
 
@@ -483,7 +483,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
   return (
     <Panel title={`People & Access (${inView.length})`} right={
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+        <div className="flex items-center gap-1 rounded-lg border border-border p-1">
           <button className={tabCls(view === "active")} onClick={() => { setView("active"); setMenu(null); }}>Active</button>
           <button className={tabCls(view === "archived")} onClick={() => { setView("archived"); setMenu(null); }}>Archived ({archivedCount})</button>
         </div>
@@ -505,7 +505,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                 const titleOptions = JOB_TITLES.includes(title) ? JOB_TITLES : [title, ...JOB_TITLES];
                 return (
                   <tr key={u.id} className={`${rowCls} ${menu === u.id ? "bg-muted/50" : ""}`}>
-                    <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">{initials(fullName(u))}</span><span className="font-semibold text-foreground">{fullName(u)}</span>{u.mfa_enabled ? <Lock size={12} className="text-emerald-600" /> : null}</div></td>
+                    <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">{initials(fullName(u))}</span><span className="font-semibold text-foreground">{fullName(u)}</span>{u.mfa_enabled ? <Lock size={12} className="text-success-ink" /> : null}</div></td>
                     <td className="py-3 pr-3 text-muted-foreground">{u.email}</td>
                     <td className="py-3 pr-3">
                       {archived ? <span className="text-foreground">{title}</span> : (
@@ -526,7 +526,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                       {archived ? (
                         <>
                           <button onClick={() => go?.("retention")} className={`${btnG} mr-2`}>View records</button>
-                          <button onClick={() => reactivate(u)} className="inline-flex items-center gap-1 text-xs font-semibold rounded-lg px-2.5 py-1.5 border text-emerald-700 border-emerald-300 hover:bg-emerald-50"><RefreshCw size={13} /> Reactivate account</button>
+                          <button onClick={() => reactivate(u)} className="inline-flex items-center gap-1 text-xs font-semibold rounded-lg px-2.5 py-1.5 border text-success-ink border-success-border hover:bg-success-soft"><RefreshCw size={13} /> Reactivate account</button>
                         </>
                       ) : (
                         <>
@@ -534,10 +534,10 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                           <button onClick={() => openEditServices(u)} className={`${btnG} mr-2`}>Edit services</button>
                           <button onClick={() => setMenu(menu === u.id ? null : u.id)} aria-haspopup="menu" aria-expanded={menu === u.id} aria-label="More actions" className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border hover:bg-muted align-middle"><MoreHorizontal size={16} /></button>
                           {menu === u.id && (
-                            <div role="menu" className="absolute right-0 top-full mt-1 z-20 w-52 rounded-2xl border border-border bg-card shadow-xl p-1 text-left">
+                            <div role="menu" className="absolute right-0 top-full mt-1 z-20 w-52 rounded-lg border border-border bg-card shadow-xl p-1 text-left">
                               <button role="menuitem" className={menuItem} onClick={() => openHistory(u)}>Assignment history</button>
                               <button role="menuitem" className={menuItem} onClick={() => toggleStatus(u)}>{active ? "Suspend" : "Activate"}</button>
-                              <button role="menuitem" className={`${menuItem} text-red-700`} onClick={() => { setMenu(null); setArchiveFor(u); }}>Archive account</button>
+                              <button role="menuitem" className={`${menuItem} text-danger`} onClick={() => { setMenu(null); setArchiveFor(u); }}>Archive account</button>
                             </div>)}
                         </>
                       )}
@@ -566,7 +566,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                 : <select className={inputCls} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>{FLEX_INTERFACES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}</select>}
             </Field>
           </div>
-          <p className="text-[11px] text-muted-foreground -mt-1">{formFixed ? `The interface is fixed for this job title: ${roleLabel(FIXED_INTERFACE[form.job_title])}.` : "Choose which interface this person uses. Each email address has one interface. Admin is kept for Company Admins."}</p>
+          <p className="text-xs text-muted-foreground -mt-1">{formFixed ? `The interface is fixed for this job title: ${roleLabel(FIXED_INTERFACE[form.job_title])}.` : "Choose which interface this person uses. Each email address has one interface. Admin is kept for Company Admins."}</p>
           <Field label="Temporary password"><input className={inputCls} type="text" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="They can change it after first sign-in" /></Field>
           <Field label="Service(s)">
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2 space-y-1">
@@ -578,7 +578,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                 </label>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">Which service(s)/site(s) this person works at. Leave unchecked for a role with no single-service scope.</p>
+            <p className="text-xs text-muted-foreground mt-1">Which service(s)/site(s) this person works at. Leave unchecked for a role with no single-service scope.</p>
           </Field>
           <ModalActions onCancel={() => setInvite(false)} onOk={submitInvite} busy={busy} okLabel={busy ? "Creating…" : "Create account"} />
         </Modal>
@@ -588,7 +588,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
         <Modal title={`Services — ${fullName(editServicesFor)}`} onClose={() => setEditServicesFor(null)}>
           <p className="text-xs text-muted-foreground -mt-1 mb-1">Currently: {editServicesFor.assigned_house_name || "no service assigned"}. Selecting and saving below replaces their current allocation.</p>
           {loadingCurrentHouses ? <p className="text-sm text-muted-foreground py-3">Loading current allocation…</p> : loadHousesFailed ? (
-            <div className="rounded-lg border-2 border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="rounded-lg border border-danger-border bg-danger-soft p-3 text-sm text-danger">
               Could not load this person's current service allocation. Saving is disabled to avoid accidentally removing services they still have — try again.
               <div className="pt-2"><button onClick={() => openEditServices(editServicesFor)} className="text-xs font-semibold underline">Retry</button></div>
             </div>
@@ -600,7 +600,7 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
                   <label key={h.id} className="flex items-center gap-2 text-sm px-1 py-0.5">
                     <input type="checkbox" checked={editHouses.includes(h.id)} onChange={() => setEditHouses(toggleIn(editHouses, h.id))} />
                     <span className={ending ? "line-through text-muted-foreground" : ""}>{h.name}</span>
-                    {ending && <span className="ml-auto text-[11px] text-muted-foreground">records kept with {h.name}</span>}
+                    {ending && <span className="ml-auto text-xs text-muted-foreground">records kept with {h.name}</span>}
                   </label>
                 );
               })}
@@ -634,8 +634,8 @@ function PeopleSection({ go }: { go?: (s: Section) => void }) {
               <p className="text-xs text-muted-foreground">Reason: “{mvWhy.trim()}”.</p>
               {mvFrom && (
                 <ul className="text-xs text-muted-foreground space-y-1 rounded-lg border border-border p-3">
-                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-emerald-600 shrink-0" /> Records they created at {houseName(mvFrom)} stay with {houseName(mvFrom)}.</li>
-                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-emerald-600 shrink-0" /> Their access to {houseName(mvFrom)} ends on the move date. The move is added to their assignment history.</li>
+                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-success-ink shrink-0" /> Records they created at {houseName(mvFrom)} stay with {houseName(mvFrom)}.</li>
+                  <li className="flex gap-1.5"><CheckCircle2 size={14} className="text-success-ink shrink-0" /> Their access to {houseName(mvFrom)} ends on the move date. The move is added to their assignment history.</li>
                 </ul>
               )}
               <ModalActions onCancel={() => setMvStep(1)} cancelLabel="Back" onOk={confirmMove} busy={busy} okLabel="Confirm move" />
@@ -713,30 +713,30 @@ function ServicesSection() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {list.map(h => (
             <div key={h.id} className="rounded-lg border border-border p-4">
-              <div className="flex items-center gap-2 mb-1"><Building2 size={18} className="text-emerald-600" /><span className="font-medium text-foreground truncate">{h.name}</span></div>
+              <div className="flex items-center gap-2 mb-1"><Building2 size={18} className="text-success-ink" /><span className="font-medium text-foreground truncate">{h.name}</span></div>
               <div className="text-xs text-muted-foreground">{h.sector === "DOMICILIARY" ? "Domiciliary / Home Care" : h.sector === "SUPPORTED_LIVING" ? "Supported Living" : (h.sector || "Care service")}</div>
               {(h.city || h.postcode) && <div className="text-xs text-muted-foreground mt-1">{[h.address, h.city, h.postcode].filter(Boolean).join(", ")}</div>}
               <div className="mt-2">
-                <label className="text-[11px] text-muted-foreground block mb-1">Daily Registered Manager</label>
-                <select value={h.manager_id || ""} onChange={(e) => setOwner(h.id, "manager_id", e.target.value)} className="w-full p-2 border-2 border-border rounded-lg bg-background text-xs">
+                <label className="text-xs text-muted-foreground block mb-1">Daily Registered Manager</label>
+                <select value={h.manager_id || ""} onChange={(e) => setOwner(h.id, "manager_id", e.target.value)} className="w-full p-2 border border-input rounded-lg bg-background text-xs">
                   <option value="">Unassigned</option>
                   {reviewers.map((u) => <option key={u.id} value={u.id}>{`${u.first_name || ""} ${u.last_name || ""}`.trim() || u.email}</option>)}
                 </select>
               </div>
               <div className="mt-2">
-                <label className="text-[11px] text-muted-foreground block mb-1">Deputy RM (cover)</label>
-                <select value={h.deputy_rm_id || ""} onChange={(e) => setOwner(h.id, "deputy_rm_id", e.target.value)} className="w-full p-2 border-2 border-border rounded-lg bg-background text-xs">
+                <label className="text-xs text-muted-foreground block mb-1">Deputy RM (cover)</label>
+                <select value={h.deputy_rm_id || ""} onChange={(e) => setOwner(h.id, "deputy_rm_id", e.target.value)} className="w-full p-2 border border-input rounded-lg bg-background text-xs">
                   <option value="">Unassigned</option>
                   {reviewers.map((u) => <option key={u.id} value={u.id}>{`${u.first_name || ""} ${u.last_name || ""}`.trim() || u.email}</option>)}
                 </select>
               </div>
               <div className="mt-2">
-                <label className="text-[11px] text-muted-foreground block mb-1">Weekly review reviewer</label>
-                <select value={h.assigned_reviewer_id || ""} onChange={(e) => setReviewer(h.id, e.target.value)} className="w-full p-2 border-2 border-border rounded-lg bg-background text-xs">
+                <label className="text-xs text-muted-foreground block mb-1">Weekly review reviewer</label>
+                <select value={h.assigned_reviewer_id || ""} onChange={(e) => setReviewer(h.id, e.target.value)} className="w-full p-2 border border-input rounded-lg bg-background text-xs">
                   <option value="">Unassigned (RM who reviews)</option>
                   {reviewers.map((u) => <option key={u.id} value={u.id}>{`${u.first_name || ""} ${u.last_name || ""}`.trim() || u.email}{u.role ? ` (${String(u.role).replace(/_/g, " ").toLowerCase()})` : ""}</option>)}
                 </select>
-                {reviewers.length === 0 && <p className="text-[10px] text-muted-foreground mt-1">No Registered Managers available — only an RM can author and finalise a weekly review.</p>}
+                {reviewers.length === 0 && <p className="text-xs text-muted-foreground mt-1">No Registered Managers available — only an RM can author and finalise a weekly review.</p>}
               </div>
             </div>
           ))}
@@ -745,7 +745,7 @@ function ServicesSection() {
       {add && (
         <Modal title="Add service" onClose={() => setAdd(false)}>
           <Field label="Service name"><input className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>
-          <Field label="Care model / sector"><select className={inputCls} value={form.sector} onChange={e => setForm({ ...form, sector: e.target.value })}><option value="">Choose a care model…</option><option value="SUPPORTED_LIVING">Supported Living</option><option value="DOMICILIARY">Domiciliary / Home Care</option></select><p className="text-[11px] text-muted-foreground mt-1">Determines the signal themes and governance taxonomy for this service.</p></Field>
+          <Field label="Care model / sector"><select className={inputCls} value={form.sector} onChange={e => setForm({ ...form, sector: e.target.value })}><option value="">Choose a care model…</option><option value="SUPPORTED_LIVING">Supported Living</option><option value="DOMICILIARY">Domiciliary / Home Care</option></select><p className="text-xs text-muted-foreground mt-1">Determines the signal themes and governance taxonomy for this service.</p></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="City"><input className={inputCls} value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} /></Field><Field label="Postcode"><input className={inputCls} value={form.postcode} onChange={e => setForm({ ...form, postcode: e.target.value })} /></Field></div>
           <Field label="Address"><input className={inputCls} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></Field>
           <div className="flex justify-end gap-2 pt-1"><button onClick={() => setAdd(false)} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">Cancel</button><button onClick={submit} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{busy ? "Adding…" : "Add service"}</button></div>
@@ -842,7 +842,7 @@ function ServiceUsersSection() {
   return (
     <Panel title={`Service Users (${shown.length})`} right={
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+        <div className="flex items-center gap-1 rounded-lg border border-border p-1">
           <button className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${view === "active" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("active")}>Active</button>
           <button className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${view === "inactive" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} onClick={() => setView("inactive")}>Inactive ({inactiveCount})</button>
         </div>
@@ -855,7 +855,7 @@ function ServiceUsersSection() {
             <tbody>
               {shown.map(su => (
                 <tr key={su.id} className={rowCls}>
-                  <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">{initials(fullName(su))}</span><span className="font-semibold text-foreground">{fullName(su)}</span></div></td>
+                  <td className="py-3 pr-3"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">{initials(fullName(su))}</span><span className="font-semibold text-foreground">{fullName(su)}</span></div></td>
                   <td className="py-3 pr-3 text-muted-foreground">{su.house_name || houses.find(h => h.id === su.house_id)?.name || "—"}</td>
                   <td className="py-3 pr-3">{isActive(su) ? <Badge tone="green">Active</Badge> : <span title={su.deactivation_reason || undefined}><Badge tone="slate">Inactive</Badge></span>}</td>
                   <td className="py-3 text-right whitespace-nowrap">
@@ -863,10 +863,10 @@ function ServiceUsersSection() {
                     {isActive(su) ? (
                       <>
                         <button onClick={() => openTransfer(su)} className="text-xs font-semibold text-primary border border-primary/30 rounded-lg px-2.5 py-1.5 hover:bg-primary/10 inline-flex items-center gap-1 mr-2"><ArrowLeftRight size={13} /> Transfer</button>
-                        <button onClick={() => { setDeact(su); setDeactWhy(""); }} className="text-xs font-semibold text-red-700 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 inline-flex items-center gap-1"><UserX size={13} /> Deactivate</button>
+                        <button onClick={() => { setDeact(su); setDeactWhy(""); }} className="text-xs font-semibold text-danger border border-danger-border rounded-lg px-2.5 py-1.5 hover:bg-danger-soft inline-flex items-center gap-1"><UserX size={13} /> Deactivate</button>
                       </>
                     ) : (
-                      <button onClick={() => reactivateSU(su)} className="text-xs font-semibold text-emerald-700 border border-emerald-300 rounded-lg px-2.5 py-1.5 hover:bg-emerald-50 inline-flex items-center gap-1"><UserCheck size={13} /> Reactivate</button>
+                      <button onClick={() => reactivateSU(su)} className="text-xs font-semibold text-success-ink border border-success-border rounded-lg px-2.5 py-1.5 hover:bg-success-soft inline-flex items-center gap-1"><UserCheck size={13} /> Reactivate</button>
                     )}
                   </td>
                 </tr>
@@ -905,19 +905,19 @@ function ServiceUsersSection() {
               <div className="mt-3 rounded-lg border border-border p-3 text-sm">
                 {previewing ? <span className="text-muted-foreground text-xs">Checking outstanding work…</span> : outTotal > 0 ? (
                   <>
-                    <p className="text-foreground font-medium mb-1 flex items-center gap-1.5"><AlertTriangle size={14} className="text-amber-600" /> Outstanding work stays owned by {transfer.house_name || houseName(transfer.house_id)}</p>
+                    <p className="text-foreground font-medium mb-1 flex items-center gap-1.5"><AlertTriangle size={14} className="text-warning-ink" /> Outstanding work stays owned by {transfer.house_name || houseName(transfer.house_id)}</p>
                     <ul className="text-muted-foreground text-xs space-y-0.5">
                       {out.open_actions > 0 && <li>{out.open_actions} open action{out.open_actions === 1 ? "" : "s"}</li>}
                       {out.open_risks > 0 && <li>{out.open_risks} open risk{out.open_risks === 1 ? "" : "s"}</li>}
                       {out.open_escalations > 0 && <li>{out.open_escalations} open escalation{out.open_escalations === 1 ? "" : "s"}</li>}
                       {out.open_interventions > 0 && <li>{out.open_interventions} active improvement plan{out.open_interventions === 1 ? "" : "s"}</li>}
                     </ul>
-                    <p className="text-[11px] text-muted-foreground mt-1.5">These are not reassigned by the transfer — the originating service remains accountable. Arrange any handover separately.</p>
+                    <p className="text-xs text-muted-foreground mt-1.5">These are not reassigned by the transfer — the originating service remains accountable. Arrange any handover separately.</p>
                   </>
                 ) : (
-                  <p className="text-muted-foreground text-xs flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-600" /> No open actions, risks or escalations are linked to this person.</p>
+                  <p className="text-muted-foreground text-xs flex items-center gap-1.5"><CheckCircle2 size={14} className="text-success-ink" /> No open actions, risks or escalations are linked to this person.</p>
                 )}
-                {preview?.outstanding?.total_signals != null && <p className="text-[11px] text-muted-foreground mt-2">Governance history ({preview.outstanding.total_signals} signal{preview.outstanding.total_signals === 1 ? "" : "s"}) stays with the originating service.</p>}
+                {preview?.outstanding?.total_signals != null && <p className="text-xs text-muted-foreground mt-2">Governance history ({preview.outstanding.total_signals} signal{preview.outstanding.total_signals === 1 ? "" : "s"}) stays with the originating service.</p>}
               </div>
               <div className="flex justify-end gap-2 pt-3"><button onClick={() => setStep("form")} disabled={busy} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted">Back</button><button onClick={submit} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{busy ? "Transferring…" : "Confirm transfer"}</button></div>
             </>
@@ -1030,28 +1030,28 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
         <p className="text-xs text-muted-foreground mb-3">All services are reviewed on this day. Reviews can take place at different times. A change applies to future periods only — existing periods, due dates and signed reviews are unchanged{sched?.timezone ? ` (${sched.timezone})` : ""}.</p>
         {sched?.review_dow != null && <p className="text-xs text-foreground mb-2"><span className="font-medium">In force now:</span> {DOW_NAMES[sched.review_dow]} · due by {String(sched.review_time || "").slice(0, 5)}</p>}
         {Array.isArray(sched?.pending) && sched.pending.length > 0 && (
-          <div className="mb-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+          <div className="mb-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-2.5">
             <span className="font-semibold">Scheduled change:</span> {sched.pending.map((p: any, i: number) => <span key={i}>{DOW_NAMES[p.review_dow]} · {String(p.review_time || "").slice(0, 5)} from {new Date(p.effective_from).toLocaleDateString("en-GB")}{p.reason ? ` (${p.reason})` : ""}{i < sched.pending.length - 1 ? "; " : ""}</span>)}
           </div>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-[11px] text-muted-foreground block mb-1">Weekly review day</label>
-            <select value={schedForm.review_dow} onChange={(e) => setSchedForm({ ...schedForm, review_dow: Number(e.target.value) })} className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm">
+            <label className="text-xs text-muted-foreground block mb-1">Weekly review day</label>
+            <select value={schedForm.review_dow} onChange={(e) => setSchedForm({ ...schedForm, review_dow: Number(e.target.value) })} className="w-full p-2.5 border border-input rounded-lg bg-background text-sm">
               {DOW_NAMES.map((n, i) => <option key={n} value={i}>{n}</option>)}
             </select>
           </div>
           <div>
-            <label className="text-[11px] text-muted-foreground block mb-1">Review due time</label>
-            <input type="time" value={schedForm.review_time} onChange={(e) => setSchedForm({ ...schedForm, review_time: e.target.value })} className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+            <label className="text-xs text-muted-foreground block mb-1">Review due time</label>
+            <input type="time" value={schedForm.review_time} onChange={(e) => setSchedForm({ ...schedForm, review_time: e.target.value })} className="w-full p-2.5 border border-input rounded-lg bg-background text-sm" />
           </div>
         </div>
-        <label className="text-[11px] text-muted-foreground block mt-3 mb-1">Reason for the change <span className="text-red-500">*</span></label>
-        <input value={schedForm.reason} onChange={(e) => setSchedForm({ ...schedForm, reason: e.target.value })} placeholder="Why the schedule is changing" className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm" />
+        <label className="text-xs text-muted-foreground block mt-3 mb-1">Reason for the change <span className="text-danger">*</span></label>
+        <input value={schedForm.reason} onChange={(e) => setSchedForm({ ...schedForm, reason: e.target.value })} placeholder="Why the schedule is changing" className="w-full p-2.5 border border-input rounded-lg bg-background text-sm" />
         <div className="flex justify-end mt-3"><button onClick={saveSchedule} disabled={schedSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{schedSaving ? "Saving…" : "Save for future periods"}</button></div>
         {Array.isArray(sched?.history) && sched.history.length > 0 && (
           <div className="mt-4 border-t border-border pt-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Schedule change history</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Schedule change history</div>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               {sched.history.slice(0, 6).map((h: any, i: number) => {
                 const v = h.new_values || {};
@@ -1063,9 +1063,9 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
         )}
       </Panel>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard icon={SlidersHorizontal} tint="bg-blue-100 text-blue-700" label="Governance domains" value={domains.length} />
-        <StatCard icon={AlertTriangle} tint="bg-amber-100 text-amber-700" label="Configured signals" value={signals.length} />
-        <StatCard icon={ShieldCheck} tint="bg-emerald-100 text-emerald-700" label="Thresholds" value={thresholds.length} />
+        <StatCard icon={SlidersHorizontal} tint="bg-info-soft text-info" label="Governance domains" value={domains.length} />
+        <StatCard icon={AlertTriangle} tint="bg-warning-soft text-warning-ink" label="Configured signals" value={signals.length} />
+        <StatCard icon={ShieldCheck} tint="bg-success-soft text-success-ink" label="Thresholds" value={thresholds.length} />
       </div>
       <Panel title="Themes used by your organisation">
         {loading ? <Spinner /> : domains.length === 0 ? <p className="text-sm text-muted-foreground">No themes configured.</p> :
@@ -1074,7 +1074,7 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
       </Panel>
       <Panel
         title="Plain-language wording review (Stage B)"
-        right={<label className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><input type="checkbox" checked={showAllCatalogue} onChange={(e) => setShowAllCatalogue(e.target.checked)} />Show approved/rejected too</label>}
+        right={<label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showAllCatalogue} onChange={(e) => setShowAllCatalogue(e.target.checked)} />Show approved/rejected too</label>}
       >
         <p className="text-xs text-muted-foreground mb-3">
           Simplified display wording is prepared here but never affects what staff submit — the underlying canonical theme/signal is always what's recorded. A row only changes what people see once it is approved below.
@@ -1102,7 +1102,7 @@ function GovernanceSection({ navigate }: { navigate: (p: string) => void }) {
                   </div>
                   {canApprove && (c.review_status === "DRAFT" || c.review_status === "IN_REVIEW") && (
                     <div className="flex gap-2 shrink-0">
-                      <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "APPROVED")} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold disabled:opacity-50">Approve</button>
+                      <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "APPROVED")} className="px-3 py-1.5 rounded-lg bg-[var(--oc-success-solid)] text-white text-xs font-semibold disabled:opacity-50">Approve</button>
                       <button disabled={catalogueSaving === c.id} onClick={() => reviewEntry(c.id, "REJECTED")} className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold disabled:opacity-50">Reject</button>
                     </div>
                   )}
@@ -1137,18 +1137,18 @@ function SecuritySection({ data, onChanged }: { data: Overview | null; onChanged
       <Panel title="Security policy">
         <div className="space-y-4">
           <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">MFA policy target</span><span className="block text-xs text-muted-foreground">Records the organisation's requirement. Coverage is shown separately; this control does not claim that authentication enforcement is live.</span></span><input type="checkbox" checked={form.mfa_required} onChange={e => setForm({ ...form, mfa_required: e.target.checked })} className="w-5 h-5" /></label>
-          <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">Idle-timeout policy target (minutes)</span><span className="block text-xs text-muted-foreground">Records the organisation's target. Actual token expiry remains controlled by the platform authentication service.</span></span><input type="number" min={5} max={480} value={form.session_timeout_minutes} onChange={e => setForm({ ...form, session_timeout_minutes: Number(e.target.value) })} className="w-24 rounded-lg border-2 border-border bg-background p-2 text-sm" /></label>
+          <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">Idle-timeout policy target (minutes)</span><span className="block text-xs text-muted-foreground">Records the organisation's target. Actual token expiry remains controlled by the platform authentication service.</span></span><input type="number" min={5} max={480} value={form.session_timeout_minutes} onChange={e => setForm({ ...form, session_timeout_minutes: Number(e.target.value) })} className="w-24 rounded-lg border border-input bg-background p-2 text-sm" /></label>
           <label className="flex items-center justify-between gap-4"><span><span className="text-sm font-medium text-foreground">Data exports restricted</span><span className="block text-xs text-muted-foreground">Enforced by server roles. A Company Admin cannot switch this protection off.</span></span><input type="checkbox" checked disabled className="w-5 h-5" /></label>
           <div className="flex justify-end"><button onClick={save} disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">{saving ? "Saving…" : "Save policy"}</button></div>
         </div>
       </Panel>
       <Panel title={`Access reviews due${reviewsErr ? "" : ` (${reviews.length})`}`}>
         {loadingR ? <Spinner /> : reviewsErr ? (
-          <div className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-center justify-between gap-3">
+          <div className="text-sm text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-3 flex items-center justify-between gap-3">
             <span className="flex items-center gap-2"><AlertTriangle size={16} /> Access reviews are unavailable right now — this does not mean none are due.</span>
-            <button onClick={loadReviews} className="text-xs font-semibold text-amber-800 border border-amber-300 rounded px-2.5 py-1 hover:bg-amber-100 shrink-0">Retry</button>
+            <button onClick={loadReviews} className="text-xs font-semibold text-warning-ink border border-warning-border rounded px-2.5 py-1 hover:bg-warning-soft shrink-0">Retry</button>
           </div>
-        ) : reviews.length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><CheckCircle2 size={16} className="text-emerald-600" /> All access is up to date.</p> :
+        ) : reviews.length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><CheckCircle2 size={16} className="text-success-ink" /> All access is up to date.</p> :
           <ul className="divide-y divide-border">{reviews.map(r => (
             <li key={r.id} className="py-3 flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-muted text-foreground/70 text-xs font-semibold flex items-center justify-center shrink-0">{initials(r.user_name)}</span>
               <div className="flex-1 min-w-0"><div className="text-sm font-medium text-foreground truncate">{r.user_name || r.email}</div><div className="text-xs text-muted-foreground truncate">{r.email} · {roleLabel(r.role)} · last sign-in {ago(r.last_login)}</div></div>
@@ -1199,9 +1199,9 @@ function AuditLogPanel() {
       </div>
     }>
       {loading ? <Spinner /> : err ? (
-        <div className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-center justify-between gap-3">
+        <div className="text-sm text-warning-ink bg-warning-soft border border-warning-border rounded-lg p-3 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2"><AlertTriangle size={16} /> Could not load the audit log.</span>
-          <button onClick={() => load()} className="text-xs font-semibold text-amber-800 border border-amber-300 rounded px-2.5 py-1 hover:bg-amber-100 shrink-0">Retry</button>
+          <button onClick={() => load()} className="text-xs font-semibold text-warning-ink border border-warning-border rounded px-2.5 py-1 hover:bg-warning-soft shrink-0">Retry</button>
         </div>
       ) : items.length === 0 ? <p className="text-sm text-muted-foreground">No activity recorded{filter === "security" ? " for failed sign-ins" : ""}.</p> : (
         <>
@@ -1212,7 +1212,7 @@ function AuditLogPanel() {
               return (
                 <li key={ev.id}>
                   <button onClick={() => setOpenId(open ? null : ev.id)} className="w-full flex items-start gap-3 text-left py-3 hover:bg-muted/40 -mx-1 px-1 rounded-lg transition-colors">
-                    <span className={`w-8 h-8 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 ${isSecurity ? "bg-red-100 text-red-700" : "bg-muted text-foreground/70"}`}>
+                    <span className={`w-8 h-8 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 ${isSecurity ? "bg-danger-soft text-danger" : "bg-muted text-foreground/70"}`}>
                       {isSecurity ? <AlertTriangle size={15} /> : initials(ev.actor_name || "?")}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -1313,7 +1313,7 @@ function RetentionSection(_props: { data: Overview | null }) {
       <Panel title="Data & retention">
         <div className="space-y-3 text-sm text-foreground">
           <div className="flex items-center gap-3"><FileDown size={18} className="text-primary shrink-0" /><span>Data exports are <strong>restricted to authorised roles by the server</strong>. Company Admin cannot disable this control.</span></div>
-          <div className="flex items-center gap-3"><Database size={18} className="text-emerald-600 shrink-0" /><span>Governance records (signals, risks, escalations, reports) are retained as an immutable audit trail and are never hard-deleted by the app.</span></div>
+          <div className="flex items-center gap-3"><Database size={18} className="text-success-ink shrink-0" /><span>Governance records (signals, risks, escalations, reports) are retained as an immutable audit trail and are never hard-deleted by the app.</span></div>
           <div className="flex items-center gap-3"><ArrowRight size={18} className="text-muted-foreground shrink-0" /><span>Service-user transfers keep original governance history with the originating service. Staff moves do the same: records stay with the service where they were created.</span></div>
         </div>
       </Panel>
@@ -1323,17 +1323,17 @@ function RetentionSection(_props: { data: Overview | null }) {
           <Field label="Retention period (years)"><input className={inputCls} type="number" min={1} max={50} value={years} onChange={e => setYears(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} /></Field>
           <Field label="Start counting from"><select className={inputCls} value={start} onChange={e => setStart(e.target.value)}>{RETENTION_STARTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
         </div>
-        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3 text-sm">
+        <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-sm">
           <div className="font-semibold text-foreground">Review before anything is destroyed</div>
           <p className="text-muted-foreground text-xs mt-0.5">When a retention period ends, records go to a review list. Nothing is removed until an authorised person approves it.</p>
         </div>
-        <p className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center gap-2"><AlertTriangle size={14} className="shrink-0" /> Check this period with your data protection lead. Some care records may need to be kept for longer.</p>
+        <p className="mt-3 text-xs text-warning-ink bg-warning-soft border border-warning-border rounded-lg px-3 py-2 flex items-center gap-2"><AlertTriangle size={14} className="shrink-0" /> Check this period with your data protection lead. Some care records may need to be kept for longer.</p>
         <div className="flex justify-end mt-4"><button onClick={saveRetention} disabled={!dirty || saving} className={`${btnP} ${dirty ? "ring-4 ring-primary/20" : ""}`}>Save retention policy</button></div>
       </Panel>
 
       <Panel title="Archive" right={
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl border border-border p-1">
+          <div className="flex items-center gap-1 rounded-lg border border-border p-1">
             <button className={tabCls(tab === "staff")} onClick={() => setTab("staff")}>Staff</button>
             <button className={tabCls(tab === "clients")} onClick={() => setTab("clients")}>Service users</button>
           </div>
@@ -1374,7 +1374,7 @@ function RetentionSection(_props: { data: Overview | null }) {
               <div key={k} className="grid grid-cols-3 gap-2 px-3 py-2 text-sm"><dt className="text-muted-foreground font-medium">{k}</dt><dd className="col-span-2 text-foreground break-words">{v || "—"}</dd></div>
             ))}
           </dl>
-          <p className="text-[11px] text-muted-foreground">Printed from OrdinCore. This is an archived, read-only record.</p>
+          <p className="text-xs text-muted-foreground">Printed from OrdinCore. This is an archived, read-only record.</p>
           <ModalActions onCancel={() => setView(null)} cancelLabel="Close" onOk={() => print(view)} okLabel="Print" />
         </Modal>
       )}
@@ -1440,14 +1440,14 @@ function BillingSection() {
   return (
     <div className="space-y-6">
       {!status.configured && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-center gap-3">
-          <AlertTriangle size={18} className="text-amber-600 shrink-0" />
-          <span className="text-sm text-amber-900">Online payments are not switched on yet. You can review your plan here; subscribing becomes available once billing is enabled.</span>
+        <div className="rounded-lg border border-warning-border bg-warning-soft/70 px-4 py-3 flex items-center gap-3">
+          <AlertTriangle size={18} className="text-warning-ink shrink-0" />
+          <span className="text-sm text-warning-ink">Online payments are not switched on yet. You can review your plan here; subscribing becomes available once billing is enabled.</span>
         </div>
       )}
       <Panel title="Your subscription" right={<Badge tone={tone as any}>{statusLabel}</Badge>}>
         {quote.hasQuote && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2.5 mb-4 text-sm text-amber-900">
+          <div className="rounded-lg border border-warning-border bg-warning-soft/70 px-3 py-2.5 mb-4 text-sm text-warning-ink">
             One or more services need an individual quotation (16+ client capacity, or 11+ supported-living sites). Contact <a className="underline" href="mailto:support@ordincore.co.uk">support@ordincore.co.uk</a> before subscribing.
           </div>
         )}
@@ -1463,7 +1463,7 @@ function BillingSection() {
             {quote.homecare && <div className="text-xs text-muted-foreground mt-0.5">{quote.homecare.clientCount} clients · {quote.homecare.branchCount} branch{quote.homecare.branchCount === 1 ? "" : "es"}</div>}
           </div>
         </div>
-        <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-4 mt-4">
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 mt-4">
           <div className="text-xs uppercase tracking-wide text-muted-foreground">Total monthly charge</div>
           <div className="text-xl font-bold text-foreground mt-1">{quote.hasQuote ? "Includes quotation item(s)" : gbp(quote.total) + "/mo"}</div>
           {!!(quote.discounts?.combinedService || quote.discounts?.pilot || quote.discounts?.foundingCustomer) && (
@@ -1503,7 +1503,7 @@ function BillingSection() {
       {pendingChange && (
         <Panel title="Confirm revised price">
           <p className="text-sm text-muted-foreground mb-3">Your service counts have changed since the subscription was last priced. The revised charge below takes effect from your next billing period — nothing is charged until you confirm.</p>
-          <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-4 mb-4">
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 mb-4">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">New total monthly charge</div>
             <div className="text-xl font-bold text-foreground mt-1">{gbp(pendingChange.total)}/mo</div>
           </div>

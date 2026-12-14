@@ -17,7 +17,7 @@ interface ServiceUser {
 }
 
 const VULN_LABEL: Record<number, string> = { 1: "1 · Low", 2: "2", 3: "3 · Neutral", 4: "4", 5: "5 · High" };
-const VULN_TONE: Record<number, string> = { 1: "text-emerald-600", 2: "text-emerald-600", 3: "text-amber-600", 4: "text-orange-600", 5: "text-red-600" };
+const VULN_TONE: Record<number, string> = { 1: "text-success-ink", 2: "text-success-ink", 3: "text-warning-ink", 4: "text-warning-ink", 5: "text-danger" };
 
 export function ServiceUsers() {
   const { confirm, ConfirmModal } = useConfirmDialog();
@@ -135,7 +135,7 @@ export function ServiceUsers() {
       <RoleBasedNavigation />
       <div className="p-6 w-full pt-20 max-w-6xl mx-auto">
         <div className="flex items-center gap-3 mb-5">
-          <div className="p-2.5 bg-primary/10 rounded-xl text-primary"><Users size={22} /></div>
+          <div className="p-2.5 bg-primary/10 rounded-lg text-primary"><Users size={22} /></div>
           <div>
             <h1 className="text-3xl text-foreground font-semibold">Service Users</h1>
             <p className="text-muted-foreground mt-0.5">The people you protect. Record each person's <b>vulnerability</b> (1–5) — the one clinical judgement the Risk Index can't compute. It weights <i>every</i> risk about that person (the V in the score), so a concern about a highly vulnerable person scores higher than the same concern about a resilient one.</p>
@@ -168,7 +168,7 @@ export function ServiceUsers() {
 
         <div className="text-xs text-muted-foreground mb-2">{users.length} service user{users.length === 1 ? "" : "s"}{site !== "all" ? " in this site" : ""}</div>
 
-        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+        <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm">
           {isLoading ? (
             <div className="p-10 text-center text-muted-foreground">Loading service users…</div>
           ) : users.length === 0 ? (
@@ -201,7 +201,7 @@ export function ServiceUsers() {
                         </select>
                       </td>
                       <td className="px-3">
-                        <span className={`text-xs rounded px-2 py-0.5 ${u.is_active ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                        <span className={`text-xs rounded px-2 py-0.5 ${u.is_active ? "bg-success-soft text-success-ink" : "bg-muted text-muted-foreground"}`}>
                           {u.is_active ? "Active" : "Inactive"}
                         </span>
                       </td>
@@ -236,8 +236,8 @@ export function ServiceUsers() {
         </div>
 
         {moving && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
-            <div className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,16,56,.45)] p-4" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
+            <div className="w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-xl">
               <div className="mb-5 flex items-start justify-between gap-4">
                 <div>
                   <h2 id="transfer-title" className="text-xl font-semibold">Move service user</h2>
@@ -268,7 +268,7 @@ export function ServiceUsers() {
                     className="w-full rounded-lg border border-border bg-background px-3 py-2.5"
                   />
                 </div>
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                <div className="rounded-lg border border-info-border bg-info-soft p-3 text-sm text-info">
                   The person's identity and full governance history will be retained. Previous signals stay recorded against the service where they occurred. Existing actions and escalations keep their current owners until reviewed and reassigned through the normal governance process.
                 </div>
                 <div className="flex justify-end gap-2">
