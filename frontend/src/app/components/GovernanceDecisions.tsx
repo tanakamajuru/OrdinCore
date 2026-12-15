@@ -29,6 +29,7 @@ export function GovernanceDecisions({
   postSignoff = false,
   onChanged,
   onQueueCount,
+  onDecidedTodayCount,
   focusPulseId,
 }: {
   houseId?: string;
@@ -42,6 +43,9 @@ export function GovernanceDecisions({
   /** RM Daily Oversight redesign, 8 Dec 2026 (item 3): lets the parent's stepper show the
    *  "awaiting / due for review" count without duplicating the signal fetch up there. */
   onQueueCount?: (n: number) => void;
+  /** How many decisions were actually recorded on reviewDate — lets the parent's stepper tell
+   *  "decided everything due today" apart from "nothing was ever due today" (14 Dec 2026). */
+  onDecidedTodayCount?: (n: number) => void;
   focusPulseId?: string | null;
 }) {
   const navigate = useNavigate();
@@ -508,6 +512,10 @@ export function GovernanceDecisions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newSignals.length, dueSignals.length]);
   useEffect(() => { onQueueCount?.(signals.length); }, [signals.length, onQueueCount]);
+  useEffect(() => {
+    const n = closedHistory.filter((d: any) => (d.created_at || "").slice(0, 10) === reviewDate).length;
+    onDecidedTodayCount?.(n);
+  }, [closedHistory, reviewDate, onDecidedTodayCount]);
   const eligibleOwners = owners.filter((u: any) => {
     const role = String(u.role || "").toUpperCase();
     if (form.decision === "Escalate") return ["REGISTERED_MANAGER", "DIRECTOR"].includes(role);
@@ -932,8 +940,8 @@ export function GovernanceDecisions({
       {houseId && closedHistory.length > 0 && (
         <div className="mt-5 border-t border-border pt-4">
           <button type="button" onClick={() => setHistoryOpen((o) => !o)} aria-expanded={historyOpen}
-            className="text-sm font-semibold text-primary hover:underline">
-            {historyOpen ? "− Hide decision history" : `+ Decision history (${closedHistory.length})`}
+            className="text-base font-bold text-primary hover:underline">
+            {historyOpen ? "Close decision history" : `Open decision history (${closedHistory.length})`}
           </button>
           {historyOpen && (
             <div className="mt-3 space-y-3">

@@ -52,6 +52,12 @@ export function DailyOversightBoard() {
   // "awaiting / due for review" count) purely so the stepper can show it without duplicating
   // the signal fetch here.
   const [pendingSignalCount, setPendingSignalCount] = useState(0);
+  // Distinguishes "you decided everything that was due today" from "nothing was ever due today" —
+  // both left pendingSignalCount at 0, so the stepper used to show a green "Done" tick on a day
+  // with no signals at all, which read as an accomplishment that never happened (14 Dec 2026,
+  // user-reported). Lifted the same way pendingSignalCount is, from GovernanceDecisions' own
+  // decision history filtered to this review date.
+  const [decidedTodayCount, setDecidedTodayCount] = useState(0);
   const [contextOpen, setContextOpen] = useState(false);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const decisionsRef = useRef<HTMLDivElement>(null);
@@ -500,14 +506,23 @@ export function DailyOversightBoard() {
             server readiness check in handleSignOff stays the real gate for publishing. */}
         <ol className="grid grid-cols-3 gap-2">
           {([
-            { key: "decide", label: "Decide signals", status: pendingSignalCount > 0 ? `${pendingSignalCount} waiting` : "Done", done: pendingSignalCount === 0, ref: decisionsRef },
-            { key: "brief", label: "Check Team Brief", status: dailyNote.trim() ? "Drafted" : "Not drafted", done: !!dailyNote.trim(), ref: briefRef },
-            { key: "sign", label: "Sign & publish", status: signedOff ? "Published" : "Not published", done: !!signedOff, ref: briefRef },
+            {
+              key: "decide", label: "Decide signals",
+              // Nothing pending can mean two very different things: you decided everything that
+              // was due today (genuine "Done"), or nothing was ever due today (nothing to credit
+              // yourself for). Only the former earns the green tick.
+              status: pendingSignalCount > 0 ? `${pendingSignalCount} waiting` : decidedTodayCount > 0 ? "Done" : "Nothing due",
+              done: pendingSignalCount === 0 && decidedTodayCount > 0,
+              idle: pendingSignalCount === 0 && decidedTodayCount === 0,
+              ref: decisionsRef,
+            },
+            { key: "brief", label: "Check Team Brief", status: dailyNote.trim() ? "Drafted" : "Not drafted", done: !!dailyNote.trim(), idle: false, ref: briefRef },
+            { key: "sign", label: "Sign & publish", status: signedOff ? "Published" : "Not published", done: !!signedOff, idle: false, ref: briefRef },
           ] as const).map((s, i) => (
             <li key={s.key}>
               <button type="button" onClick={() => s.ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
                 className={`w-full text-left flex items-center gap-3 rounded-lg border px-3 py-3 ${s.done ? "border-success-border bg-success-soft" : "border-border bg-card"}`}>
-                <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.done ? "bg-[var(--oc-success-solid)] text-white" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : i + 1}</span>
+                <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${s.done ? "bg-[var(--oc-success-solid)] text-white" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : s.idle ? "–" : i + 1}</span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-foreground truncate">{s.label}</span>
                   <span className="block text-xs text-muted-foreground">{s.status}</span>
@@ -529,7 +544,7 @@ export function DailyOversightBoard() {
               <span><strong className={openEsc > 0 ? "text-warning-ink" : "text-foreground"}>{openEsc}</strong> <span className="text-muted-foreground">open escalations</span></span>
               <span><strong className="text-foreground">{highPriority.length}</strong> <span className="text-muted-foreground">high priority (48h)</span></span>
             </div>
-            <span className="text-sm font-medium text-primary shrink-0">{contextOpen ? "Hide service context" : "Show service context"}</span>
+            <span className="text-base font-bold text-primary shrink-0">{contextOpen ? "Close your allocated actions" : "Open your allocated actions"}</span>
           </button>
           {contextOpen && (
             <div className="border-t border-border">
@@ -580,7 +595,7 @@ export function DailyOversightBoard() {
         {/* Governance Decisions — the review that generates management work (Ch3).
             Signals are fetched per-house inside the component; patterns for this service. */}
         <div ref={decisionsRef}>
-          <GovernanceDecisions houseId={selectedHouseId} reviewDate={reviewDate} readOnly={isHistoricalDate || (!!signedOff && !postSignoffReview)} postSignoff={!!signedOff && postSignoffReview && !isHistoricalDate} onChanged={() => loadDashboard(selectedHouseId, true)} onQueueCount={setPendingSignalCount} focusPulseId={guidedPulseId} />
+          <GovernanceDecisions houseId={selectedHouseId} reviewDate={reviewDate} readOnly={isHistoricalDate || (!!signedOff && !postSignoffReview)} postSignoff={!!signedOff && postSignoffReview && !isHistoricalDate} onChanged={() => loadDashboard(selectedHouseId, true)} onQueueCount={setPendingSignalCount} onDecidedTodayCount={setDecidedTodayCount} focusPulseId={guidedPulseId} />
         </div>
 
         {/* Team Brief (full width) — the day's signal review published to Team Leaders.
