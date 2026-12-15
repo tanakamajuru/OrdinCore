@@ -11,6 +11,9 @@ import logger from '../utils/logger';
 
 const router = Router();
 const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'support@ordincore.co.uk';
+// User-requested (15 Dec 2026): pilot applications go to their own dedicated inbox so pilot
+// enquiries don't get lost in general support traffic; demo requests keep going to CONTACT_EMAIL.
+const PILOT_CONTACT_EMAIL = process.env.PILOT_CONTACT_EMAIL || 'pilot@ordincore.co.uk';
 
 const contactLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -54,7 +57,8 @@ router.post('/', contactLimit, async (req: Request, res: Response) => {
       + fields.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#667085;vertical-align:top"><b>${esc(k)}</b></td><td style="padding:4px 0;color:#0f1b2d">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')
       + `</table>`;
 
-    const result = await sendMail({ to: CONTACT_EMAIL, subject: `Ordin Core — ${label} — ${name}`, text, html, replyTo: email });
+    const recipient = type === 'pilot' ? PILOT_CONTACT_EMAIL : CONTACT_EMAIL;
+    const result = await sendMail({ to: recipient, subject: `Ordin Core — ${label} — ${name}`, text, html, replyTo: email });
     logger.info(`[contact] ${type} enquiry from ${email} (sent=${result.sent})`);
     return res.json({ success: true, data: { received: true }, meta: {} });
   } catch (err) {

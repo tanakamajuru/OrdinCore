@@ -623,7 +623,7 @@ export default function App() {
               <img src={logoDarkImg} alt="Ordin Core" className="h-9 w-auto self-start" />
               <p className="max-w-[340px] leading-relaxed text-[color:var(--band-text-2)]">Structured operational governance and assurance loops for supported living, community, and care services.</p>
               <a href="mailto:support@ordincore.co.uk" className="flink">support@ordincore.co.uk</a>
-              <a href="mailto:support@ordincore.co.uk" className="flink">support@ordincore.co.uk — Pilot enquiries</a>
+              <a href="mailto:pilot@ordincore.co.uk" className="flink">pilot@ordincore.co.uk — Pilot enquiries</a>
             </div>
             {FOOTER_COLUMNS.map((col) => (
               <div key={col.title} className="flex flex-col gap-2.5">
