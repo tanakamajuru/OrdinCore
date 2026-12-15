@@ -1389,6 +1389,21 @@ export function EscalationLog() {
           Number((selectedEscalation as any)?.actions_total_count) > 0
           && Number((selectedEscalation as any)?.actions_completed_count) === Number((selectedEscalation as any)?.actions_total_count)
         }
+        controlPosition={(selectedEscalation as any)?.control_position}
+        onRejected={() => { if (selectedEscalation) handleSelectEscalation(selectedEscalation); }}
+        onViewFailedControl={() => {
+          // Route straight to the SPECIFIC failed control named in control_position.current_controls
+          // (brief: "use current_controls action_id to target exact failed control") rather than a
+          // generic effectiveness screen or the first linked action.
+          const cp = (selectedEscalation as any)?.control_position;
+          const failed = cp?.current_controls?.find((c: any) => c.outcome === 'Not Effective');
+          const acts: any[] = (selectedEscalation as any)?.linked_actions || [];
+          const failedAction = acts.find((a: any) => a.id === failed?.action_id);
+          setCloseTarget(null);
+          if (failedAction?.risk_id) navigate(`/risk-register/${failedAction.risk_id}?section=effectiveness&focus=${failedAction.id}`);
+          else if (failed?.action_id) navigate(`/effectiveness?focus=${failed.action_id}`);
+          else toast.error('The failed control could not be located.');
+        }}
         derivedEffectivenessReviewed={(() => {
           // Use the SAME exemption-aware control position the server-side closure gate uses: a
           // completion-only (exempt) control must not read as "effectiveness not reviewed" (brief 5

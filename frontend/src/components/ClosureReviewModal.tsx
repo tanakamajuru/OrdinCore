@@ -1,8 +1,17 @@
 import { useState, useEffect } from "react";
-import { X, Loader2, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { X, Loader2, ShieldCheck, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/services/api";
 import { LearningCapture } from "../app/components/LearningCapture";
+
+// Same shape as backend canonicalControlPosition.service.ts's ControlPosition contract (15 Dec
+// 2026 brief: "derive display readiness from the same exemption-aware backend contract").
+export interface ControlPosition {
+  total: number; completed: number; open: number; awaiting_final: number;
+  current: { effective: number; partially_effective: number; not_effective: number; unreviewed: number; overall: string };
+  historical: { partially_or_not_effective: number };
+  current_controls: Array<{ domain: string; action_id: string; title?: string | null; outcome: string | null; reviewed_at: string | null }>;
+}
 
 interface Props {
   open: boolean;
@@ -21,12 +30,27 @@ interface Props {
   // The decision/notes the closer already wrote on the escalation — reused as the closure
   // evidence so they don't have to type the same thing twice.
   evidence?: string;
+  // 15 Dec 2026 brief ("completed action ≠ effective control"): the canonical control position,
+  // used to show the REAL current outcome and to block closure the moment a current control is
+  // Not Effective — completion + review presence alone used to read as fully green here even
+  // though closure.service.ts (correctly) rejects a current Not Effective control server-side.
+  controlPosition?: ControlPosition;
+  // Jump the closer straight to the specific failed control (current_controls' action_id) rather
+  // than a generic effectiveness screen.
+  onViewFailedControl?: () => void;
+  // Called when the server rejects a submission — lets the caller refetch the escalation so a
+  // stale control position (changed since the modal opened) doesn't keep showing green gates.
+  onRejected?: () => void;
 }
 
-export function ClosureReviewModal({ open, onClose, onClosed, target, derivedActionsComplete, derivedEffectivenessReviewed, linkedActionCount = 0, onCreateOrLinkAction, onRateEffectiveness, evidence }: Props) {
+export function ClosureReviewModal({ open, onClose, onClosed, target, derivedActionsComplete, derivedEffectivenessReviewed, linkedActionCount = 0, onCreateOrLinkAction, onRateEffectiveness, evidence, controlPosition, onViewFailedControl, onRejected }: Props) {
   const [patternReduced, setPatternReduced] = useState(false);
   const [evidenceBasis, setEvidenceBasis] = useState("");
   const [busy, setBusy] = useState(false);
+  // Persistent inline reason for a server-side rejection (e.g. a stale submission where the
+  // control position changed between opening the modal and clicking Close) — a toast alone
+  // disappears before the RM can act on it (brief P1).
+  const [submitError, setSubmitError] = useState<string | null>(null);
   // After a successful close, capture learning before handing control back (brief 3 L1).
   const [closedResult, setClosedResult] = useState<any>(null);
 
@@ -44,6 +68,8 @@ export function ClosureReviewModal({ open, onClose, onClosed, target, derivedAct
       setEffectiveControls(res?.data?.data ?? res?.data ?? []);
     }).catch(() => setEffectiveControls([]));
   }, [open, evidenceBasis]);
+
+  useEffect(() => { if (open) setSubmitError(null); }, [open, target.id]);
 
   if (!open) return null;
 
@@ -65,6 +91,13 @@ export function ClosureReviewModal({ open, onClose, onClosed, target, derivedAct
   const hasLinkedActions = linkedActionCount > 0;
   const actionsOk = hasLinkedActions && !!derivedActionsComplete;
   const effOk = hasLinkedActions && !!derivedEffectivenessReviewed;
+  // The canonical position may not have arrived yet (or the caller didn't pass one) even though
+  // there are linked actions — never assume readiness in that gap (brief P1: "do not assume
+  // readiness" for a missing/stale canonical position).
+  const controlPositionPending = hasLinkedActions && effOk && !controlPosition;
+  const currentFailedCount = controlPosition?.current?.not_effective ?? 0;
+  const hasCurrentFailure = hasLinkedActions && currentFailedCount > 0;
+  const failedControl = controlPosition?.current_controls?.find((c) => c.outcome === "Not Effective");
 
   // An escalation with linked actions closes on the action/effectiveness gate. One with none may
   // close on a genuine alternative basis — never by inventing an action to satisfy the form.
@@ -77,11 +110,14 @@ export function ClosureReviewModal({ open, onClose, onClosed, target, derivedAct
     !hasLinkedActions && evidenceBasis === "NO_LONGER_APPLICABLE" && !noLongerApplicableReason.trim() ? "Give the specific reason this concern is no longer applicable." :
     hasLinkedActions && !actionsOk ? "All linked corrective actions must be complete." :
     hasLinkedActions && !effOk ? "Effectiveness must be reviewed before closure." :
+    controlPositionPending ? "Loading current control position — please wait." :
+    hasCurrentFailure ? "Closure blocked: review the failed control before closing." :
     (!(evidence || "").trim()) ? "Record meaningful closure evidence in Review outcome and rationale." :
     null;
 
   const submit = async () => {
     if (blocked) { toast.error(blocked); return; }
+    setSubmitError(null);
     setBusy(true);
     try {
       // Reuse the decision & notes already recorded on the escalation as the closure
@@ -112,7 +148,12 @@ export function ClosureReviewModal({ open, onClose, onClosed, target, derivedAct
       // Show the learning step before returning control; finishing it calls onClosed/onClose.
       setClosedResult(res?.data?.data ?? res?.data ?? res);
     } catch (err: any) {
-      toast.error(err?.message || "Failed to close.");
+      // Brief P1: on a stale rejection, keep the dialog open, refresh the same escalation and
+      // expose the returned reason inline (not only a transient toast that vanishes).
+      const reason = err?.response?.data?.message || err?.message || "Failed to close.";
+      setSubmitError(reason);
+      toast.error(reason);
+      onRejected?.();
     } finally {
       setBusy(false);
     }
@@ -158,6 +199,46 @@ export function ClosureReviewModal({ open, onClose, onClosed, target, derivedAct
               <button type="button" onClick={onRateEffectiveness} className="ml-6 -mt-1 mb-1 text-sm text-primary hover:underline">
                 Rate the linked action's effectiveness now →
               </button>
+            )}
+            {/* A completed, reviewed action is not the same as an effective control — surface the
+                REAL current outcome here rather than letting two green gates imply closure is
+                ready (brief: "completed and reviewed is not equivalent to effective"). */}
+            {effOk && controlPositionPending && (
+              <div className="flex items-center gap-2 text-sm py-1.5 text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" /> Loading current control outcome…
+              </div>
+            )}
+            {effOk && controlPosition && (
+              <div className="flex items-start gap-2 text-sm py-1.5">
+                {hasCurrentFailure
+                  ? <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />
+                  : <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-success" />}
+                <span>
+                  Current control outcome:{" "}
+                  <span className={hasCurrentFailure ? "font-semibold text-destructive" : "font-semibold text-success"}>
+                    {controlPosition.current.overall}
+                  </span>
+                </span>
+              </div>
+            )}
+            {hasCurrentFailure && (
+              <div className="ml-6 -mt-1 mb-2 space-y-2">
+                <p className="text-sm font-medium text-destructive">
+                  ⚠ Closure blocked: review the failed control before closing.
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {onViewFailedControl && (
+                    <button type="button" onClick={onViewFailedControl} className="text-sm text-primary hover:underline">
+                      View failed corrective action{failedControl?.title ? ` — ${failedControl.title}` : ""} →
+                    </button>
+                  )}
+                  {onCreateOrLinkAction && (
+                    <button type="button" onClick={onCreateOrLinkAction} className="text-sm text-primary hover:underline">
+                      Create further corrective action / return to review →
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
           </> : <div className="my-3 rounded-lg border border-border p-3">
             <label className="text-xs uppercase tracking-wide text-muted-foreground block mb-2">Close without a linked action or risk</label>
@@ -236,8 +317,12 @@ export function ClosureReviewModal({ open, onClose, onClosed, target, derivedAct
         </div>
 
         <div className="px-5 py-4 border-t border-border">
+          {/* A server-side rejection (e.g. the control position changed between opening this
+              modal and clicking Close) gets its own persistent banner — a toast alone can vanish
+              before the RM reads it, and the gates above have already been refreshed by onRejected. */}
+          {submitError && <p className="text-xs font-medium text-destructive mb-3">⚠ {submitError}</p>}
           {/* Always-visible reason, so a disabled button never looks "dead". */}
-          {blocked && <p className="text-xs text-amber-600 mb-3">⚠ {blocked}</p>}
+          {!submitError && blocked && <p className="text-xs text-amber-600 mb-3">⚠ {blocked}</p>}
           <div className="flex justify-end gap-3">
             <button onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-muted">Cancel</button>
             <button onClick={submit} disabled={busy || !!blocked}
