@@ -565,9 +565,16 @@ export const guidedWorkService = {
         // to Waiting; it returns to Needs You once that action's own due date is reached (the
         // action itself then separately appears in the TL's Needs You), or sooner via
         // rmAttention/an urgent flag -- the same override signals used elsewhere here.
+        // User-reported (15 Dec 2026): a Team Leader's progress update left "Update to acknowledge"
+        // (EscalationLog.tsx's update_pending_ack, 7 Dec 2026) only ever surfaced if the RM happened
+        // to browse into Escalation Log directly — a monitored/delegated escalation sat in Waiting
+        // here (the branches below `continue` before the dueNow calculation runs at all), so the
+        // risk of missing an important update to acknowledge was real. This role only ever runs for
+        // the RM side, so a pending ack addressed to 'RM' always means THIS user.
+        const pendingAckForMe = e.metadata?.update_pending_ack === 'RM';
         const delegatedDueFuture = !!e.delegated_due_date && new Date(e.delegated_due_date).getTime() > Date.now();
         const rmAttentionFlag = e.metadata?.rm_attention === true || e.metadata?.rm_attention === 'true';
-        if (delegatedDueFuture && !rmAttentionFlag) {
+        if (delegatedDueFuture && !rmAttentionFlag && !pendingAckForMe) {
           waiting.push({ id:`escalation:${e.id}`, role, state:'WAITING', priority:'NORMAL', taskType:'ESCALATION_DELEGATED_WAIT',
             title:'Being managed', summary:e.reason || 'Escalation delegated to a Team Leader',
             reason:`Delegated to ${e.delegated_to_name || 'a Team Leader'}, due ${new Date(e.delegated_due_date).toLocaleDateString('en-GB')}.`,
@@ -591,7 +598,7 @@ export const guidedWorkService = {
         // isDueByToday() already compares UK calendar days correctly (used for actions/signals
         // elsewhere in this file) — reused here for the same date-only semantics.
         const reviewDue = isDueByToday(e.next_review_at);
-        const validMonitoring = !!monitoringOwnerId && !reviewDue && !rmAttention;
+        const validMonitoring = !!monitoringOwnerId && !reviewDue && !rmAttention && !pendingAckForMe;
 
         if (validMonitoring) {
           waiting.push({ id:`escalation:${e.id}`, role, state:'WAITING', priority:'NORMAL', taskType:'ESCALATION_MONITORING_WAIT',
@@ -641,7 +648,7 @@ export const guidedWorkService = {
         // raised it, before it has even had its first triage (no next_review_at yet, not
         // delegated), should keep seeing it as active work, not wait on the SLA clock.
         const ownUntriagedEscalation = e.trigger_type === 'GOVERNANCE_DECISION' && String(e.escalated_by) === String(userId) && !e.next_review_at;
-        const dueNow = rmAttention || nextReviewDue || genuinelyUrgent || ownUntriagedEscalation || isDueByToday(e.due_by);
+        const dueNow = rmAttention || nextReviewDue || genuinelyUrgent || ownUntriagedEscalation || pendingAckForMe || isDueByToday(e.due_by);
         // User-reported (7 Dec 2026): "any escalation from RI should indicate that its from RI" --
         // name who flagged the urgent update (rm_attention_by_name/role, set by addProgress) and,
         // failing that, who originally raised the escalation (escalated_by_name/role).
@@ -650,19 +657,21 @@ export const guidedWorkService = {
           : '';
         const raisedByLabel = e.escalated_by_name ? ` Raised by ${e.escalated_by_name} (${roleLabel(e.escalated_by_role)}).` : '';
         const reason = rmAttention ? `The monitoring owner flagged this escalation for your immediate attention${flaggedByLabel}.`
+          : (pendingAckForMe ? `${e.metadata?.update_pending_ack_by_name || 'The Team Leader'} added a progress update that needs your acknowledgement.`
           : (nextReviewDue ? 'The monitoring review point has been reached.'
           : (genuinelyUrgent ? `This escalation was raised from a ${e.priority}-priority signal and needs immediate review.${raisedByLabel}`
           : (ownUntriagedEscalation ? 'You escalated this from Daily Oversight and it still needs its first triage.'
           : (e.due_by && new Date(e.due_by).getTime() <= Date.now() ? `The escalation response date has been reached.${raisedByLabel}`
-          : dueNow ? `An open escalation needs active follow-up.${raisedByLabel}` : `Due ${dueDateLabel(e.due_by)} — not yet due.`))));
+          : dueNow ? `An open escalation needs active follow-up.${raisedByLabel}` : `Due ${dueDateLabel(e.due_by)} — not yet due.`)))));
         // Once a review decision has set a next_review_at, THAT is the live due/review date to
         // display — e.due_by is the original SLA and goes stale the moment a later review point
         // is agreed (the exact staleness the field report caught).
-        const item: GuidedWorkItem = { id:`escalation:${e.id}`, role, state: dueNow ? 'NEEDS_YOU' : 'WAITING', priority: rmAttention ? 'URGENT' : priorityFor(e.due_by,['Urgent','Critical'].includes(e.priority)), taskType:'ESCALATION_REVIEW',
-          title: rmAttention ? 'Urgent: monitored escalation needs you' : 'Review open escalation', summary:e.reason || 'Open escalation needs review', reason, dueAt: e.next_review_at || e.due_by, serviceName:e.service_name,
+        const item: GuidedWorkItem = { id:`escalation:${e.id}`, role, state: dueNow ? 'NEEDS_YOU' : 'WAITING', priority: (rmAttention || pendingAckForMe) ? 'URGENT' : priorityFor(e.due_by,['Urgent','Critical'].includes(e.priority)), taskType:'ESCALATION_REVIEW',
+          title: rmAttention ? 'Urgent: monitored escalation needs you' : (pendingAckForMe ? 'Update to acknowledge' : 'Review open escalation'), summary:e.reason || 'Open escalation needs review', reason, dueAt: e.next_review_at || e.due_by, serviceName:e.service_name,
           // Same My Work/Decisions Due split fix as the signal monitoring item above: a TL's urgent
-          // flag on a monitored escalation is personally directed at the RM, not a routine decision.
-          category: rmAttention ? 'ASSIGNED' : 'DECISION',
+          // flag, or a progress update awaiting the RM's acknowledgement, is personally directed at
+          // the RM, not a routine decision.
+          category: (rmAttention || pendingAckForMe) ? 'ASSIGNED' : 'DECISION',
           canonicalEntityType:'escalation', canonicalEntityId:e.id, requiredAction:'ESCALATION_REVIEW',
           completionCondition:'Review the escalation and record its canonical next step, or close it through the existing escalation workflow.',
           route:`/escalation-log?focus=${e.id}&guided=1&gw=escalation:${e.id}`,
