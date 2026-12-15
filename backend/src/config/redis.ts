@@ -5,6 +5,10 @@ const redisConfig = {
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT || '6379'),
   password: process.env.REDIS_PASSWORD || undefined,
+  // Isolates a non-production environment (e.g. staging, sharing the same Redis instance as
+  // prod) onto its own logical DB so its BullMQ queues never steal/drop a live production job.
+  // Defaults to 0 (prod's existing behaviour) when unset.
+  db: parseInt(process.env.REDIS_DB || '0'),
   maxRetriesPerRequest: null,
   retryStrategy(times: number) {
     const delay = Math.min(times * 50, 2000);
