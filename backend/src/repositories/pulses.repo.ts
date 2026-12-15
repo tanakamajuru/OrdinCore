@@ -88,9 +88,17 @@ export const pulsesRepo = {
         if (!canonical.rows[0]) throw new Error('Select an active governance theme from the service signal library.');
         const governanceDomain = canonical.rows[0].name;
         const requestedLabel = String(dto.signal_label || '').trim();
-        if (!requestedLabel) throw new Error('Select a signal within the governance theme.');
-        let signalLabel = requestedLabel;
-        if (requestedLabel !== OTHER_SIGNAL_LABEL) {
+        // User-reported (15 Dec 2026): "Area of progress" (signal_type='Positive signal') has no
+        // signal-library picker in the UI — SignalCaptureForm.tsx's isValid deliberately doesn't
+        // require signal_label for a positive entry (there's no adverse signal to name), but this
+        // repo unconditionally demanded one, so every positive submission was rejected with
+        // "Select a signal within the governance theme." Positive signals fall back to the
+        // governance theme itself as the label; only a Concern/adverse signal still requires a
+        // genuine library pick.
+        const isPositiveSignal = dto.signal_type === 'Positive signal';
+        if (!requestedLabel && !isPositiveSignal) throw new Error('Select a signal within the governance theme.');
+        let signalLabel = requestedLabel || governanceDomain;
+        if (requestedLabel && requestedLabel !== OTHER_SIGNAL_LABEL) {
             const canonicalLabel = await query(
                 `SELECT sl.signal_label FROM signal_library sl JOIN houses h ON h.sector=sl.sector
                   WHERE h.id=$1 AND h.company_id=$2 AND sl.domain_name=$3
@@ -100,7 +108,7 @@ export const pulsesRepo = {
             );
             if (!canonicalLabel.rows[0]) throw new Error('Select an active signal from the service signal library, or use Other.');
             signalLabel = canonicalLabel.rows[0].signal_label;
-        } else {
+        } else if (requestedLabel === OTHER_SIGNAL_LABEL) {
             const proposal = String(dto.suggested_signal_label || '').trim();
             if (!proposal || proposal.length > 120)
                 throw new Error('When using Other, suggest a short reusable signal label (up to 120 characters).');
