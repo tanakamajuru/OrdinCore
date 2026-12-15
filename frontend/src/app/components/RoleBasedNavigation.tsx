@@ -459,14 +459,14 @@ export function RoleBasedNavigation() {
               )}
               <button
                 onClick={() => handleItem(item)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors relative ${
+                className={`w-full flex items-start gap-3 px-3 py-2 rounded-lg text-sm transition-colors relative ${
                   isActive ? "bg-primary text-primary-foreground" : "hover:bg-slate-800 text-slate-300"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate min-w-0 flex-1 text-left">{item.label}</span>
+                <Icon className="w-4 h-4 shrink-0 mt-0.5" />
+                <span className="min-w-0 flex-1 text-left leading-snug">{item.label}</span>
                 {showBadge && (
-                  <span className={`${badgeTone} text-white text-[10px] font-semibold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center`}>
+                  <span className={`${badgeTone} text-white text-[10px] font-semibold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shrink-0`}>
                     {badgeCount > 9 ? "9+" : badgeCount}
                   </span>
                 )}
