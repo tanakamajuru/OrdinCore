@@ -464,7 +464,7 @@ export function RoleBasedNavigation() {
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate flex-1 text-left">{item.label}</span>
+                <span className="truncate min-w-0 flex-1 text-left">{item.label}</span>
                 {showBadge && (
                   <span className={`${badgeTone} text-white text-[10px] font-semibold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center`}>
                     {badgeCount > 9 ? "9+" : badgeCount}
