@@ -205,10 +205,19 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
       if (!("progress_direction" in extra)) body.progress_direction = progressDirection || null;
       if (!("person_views" in extra)) body.person_views = personViews || null;
       const res = await apiClient.patch(`/incident-reviews/${active.id}`, body);
-      setActive((res.data as any).data);
+      const saved = (res.data as any).data;
+      setActive(saved);
       toast.success("Draft saved.");
+      // Governance Timeline dev brief (15 Dec 2026), Stage 1 "Protect the signed record first":
+      // completeReview() awaited this call but never checked whether it actually succeeded, so a
+      // failed PATCH (network error, stale version, validation) still let the POST /complete go
+      // ahead against whatever the draft's typed fields already were in memory -- signing a round
+      // whose findings were never actually persisted. Return the saved row so the caller can tell
+      // success from failure.
+      return saved;
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Failed to save draft.");
+      return null;
     } finally { setBusy(false); }
   };
 
@@ -265,7 +274,11 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
     if (!isTerminal && !nextReviewAt) { toast.error("A next review date is required when another review round is needed."); return; }
     setBusy(true);
     try {
-      await saveDraft({ decision_outcome: outcome, decision_rationale: rationale, next_review_at: nextReviewAt || null });
+      const saved = await saveDraft({ decision_outcome: outcome, decision_rationale: rationale, next_review_at: nextReviewAt || null });
+      // saveDraft already surfaced its own error toast and reset busy; stop here rather than
+      // signing a completion against a draft that was never actually saved.
+      if (!saved) return;
+      setBusy(true);
       const res = await apiClient.post(`/incident-reviews/${active.id}/complete`, {
         decision_outcome: outcome, decision_rationale: rationale, next_review_at: isTerminal ? null : (nextReviewAt || null),
       });
@@ -517,7 +530,11 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
               <h2 className="text-lg text-foreground">Review findings {active.status === "Completed" && "(completed — read only)"}</h2>
             </div>
 
-            {DRAFT_KEYS.filter((k) => !["effectiveness_evidence_needed", "effectiveness_recheck_at"].includes(k)).map((key) => (
+            {/* external_reference_notes gets its own dedicated block below ("External reference
+                follow-up") -- excluded here too so it isn't rendered twice under two different
+                labels (Governance Timeline dev brief, 15 Dec 2026, Stage 1 "remove the duplicate
+                field"). */}
+            {DRAFT_KEYS.filter((k) => !["effectiveness_evidence_needed", "effectiveness_recheck_at", "external_reference_notes"].includes(k)).map((key) => (
               <div key={key}>
                 <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key] || key}</label>
                 <textarea
