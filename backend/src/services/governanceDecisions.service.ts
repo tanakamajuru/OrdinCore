@@ -76,7 +76,7 @@ export const governanceDecisionsService = {
     const decision = input.decision;
     const allowed: GovernanceDecisionType[] = ['Monitor','Create Action','Create Pattern','Link to Pattern','Escalate','Promote to Risk','Close','Close Signal','Request Risk Closure','Reopen'];
     if (!allowed.includes(decision)) throw new Error('Unsupported governance decision.');
-    if (input.pulse_entry_id && !input.severity) throw new Error('Registered Manager severity is required when triaging a signal.');
+    let progressReview=false;
     if (input.severity && !['Low','Moderate','High','Critical'].includes(input.severity)) throw new Error('Invalid governance severity.');
     if (!input.decision_rationale || !input.decision_rationale.trim()) {
       throw new Error('Record why this governance decision is appropriate.');
@@ -100,11 +100,33 @@ export const governanceDecisionsService = {
       // with a 502. No FOR UPDATE is actually needed for this path: promoteFromSignal already
       // guards against duplicate promotion itself (its own risk_signal_links lookup above).
       const p = await client.query(
-        `SELECT id,house_id FROM governance_pulses WHERE id=$1 AND company_id=$2${decision === 'Promote to Risk' ? '' : ' FOR UPDATE'}`,
+        `SELECT id,house_id,signal_type,signal_label,governance_domain,severity,
+                requires_immediate_action,escalation_required FROM governance_pulses WHERE id=$1 AND company_id=$2${decision === 'Promote to Risk' ? '' : ' FOR UPDATE'}`,
         [input.pulse_entry_id, c]
       );
       if (!p.rows[0]) throw new Error('Signal not found.');
       if (input.house_id && String(p.rows[0].house_id) !== String(input.house_id)) throw new Error('Signal does not belong to the selected service.');
+      const source=p.rows[0];
+      // Only the existing positive capture shape qualifies. Never trust a client classification.
+      progressReview=source.signal_type==='Positive signal'
+        && !!source.governance_domain && !/safeguard/i.test(source.governance_domain)
+        && (!source.signal_label || source.signal_label===source.governance_domain)
+        && (!source.escalation_required || /^(none|no escalation)$/i.test(String(source.escalation_required))) && !source.requires_immediate_action
+        && (!source.severity || source.severity==='Unrated')
+        && !input.cluster_id && !input.risk_id && !input.escalation_id
+        && ['Close','Close Signal','Monitor','Create Action','Reopen'].includes(decision);
+      if (!progressReview && !input.severity)
+        throw new Error('Registered Manager severity is required when triaging a signal.');
+      // A retry must return before completing any currently active monitoring cycle.
+      if(progressReview && input.idempotency_key){
+        const prior=(await client.query(
+          'SELECT * FROM governance_reviews WHERE company_id=$1 AND idempotency_key=$2',[c,input.idempotency_key])).rows[0];
+        if(prior){
+          if(prior.pulse_entry_id!==input.pulse_entry_id || prior.reviewed_by!==u || prior.decision!==decision)
+            throw new Error('This submission key belongs to another decision. Reload.');
+          return {decision:prior,idempotent:true,task:null,escalation:null,risk:null,pattern:null};
+        }
+      }
     }
     if (input.cluster_id) {
       const p = await client.query(`SELECT id FROM signal_clusters WHERE id=$1 AND company_id=$2`, [input.cluster_id, c]);
@@ -167,6 +189,10 @@ export const governanceDecisionsService = {
         [c, input.pulse_entry_id]
       );
       priorMonitorActive = !!pm.rows[0];
+      if(progressReview && pm.rows[0]?.rm_attention){
+        if(!input.severity) throw new Error("Urgent monitoring update. Reload and assess severity.");
+        progressReview=false;
+      }
 
       // 20 Nov 2026 developer brief: "If an urgent observation arrives after the RM opened the
       // review, keep it pending for a fresh review." Without this check, completing the prior
@@ -365,7 +391,7 @@ export const governanceDecisionsService = {
         [u, decision, input.pulse_entry_id, c]
       );
     }
-    if (input.pulse_entry_id && input.severity) {
+    if (input.pulse_entry_id && input.severity && !progressReview) {
       await client.query(`UPDATE governance_pulses SET severity = $1::severity_level, updated_at = NOW() WHERE id = $2 AND company_id = $3`, [input.severity, input.pulse_entry_id, c]);
     }
     if (decision === 'Monitor' && input.risk_id) {
@@ -377,7 +403,7 @@ export const governanceDecisionsService = {
     // the signal resolves that alert: the record is preserved, closed, and references the decision.
     // Formal governance escalations (trigger 'GOVERNANCE_DECISION') are untouched — they close only
     // through the evidence-based closure review. Escalate promotes the alert instead (handled above).
-    if (input.pulse_entry_id && decision !== 'Escalate') {
+    if (!progressReview && input.pulse_entry_id && decision !== 'Escalate') {
       const bits = [`Safety-net requirement satisfied through RM governance triage → ${decision}`];
       if (input.owner_id && decision === 'Create Action') bits.push('action allocated to owner');
       if (input.owner_id && decision === 'Monitor') bits.push('monitoring allocated to owner');

@@ -96,6 +96,12 @@ export const pulsesRepo = {
         // governance theme itself as the label; only a Concern/adverse signal still requires a
         // genuine library pick.
         const isPositiveSignal = dto.signal_type === 'Positive signal';
+        if(isPositiveSignal && (dto.requires_immediate_action || /safeguard/i.test(governanceDomain)
+            || (requestedLabel)
+            || (dto.severity && String(dto.severity)!=='Unrated')
+            || (dto.escalation_required && !/^(none|no escalation)$/i.test(String(dto.escalation_required))))) {
+            throw new Error('Record a concern through its own route. Positive progress cannot carry an adverse label, severity or urgent flag.');
+        }
         if (!requestedLabel && !isPositiveSignal) throw new Error('Select a signal within the governance theme.');
         let signalLabel = requestedLabel || governanceDomain;
         if (requestedLabel && requestedLabel !== OTHER_SIGNAL_LABEL) {

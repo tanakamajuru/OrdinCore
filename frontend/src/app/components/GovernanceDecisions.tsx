@@ -11,7 +11,7 @@ const isoDay = (d: any) => { try { return d ? new Date(d).toISOString().slice(0,
 
 const DECISIONS = ["Create Action", "Monitor", "Escalate", "Close"] as const;
 // The Registered Manager sets the governance severity when triaging a signal (frontline staff
-// capture without rating). The backend requires this on every signal decision, including Close.
+// capture without rating). A routine progress review has no adverse severity.
 const SEVERITIES = ["Low", "Moderate", "High", "Critical"] as const;
 const isSeverity = (v: any) => (SEVERITIES as readonly string[]).includes(String(v));
 
@@ -288,7 +288,7 @@ export function GovernanceDecisions({
       return;
     }
     if (returningReview && !form.change_outcome) { toast.error("Record how the situation has changed."); return; }
-    if (!form.severity) { toast.error("Set the current severity — Registered Manager triage is required."); return; }
+    if (!progressReview && !form.severity) { toast.error("Set the current severity — Registered Manager triage is required."); return; }
     if (!form.decision) { toast.error("Choose what should happen now."); return; }
     if (!form.rationale.trim()) { toast.error("Record your assessment, and why this response is appropriate."); return; }
     // The branch's primary description (what is watched / needs doing / response needed) maps to
@@ -323,7 +323,7 @@ export function GovernanceDecisions({
         what_is_happening: branchWhat,
         decision: form.decision,
         decision_rationale: form.rationale.trim(),
-        severity: form.severity,
+        severity: progressReview?undefined:form.severity,
         owner_id: form.owner_id || null,
         due_at: form.due_at || null,
         action_description: branchWhat,
@@ -418,7 +418,7 @@ export function GovernanceDecisions({
         what_is_happening: d.what_is_happening,
         decision: "Reopen",
         decision_rationale: reason.trim(),
-        severity: d.signal_severity,
+        severity: isSeverity(d.signal_severity)?d.signal_severity:undefined,
         idempotency_key: (crypto?.randomUUID?.() || String(Date.now() + Math.random())),
       });
       toast.success("Reopened — the signal is back in today's undecided queue.");
@@ -519,6 +519,8 @@ export function GovernanceDecisions({
   }, [returningReview, selectedSignal?.id]);
   const groupOf=(s:any)=>context(s,!!latestByPulse[s.id]?.rm_attention);
   const reviewGroup=selectedSignal?groupOf(selectedSignal):"B";
+  const progressReview=reviewGroup==="E" && form.decision!=="Escalate" && !!selectedSignal?.governance_domain
+    && (!selectedSignal.signal_label || selectedSignal.signal_label===selectedSignal.governance_domain);
   const currentTab=queueTab==="due"?dueSignals:newSignals;
   const urgentCount=signals.filter(s=>groupOf(s)==="A").length;
   const tabSignals=currentTab.filter(s=>!filterGroup || groupOf(s)===filterGroup || groupOf(s)==="A")
@@ -735,14 +737,17 @@ export function GovernanceDecisions({
             )}
 
             {/* Current severity — previous recorded severity shown for confirm/change. */}
-            <div>
+            {progressReview ? <div className="rounded border p-3 text-sm">
+              Record progress only. Review any existing alert separately. Use the concern route for a new risk.
+              {existingEscalation && <a className="block underline" href={`/escalation-log?focus=${existingEscalation.id}`}>View existing escalation</a>}
+            </div> : (<div>
               <label className="text-[11px] text-muted-foreground">Current severity · Registered Manager triage <span className="text-red-500">*</span>{selectedSignal.severity ? <span className="normal-case text-muted-foreground"> · previously {String(selectedSignal.severity)}</span> : null}</label>
               <select value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })}
                 className={`w-full mt-1 p-2.5 border-2 rounded-lg bg-background text-sm ${form.severity ? "border-border" : "border-red-300"}`}>
                 <option value="">Set severity…</option>
                 {SEVERITIES.map((sv) => <option key={sv} value={sv}>{sv}</option>)}
               </select>
-            </div>
+            </div>)}
 
             {/* What should happen now? — the decision, before the conditional fields. No preselect. */}
             <div>

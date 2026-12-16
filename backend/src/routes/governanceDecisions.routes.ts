@@ -11,7 +11,7 @@ const router = Router();
 router.post('/', requireAuth, requireTenant, requireRole('REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'DIRECTOR'), blockOversightRole, async (req, res) => {
   try {
     const data = await governanceDecisionsService.create({
-      company_id: req.user!.company_id!, user_id: req.user!.user_id, ...req.body,
+      ...req.body, company_id: req.user!.company_id!, user_id: req.user!.user_id,
     });
     return res.status(201).json({ success: true, data, meta: {} });
   } catch (err: any) {
