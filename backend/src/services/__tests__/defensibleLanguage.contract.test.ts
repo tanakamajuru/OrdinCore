@@ -8,7 +8,10 @@ describe('defensible governance language contract', () => {
   it('qualifies telemetry labels and states the methodological limits', () => {
     const trends = read('frontend/src/app/components/Trends.tsx');
     expect(trends).toContain('Cross-Service Recorded Signal Burden');
-    expect(trends).toContain('Cross-Service Recorded Incident Activity');
+    expect(trends).not.toContain('Cross-Service Recorded Incident Activity');
+    const riskTrend = read('frontend/src/app/components/CrossServiceRiskTrajectory.tsx');
+    expect(riskTrend).toContain('Cross-Service Risk Trajectory');
+    expect(riskTrend).toContain('Counts are not risk scores');
     expect(trends).toContain('not a validated clinical score, probability of harm or regulatory rating');
     expect(trends).toContain('Absence of recorded activity does not confirm absence of risk');
   });

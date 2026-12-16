@@ -81,31 +81,36 @@ export function DirectorTrendsScreen() {
   const houseNames: string[] = crossHouse.houses || [];
   const houseTrends: any[] = crossHouse.trends || [];
 
-  const crossInc = t.crossHouseIncidents || {};
-  const incHouses: string[] = crossInc.houses || [];
-  const incTrends: any[] = crossInc.trends || [];
+  const history = useApi<any>('/analytics/cross-service-risk-trajectory?days=30');
+  const observations: any[] = history.data?.data?.observations ?? history.data?.observations ?? [];
+  const latest = [...observations].reverse().find(o => Array.isArray(o.services));
 
   // Friendly keys for the daily-risk chart legend.
-  const daily = (t.dailyRisk || []).map((d: any) => ({ date: d.date, Daily: d.dailyRisk, '7-day avg': d.movingAvg }));
+  const daily = (t.dailyRisk || []).map((d: any) => ({ date: d.date, Daily: d.dailyBurden, '7-day avg': d.movingAvg }));
 
   const esc = t.escalation || { currentWeek: 0, total: 0, average: 0 };
   const sg = t.safeGuarding || { currentWeek: 0, total: 0, average: 0 };
 
   return (
-    <Screen refreshing={loading} onRefresh={refetch}>
+    <Screen refreshing={loading || history.loading} onRefresh={() => { refetch(); history.refetch(); }}>
       <BoardHeader title="Cross-Service Trends" subtitle="Last 6 weeks · all services" />
 
-      <SectionTitle>Cross-site risk trajectory</SectionTitle>
+      <SectionTitle>Cross-Service Recorded Signal Burden</SectionTitle>
       <MultiLineChart data={houseTrends} series={houseNames} xKey="date" height={210}
-        empty="No promoted risks plot here yet — they trajectory as their history accumulates." />
+        empty="No recorded signal burden in this period." />
 
-      <SectionTitle>Daily risk score</SectionTitle>
+      <SectionTitle>Daily recorded signal burden</SectionTitle>
       <MultiLineChart data={daily} series={['Daily', '7-day avg']} xKey="date" height={180}
         empty="No signals in the last 30 days." />
 
-      <SectionTitle>Cross-site incidents</SectionTitle>
-      <MultiLineChart data={incTrends} series={incHouses} xKey="date" height={180}
-        empty="No incidents logged in the last 6 weeks." />
+      <SectionTitle>Cross-Service Risk Trajectory</SectionTitle>
+      <Text size={11.5} muted>Latest recorded active-risk directions. Open web Trends for historical charts, filters and risk links. Counts are not scores or proof of improvement.</Text>
+      {history.error ? <Text muted>Trajectory history unavailable.</Text> : latest ?
+        <><Text muted>{latest.date} · {observations.filter(o=>Array.isArray(o.services)).length} of 30 days captured</Text>
+          <StatusList items={latest.services.map((s:any)=>({
+            title:s.name,
+            value:`${s.risks.filter((r:any)=>r.direction==='Deteriorating').length} deteriorating · ${s.risks.filter((r:any)=>r.direction==='Stable').length} stable · ${s.risks.filter((r:any)=>r.direction==='Improving').length} improving · ${s.risks.filter((r:any)=>r.direction==='Insufficient evidence').length} insufficient`,
+          }))} /></> : <Text muted>{history.loading?'Loading…':'No captured history yet.'}</Text>}
 
       <SectionTitle>Weekly volumes</SectionTitle>
       <Metrics items={[

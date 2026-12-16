@@ -5,6 +5,8 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { Inbox } from "lucide-react";
 import { dashboardApi } from "@/services/dashboardApi";
 import { toast } from "sonner";
+import { CrossServiceRiskTrajectory } from "./CrossServiceRiskTrajectory";
+import { useAuth } from "@/hooks/useAuth";
 import { useGovernanceRefresh } from "@/hooks/useGovernanceRefresh";
 
 // Honest empty states: a 6-week rolling chart on a system only days old reads as
@@ -32,10 +34,10 @@ function EmptyChart({ height, message }: { height: number; message: string }) {
 
 export function Trends() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canViewTrajectory = ["DIRECTOR","RESPONSIBLE_INDIVIDUAL","ADMIN","SUPER_ADMIN"].includes((user?.role || "").toUpperCase().replace(/-/g,"_"));
   const [highRiskData, setHighRiskData] = useState<any[]>([]);
   const [riskHouseNames, setRiskHouseNames] = useState<string[]>([]);
-  const [incidentTrajectoryData, setIncidentTrajectoryData] = useState<any[]>([]);
-  const [incidentHouseNames, setIncidentHouseNames] = useState<string[]>([]);
   const [safeguardingData, setSafeguardingData] = useState<any>({ trends: [], currentWeek: 0, total: 0, average: 0 });
   const [escalationData, setEscalationData] = useState<any>({ trends: [], currentWeek: 0, total: 0, average: 0 });
   const [dailyRisk, setDailyRisk] = useState<any[]>([]);
@@ -53,8 +55,6 @@ export function Trends() {
       if (trendsData) {
         setHighRiskData(trendsData.crossHouseRisk.trends);
         setRiskHouseNames(trendsData.crossHouseRisk.houses);
-        setIncidentTrajectoryData(trendsData.crossHouseIncidents?.trends || []);
-        setIncidentHouseNames(trendsData.crossHouseIncidents?.houses || []);
         setSafeguardingData(trendsData.safeGuarding);
         setEscalationData(trendsData.escalation);
         setDailyRisk(trendsData.dailyRisk || []);
@@ -97,9 +97,6 @@ export function Trends() {
   const riskHasData = lineHasData(highRiskData, riskHouseNames);
   const riskFirst = riskHasData ? firstDataLabel(highRiskData, riskHouseNames) : null;
   const riskLimited = riskHasData && highRiskData.length > 0 && labelOf(highRiskData[0]) !== riskFirst;
-  const incidentHasData = lineHasData(incidentTrajectoryData, incidentHouseNames);
-  const incidentFirst = incidentHasData ? firstDataLabel(incidentTrajectoryData, incidentHouseNames) : null;
-  const incidentLimited = incidentHasData && incidentTrajectoryData.length > 0 && labelOf(incidentTrajectoryData[0]) !== incidentFirst;
   const safeguardingHasData = barHasData(safeguardingData?.trends, 'incidents', safeguardingData?.total);
   const escalationHasData = barHasData(escalationData?.trends, 'count', escalationData?.total);
   const dailyHasData = dailyRisk.some((d:any) => d.dailyBurden !== null && d.dailyBurden !== undefined);
@@ -116,7 +113,7 @@ export function Trends() {
         <div className="mb-6 flex justify-between items-start">
           <div>
             <h1 className="text-3xl  text-foreground">Trends & Strategic Telemetry</h1>
-            <p className="text-muted-foreground mt-1">6-Week Rolling Analysis across the organization</p>
+            <p className="text-muted-foreground mt-1">Recorded activity and risk trajectories across the organization</p>
           </div>
           <button
             onClick={() => navigate("/reports")}
@@ -199,49 +196,7 @@ export function Trends() {
             )}
           </div>
 
-          {/* Incident burden */}
-          <div className="bg-card border border-border shadow-sm rounded-lg p-6">
-            <h2 className="text-xl  mb-6 text-foreground flex items-center gap-2">
-              <span className="w-3 h-3 bg-destructive rounded-full"></span>
-              Cross-Service Recorded Incident Activity
-            </h2>
-            <p className="text-xs text-muted-foreground mb-4">Weekly incidents by occurrence date, weighted Minor 1, Moderate 2, Serious 3 and Critical 4.</p>
-            {incidentHasData ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={incidentTrajectoryData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} tickMargin={10} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickMargin={10} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      color: "hsl(var(--foreground))",
-                      borderRadius: "0.5rem",
-                    }}
-                  />
-                  <Legend verticalAlign="top" align="right" iconType="circle" />
-                  {incidentHouseNames.map((house, idx) => (
-                    <Line
-                      key={house}
-                      type="monotone"
-                      dataKey={house}
-                      stroke={chartColors[(idx + 2) % chartColors.length]}
-                      strokeWidth={3}
-                      connectNulls
-                      dot={{ fill: chartColors[(idx + 2) % chartColors.length], r: 4 }}
-                      name={house}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyChart height={300} message="No incidents occurred in the last six UK calendar weeks." />
-            )}
-            {incidentLimited && incidentFirst && (
-              <p className="text-xs text-muted-foreground mt-2">Trend builds as history accumulates — limited data before {incidentFirst}.</p>
-            )}
-          </div>
+          {canViewTrajectory && <CrossServiceRiskTrajectory />}
 
           {/* Safeguarding Volume */}
           <div className="bg-card border border-border shadow-sm rounded-lg p-6">
@@ -330,7 +285,7 @@ export function Trends() {
         <div className="mt-6 p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-start gap-3">
           <div className="w-5 h-5 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs  mt-1">!</div>
           <p className="text-xs text-muted-foreground">
-            Strategic Telemetry Note: Signal and incident lines show severity-weighted weekly burden using occurrence dates and UK calendar weeks. Safeguarding and escalation bars show recorded weekly volume. These charts provide governance evidence; they do not predict outcomes or replace qualitative review.
+            Strategic Telemetry Note: Signal lines show severity-weighted weekly burden using occurrence dates and UK calendar weeks. Risk trajectory shows observed active-risk direction counts, not incident activity. Safeguarding and escalation bars show recorded weekly volume. These charts provide governance evidence; they do not predict outcomes or replace qualitative review.
           </p>
         </div>
       </div>

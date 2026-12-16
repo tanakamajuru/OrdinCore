@@ -91,6 +91,7 @@ router.get('/governance-compliance', requireAuth, requireTenant, requireMinRole(
  *       200:
  *         description: Success
  */
+router.get('/cross-service-risk-trajectory', requireAuth, requireTenant, requireMinRole('RESPONSIBLE_INDIVIDUAL'), analyticsController.crossServiceRiskTrajectory.bind(analyticsController));
 router.get('/trends', requireAuth, requireTenant, requireMinRole('REGISTERED_MANAGER'), analyticsController.trends.bind(analyticsController));
 /**
  * @openapi
