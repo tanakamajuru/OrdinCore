@@ -106,6 +106,13 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
   const [outcome, setOutcome] = useState("");
   const [rationale, setRationale] = useState("");
   const [nextReviewAt, setNextReviewAt] = useState("");
+  // Stage 2, Governance Timeline / Case Review dev plan (15 Dec 2026): show only the pathway
+  // section(s) the case's initial_route actually calls for, instead of all three "if applicable"
+  // sections on every round. A reviewer can still reveal a section manually (initial_route is a
+  // single value, but a case can genuinely need more than one pathway as it develops) — revealing
+  // one never clears its fields, and a section already holding saved text always shows regardless
+  // of initial_route, so switching routes can never silently hide or drop prior answers.
+  const [revealedSections, setRevealedSections] = useState<Set<string>>(new Set());
 
   const [actionTitle, setActionTitle] = useState("");
   const [actionOwner, setActionOwner] = useState("");
@@ -179,6 +186,15 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
 
   const isOwner = !!(active && user && active.assigned_to === user.id);
   const canEditActive = !!active && active.status !== "Completed" && (isOwner || ["ADMIN", "SUPER_ADMIN"].includes(userRole));
+
+  const initialRoute: string = caseSummary?.incident?.initial_route || "";
+  const hasValues = (keys: readonly string[]) => keys.some((k) => String(draft[k] || "").trim().length > 0);
+  const showInvestigation = initialRoute === "Internal investigation" || hasValues(INVESTIGATION_KEYS) || revealedSections.has("investigation");
+  const showFollowup = initialRoute === "Professionals' discussion" || initialRoute === "Safeguarding referral" || initialRoute === "Other"
+    || hasValues(FOLLOWUP_KEYS) || revealedSections.has("followup");
+  // Progress-since-previous-review only applies once there's a previous round to progress from.
+  const showProgress = completedReviews.length > 0 || !!progressDirection || !!personViews.trim() || revealedSections.has("progress");
+  const revealSection = (key: string) => setRevealedSections((s) => new Set(s).add(key));
 
   const submitAssign = async () => {
     if (!assignTo) { toast.error("Choose a reviewer."); return; }
@@ -576,67 +592,94 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
               />
             </div>
 
-            {/* Internal investigation — Case Review PDF §3, if applicable */}
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground mb-2">Internal investigation, if applicable</p>
-              {INVESTIGATION_KEYS.map((key) => (
-                <div key={key} className="mb-3">
-                  <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key]}</label>
-                  <textarea
-                    value={draft[key] || ""}
+            {/* Internal investigation — Case Review PDF §3, shown when the case's initial route
+                calls for it, when it already holds saved answers, or once manually revealed. */}
+            {showInvestigation ? (
+              <div className="border-t border-border pt-4">
+                <p className="text-sm font-semibold text-foreground mb-2">Internal investigation</p>
+                {INVESTIGATION_KEYS.map((key) => (
+                  <div key={key} className="mb-3">
+                    <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key]}</label>
+                    <textarea
+                      value={draft[key] || ""}
+                      disabled={!canEditActive}
+                      onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                      rows={2}
+                      className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : canEditActive && (
+              <div className="border-t border-border pt-4">
+                <button type="button" onClick={() => revealSection("investigation")} className="text-xs text-primary underline">
+                  + Add internal investigation details
+                </button>
+              </div>
+            )}
+
+            {/* Progress since previous review — Case Review PDF §4, relevant from round 2 onwards. */}
+            {showProgress ? (
+              <div className="border-t border-border pt-4">
+                <p className="text-sm font-semibold text-foreground mb-2">Progress since the previous review</p>
+                <div className="mb-3">
+                  <label className="block text-xs text-muted-foreground mb-1">What changed? Confirm direction and impact.</label>
+                  <select
+                    value={progressDirection}
                     disabled={!canEditActive}
-                    onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                    onChange={(e) => setProgressDirection(e.target.value)}
+                    className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                  >
+                    <option value="">Not assessed</option>
+                    {PROGRESS_DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-muted-foreground mb-1">Person's views and desired outcomes, where relevant</label>
+                  <textarea
+                    value={personViews}
+                    disabled={!canEditActive}
+                    onChange={(e) => setPersonViews(e.target.value)}
                     rows={2}
                     className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
                   />
                 </div>
-              ))}
-            </div>
-
-            {/* Progress since previous review — Case Review PDF §4, if applicable */}
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground mb-2">Progress since the previous review, if applicable</p>
-              <div className="mb-3">
-                <label className="block text-xs text-muted-foreground mb-1">What changed? Confirm direction and impact.</label>
-                <select
-                  value={progressDirection}
-                  disabled={!canEditActive}
-                  onChange={(e) => setProgressDirection(e.target.value)}
-                  className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
-                >
-                  <option value="">Not assessed</option>
-                  {PROGRESS_DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
               </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Person's views and desired outcomes, where relevant</label>
-                <textarea
-                  value={personViews}
-                  disabled={!canEditActive}
-                  onChange={(e) => setPersonViews(e.target.value)}
-                  rows={2}
-                  className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
-                />
+            ) : canEditActive && (
+              <div className="border-t border-border pt-4">
+                <button type="button" onClick={() => revealSection("progress")} className="text-xs text-primary underline">
+                  + Add progress since the previous review
+                </button>
               </div>
-            </div>
+            )}
 
-            {/* Professionals' discussion / external follow-up — Case Review PDF §6, if applicable */}
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground mb-2">Professionals' discussion or external follow-up, if applicable</p>
-              {FOLLOWUP_KEYS.map((key) => (
-                <div key={key} className="mb-3">
-                  <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key]}</label>
-                  <textarea
-                    value={draft[key] || ""}
-                    disabled={!canEditActive}
-                    onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                    rows={2}
-                    className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
-                  />
-                </div>
-              ))}
-              <p className="text-[11px] text-muted-foreground">The next external contact date and follow-up owner are tracked on the case itself (Incident Detail), separately from this review's own next review date.</p>
-            </div>
+            {/* Professionals' discussion / external follow-up — Case Review PDF §6, shown when the
+                case's initial route calls for it, when it already holds saved answers, or once
+                manually revealed. */}
+            {showFollowup ? (
+              <div className="border-t border-border pt-4">
+                <p className="text-sm font-semibold text-foreground mb-2">Professionals' discussion or external follow-up</p>
+                {FOLLOWUP_KEYS.map((key) => (
+                  <div key={key} className="mb-3">
+                    <label className="block text-xs text-muted-foreground mb-1">{FIELD_LABELS[key]}</label>
+                    <textarea
+                      value={draft[key] || ""}
+                      disabled={!canEditActive}
+                      onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                      rows={2}
+                      className="w-full text-sm p-2 border border-border rounded-lg bg-background disabled:opacity-60"
+                    />
+                  </div>
+                ))}
+                <p className="text-[11px] text-muted-foreground">The next external contact date and follow-up owner are tracked on the case itself (Incident Detail), separately from this review's own next review date.</p>
+              </div>
+            ) : canEditActive && (
+              <div className="border-t border-border pt-4">
+                <button type="button" onClick={() => revealSection("followup")} className="text-xs text-primary underline">
+                  + Add professionals' discussion or external follow-up
+                </button>
+              </div>
+            )}
 
             {canEditActive && (
               <Button onClick={() => saveDraft()} disabled={busy}>{busy ? "Saving…" : "Save draft"}</Button>

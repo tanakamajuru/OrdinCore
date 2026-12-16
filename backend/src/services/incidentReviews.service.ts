@@ -117,7 +117,7 @@ export const incidentReviewsService = {
         status: incident.status, house_id: incident.house_id, house_name: incident.house_name,
         occurred_at: incident.occurred_at, description: incident.description, location: incident.location,
         persons_involved: incident.persons_involved, immediate_action: incident.immediate_action,
-        warning_signals: incident.warning_signals,
+        warning_signals: incident.warning_signals, initial_route: incident.initial_route,
       },
       attachments: taggedAttachments,
       linked_risks: incident.linked_risks || [],
