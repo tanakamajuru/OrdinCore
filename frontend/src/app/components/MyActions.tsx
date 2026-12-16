@@ -91,7 +91,9 @@ export function MyActions() {
     } finally { setLinkBusy(false); }
   };
   const PAGE_SIZE = 12;
+  const [taskSearch,setTaskSearch]=useState("");
   const filteredActions = actions.filter((a) => {
+    if(![a.title,a.house_name,a.assigned_to_name].join(" ").toLowerCase().includes(taskSearch.trim().toLowerCase())) return false;
     if (!fromDate && !toDate) return true;
     if (!a.due_date) return false;
     const due = new Date(a.due_date); due.setHours(0, 0, 0, 0);
@@ -221,6 +223,10 @@ export function MyActions() {
           </div>
         )}
 
+        <label className="block mb-3 text-sm">Find existing work by title, service or owner
+          <input type="search" value={taskSearch} placeholder="e.g. Client file check" className="border p-2 rounded ml-2"
+            onChange={e=>{setTaskSearch(e.target.value);setPage(1)}}/>
+        </label>
         {/* Filter by due-date range */}
         <div className="flex flex-wrap items-end gap-4 mb-6">
           <div className="flex flex-col gap-1">

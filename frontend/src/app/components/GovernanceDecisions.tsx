@@ -1,3 +1,4 @@
+import { workTypes, taskTitle, nextCheck } from "./serviceCheckV3";
 import { context, names, groups, prompts, returns, wording, isDue, loadPages } from "./reviewV3";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -360,7 +361,20 @@ export function GovernanceDecisions({
 
   // Allocate a governance task for this service to a person — a service-level decision that
   // creates an assigned action even when there is no specific signal to decide on.
+  const [kind,setKind]=useState("");
+  const [period,setPeriod]=useState("");
+  const [months,setMonths]=useState(0);
+  const [effDate,setEffDate]=useState("");
+  const taskKey=useRef<{body:string;key:string}|null>(null);
+  const sending=useRef(false);
+  const clearTask=()=>{
+    setTaskForm({what:"",rationale:"",intended_outcome:"",owner_id:"",due_at:"",review_requirement:"EFFECTIVENESS_REQUIRED"});
+    setKind("");setPeriod("");setMonths(0);setEffDate("");taskKey.current=null;
+  };
+  useEffect(()=>{clearTask();setTaskOpen(false)},[houseId,reviewDate]);
+  const suggested=nextCheck(taskForm.due_at,months);
   const allocateTask = async () => {
+    if(sending.current) return;
     if (readOnly) return;
     if (!houseId) { toast.error("Choose the service first."); return; }
     if (!taskForm.what.trim()) { toast.error("Describe the task to allocate."); return; }
@@ -368,28 +382,32 @@ export function GovernanceDecisions({
     if (taskForm.review_requirement === "EFFECTIVENESS_REQUIRED" && !taskForm.intended_outcome.trim()) { toast.error("Record the intended outcome so effectiveness can later be judged."); return; }
     if (!taskForm.owner_id) { toast.error("Choose who to allocate the task to."); return; }
     if (!taskForm.due_at) { toast.error("Set a due date for this governance task."); return; }
+    const effective=taskForm.review_requirement==="EFFECTIVENESS_REQUIRED";
+    if(effective && (!effDate || effDate<taskForm.due_at)){
+      toast.error("Set an effectiveness review date on or after the action deadline.");return;
+    }
+    sending.current=true;
     setTaskBusy(true);
     try {
-      await apiClient.post("/governance-decisions", {
-        house_id: houseId,
-        what_is_happening: taskForm.what.trim(),
-        decision: "Create Action",
-        decision_rationale: taskForm.rationale.trim(),
-        owner_id: taskForm.owner_id,
-        due_at: taskForm.due_at || null,
-        action_description: taskForm.what.trim(),
-        intended_outcome: taskForm.intended_outcome.trim(),
-        review_requirement: taskForm.review_requirement,
-        idempotency_key: (crypto?.randomUUID?.() || String(Date.now() + Math.random())),
-      });
+      const title=taskTitle(kind,period,taskForm.what);
+      const payload={
+        house_id:houseId,what_is_happening:title,decision:"Create Action",
+        decision_rationale:taskForm.rationale.trim(),owner_id:taskForm.owner_id,due_at:taskForm.due_at,
+        action_description:title,intended_outcome:effective?taskForm.intended_outcome.trim():null,
+        review_requirement:taskForm.review_requirement,effectiveness_due_at:effective?effDate:null,
+      };
+      const body=JSON.stringify(payload);
+      if(!taskKey.current || taskKey.current.body!==body)
+        taskKey.current={body,key:crypto.randomUUID()};
+      await apiClient.post("/governance-decisions",{...payload,idempotency_key:taskKey.current.key});
       toast.success("Separate service task created and assigned.");
-      setTaskForm({ what: "", rationale: "", intended_outcome: "", owner_id: "", due_at: "", review_requirement: "EFFECTIVENESS_REQUIRED" });
+      clearTask();
       setTaskOpen(false);
       await Promise.all([loadDecisions(), loadSignals()]);
       await onChanged?.();
     } catch (e: any) {
-      toast.error(e?.response?.data?.message || "Failed to allocate task");
-    } finally { setTaskBusy(false); }
+      toast.error(e?.response?.data?.message || e?.message || "Failed to allocate task");
+    } finally { sending.current=false; setTaskBusy(false); }
   };
 
   // Correct a mistaken decision made earlier today (e.g. the wrong findings/reason pasted onto
@@ -897,6 +915,28 @@ export function GovernanceDecisions({
           {taskOpen && (<div className="mt-3">
           <div className="text-xs font-semibold uppercase tracking-wide text-primary mb-1">Create a separate service task</div>
           <p className="text-[11px] text-muted-foreground mb-2">Use this for additional service work that is not linked to a specific signal. Create Action above already assigns the signal's work.</p>
+          <fieldset disabled={taskBusy} className="space-y-2">
+          <a className="underline text-sm block" href="/my-actions?view=all" target="_blank" rel="noreferrer">Check open actions before allocating work</a>
+          <label className="block text-sm">Optional work type
+            <select value={kind} onChange={e=>{setKind(e.target.value);setPeriod("");setMonths(0)}}
+              className="w-full border rounded p-2">
+              <option value="">General service task</option>
+              {workTypes.map(t=><option key={t}>{t}</option>)}
+            </select>
+          </label>
+          {kind && <>
+            <label className="text-sm block">Scope or period (use a non-identifying reference)
+              <input className="w-full border rounded p-2" value={period} maxLength={60}
+                onChange={e=>setPeriod(e.target.value)} placeholder="Quarter ending December or repair reference"/>
+            </label>
+            <p className="text-xs">Keep confidential details in the restricted source record. Confirm work and findings in the completion note. Record safety concerns through the usual route now.</p>
+            {kind!=="Routine repair" && kind!=="Follow-up finding" && <label className="text-sm block">Next date estimate only
+              <select value={months} onChange={e=>setMonths(Number(e.target.value))} className="ml-2 p-2 border">
+                <option value={0}>One-off</option>{[1,3,6,12].map(m=><option key={m} value={m}>Every {m} month(s)</option>)}
+              </select>
+              <span className="block text-xs">{suggested ? "Next suggested date "+suggested+". " : ""}Only this task is saved. Use your existing schedule for future dates.</span>
+            </label>}
+          </>}
           <textarea value={taskForm.what} onChange={(e) => setTaskForm({ ...taskForm, what: e.target.value })} rows={2}
             placeholder="What needs doing? (the task / action to be completed)"
             className="w-full p-2.5 border-2 border-border rounded-lg bg-background text-sm resize-none" />
@@ -912,6 +952,9 @@ export function GovernanceDecisions({
           {taskForm.review_requirement === "EFFECTIVENESS_REQUIRED" && <textarea value={taskForm.intended_outcome} onChange={(e) => setTaskForm({ ...taskForm, intended_outcome: e.target.value })} rows={2}
             placeholder="What should change if this task is effective?"
             className="w-full mt-2 p-2.5 border-2 border-border rounded-lg bg-background text-sm resize-none" />}
+          {taskForm.review_requirement==="EFFECTIVENESS_REQUIRED" && <label className="block text-sm">
+            Effectiveness review date <input type="date" value={effDate} min={taskForm.due_at}
+              onChange={e=>setEffDate(e.target.value)} className="p-2 border rounded"/></label>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
             <select value={taskForm.owner_id} onChange={(e) => setTaskForm({ ...taskForm, owner_id: e.target.value })} className="p-2.5 border-2 border-border rounded-lg bg-background text-sm">
               <option value="">Allocate to…</option>
@@ -924,6 +967,7 @@ export function GovernanceDecisions({
               <Plus size={15} /> {taskBusy ? "Creating…" : "Create service task"}
             </button>
           </div>
+          </fieldset>
           </div>)}
         </div>
       )}
