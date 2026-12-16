@@ -211,7 +211,7 @@ export const pulsesRepo = {
 
         const where = conditions.join(' AND ');
         const result = await query(
-            `SELECT gp.*, gp.review_status as status, (gp.entry_date + gp.entry_time) as pulse_date, h.name as house_name,
+            `SELECT gp.*, h.sector AS review_sector, gp.review_status as status, (gp.entry_date + gp.entry_time) as pulse_date, h.name as house_name,
                     u.first_name || ' ' || u.last_name as created_by_name,
                     au.first_name || ' ' || au.last_name as assigned_to_name,
                     ru.first_name || ' ' || ru.last_name as reviewed_by_name,
@@ -227,7 +227,7 @@ export const pulsesRepo = {
              LEFT JOIN users au ON au.id = gp.assigned_to
              LEFT JOIN users ru ON ru.id = gp.reviewed_by
              WHERE ${where}
-             ORDER BY gp.entry_date DESC, gp.entry_time DESC
+             ORDER BY gp.entry_date DESC, gp.entry_time DESC, gp.id DESC
              LIMIT ${limit} OFFSET ${offset}`,
             params
         );

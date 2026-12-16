@@ -53,3 +53,18 @@ export function matches(term:string,theme:string,label:string,display:string) {
   const hay=[theme,label,display,row?.[5],row?.[6]].join(' ').toLowerCase();
   return term.trim().toLowerCase().replace(/meds/g,'med').split(/\s+/).every(word=>hay.includes(word));
 }
+
+export async function loadPages(read:(page:number)=>Promise<any>) {
+  const rows = new Map<string,any>();
+  for(let page=1; ;page++){
+    const res = await read(page);
+    const raw=res?.data?.data ?? res?.data;
+    const batch=Array.isArray(raw)?raw:(raw?.items ?? raw?.pulses);
+    if(!Array.isArray(batch)) throw new Error('Invalid signal page');
+    for(const r of batch){
+      if(!r?.id || rows.has(r.id)) throw new Error('Signal list changed. Reload.');
+      rows.set(r.id,r);
+    }
+    if(batch.length<500) return Array.from(rows.values());
+  }
+}

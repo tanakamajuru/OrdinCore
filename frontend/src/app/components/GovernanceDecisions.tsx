@@ -1,3 +1,4 @@
+import { context, names, groups, prompts, returns, wording, isDue, loadPages } from "./reviewV3";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Gavel, Plus, CheckCircle2, Clock, AlertTriangle, Eye, ArrowRight } from "lucide-react";
@@ -55,7 +56,7 @@ export function GovernanceDecisions({
   const [dayList, setDayList] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
   const [reopeningId, setReopeningId] = useState<string | null>(null);
-  const [form, setForm] = useState({
+  const emptyReview = {
     what: "",
     decision: "" as string, // no preselected decision — the RM chooses "What should happen now?"
     owner_id: "",
@@ -71,7 +72,11 @@ export function GovernanceDecisions({
     change_outcome: "",   // Returning review: "How has the concern changed?"
     immediate_action: "", // Escalate: "What immediate action is already in place?"
     effectiveness_due_at: "", // Create Action (effectiveness-required): "When will effectiveness be reviewed?"
-  });
+  };
+  const [form,setForm]=useState(emptyReview);
+  const [filterGroup,setFilterGroup]=useState("");
+  const [queueError,setQueueError]=useState(false);
+  const requestNo=useRef(0);
   const CHANGE_OUTCOMES = ["Improved", "Unchanged", "Worsened", "Not enough evidence"] as const;
   const [srcOpen, setSrcOpen] = useState(false);
   // Latest governance decision per source signal — used to show the previous monitoring decision
@@ -143,19 +148,17 @@ export function GovernanceDecisions({
   };
 
   const loadSignals = async () => {
+    const seq=++requestNo.current;
     if (!houseId) { setSignals([]); return; }
     try {
-      const [sRes, allDecisionsRes] = await Promise.all([
-        // Pull the whole signal history for the house (not just the newest page): the RM must be
-        // able to see and clear EVERY undecided ('New') signal, or the daily sign-off gate — which
-        // counts every unreviewed signal for the house, any date — can never clear.
-        apiClient.get(`/pulses?house_id=${houseId}&limit=500`),
+      const [all, allDecisionsRes] = await Promise.all([
+        loadPages(page=>apiClient.get(`/pulses?house_id=${houseId}&limit=500&page=${page}`)),
         apiClient.get(`/governance-decisions?house_id=${houseId}`),
       ]);
-      const raw = sRes.data?.data || sRes.data || [];
-      const all = Array.isArray(raw) ? raw : (raw.items || raw.pulses || []);
-      const decisions = allDecisionsRes.data?.data?.decisions || [];
-
+      if(seq!==requestNo.current) return;
+      const decisions = allDecisionsRes.data?.data?.decisions;
+      if(!Array.isArray(decisions)) throw new Error("Decision history unavailable");
+      setQueueError(false);
       // Latest governance decision per source signal. The list is returned newest first.
       const latestByPulse = new Map<string, any>();
       for (const d of decisions) {
@@ -186,8 +189,7 @@ export function GovernanceDecisions({
         // concern" opens a screen that doesn't contain the concern (field report).
         if (status === "Monitoring") {
           const latest = latestByPulse.get(s.id);
-          if (!latest || latest.decision !== "Monitor" || !latest.due_at) return false;
-          return new Date(latest.due_at) <= selectedEnd;
+          return isDue(latest,selectedEnd);
         }
         return false;
       });
@@ -209,9 +211,16 @@ export function GovernanceDecisions({
         const selectedId = form.source.replace("signal:", "");
         if (!visible.some((s: any) => s.id === selectedId)) setForm((f) => ({ ...f, source: "" }));
       }
-    } catch { setSignals([]); }
+    } catch {
+      if(seq===requestNo.current) setQueueError(true);
+    }
   };
 
+  useEffect(() => {
+    setFilterGroup(""); setSignals([]); setActionedSignals([]); setQueueError(false);
+    setForm(emptyReview); idemKey.current=null;
+    return ()=>{requestNo.current++};
+  },[houseId,reviewDate]);
   useEffect(() => { loadOwners(); }, []);
   useEffect(() => {
     loadDecisions();
@@ -249,7 +258,11 @@ export function GovernanceDecisions({
     if (!focusPulseId || readOnly) return;
     const target = signals.find((s:any) => s.id === focusPulseId);
     if (!target) return;
-    setForm((f:any) => ({ ...f, source:`signal:${target.id}`, severity:isSeverity(target.severity) ? String(target.severity) : "" }));
+    setQueueTab(target.review_status==="Monitoring"?"due":"new");
+    setFilterGroup("");
+    if(form.source===`signal:${target.id}`) return;
+    idemKey.current=null;
+    setForm(() => ({ ...emptyReview, source:`signal:${target.id}`, severity:isSeverity(target.severity) ? String(target.severity) : "" }));
     setSrcOpen(false);
     // 2 Dec 2026 field report ("not coming with all the related and correct info"): the decision
     // history accordion below defaults to collapsed, and even opened it mixes in every other
@@ -266,6 +279,7 @@ export function GovernanceDecisions({
   const record = async () => {
     if (readOnly) return;
     if (!houseId) { toast.error("Choose the service first."); return; }
+    if (queueError || !selectedSignal || selectedSignal.house_id!==houseId) { toast.error("Reload this service before saving."); return; }
     if (!form.source) { toast.error("Choose the signal this decision relates to."); return; }
     // The monitoring-return factual update is required on every returning review (any decision
     // branch) — not shown/required on an initial review, which has no prior state to update on.
@@ -273,7 +287,7 @@ export function GovernanceDecisions({
       toast.error("Record what has changed, including any action already taken.");
       return;
     }
-    if (returningReview && !form.change_outcome) { toast.error("Record how the concern has changed."); return; }
+    if (returningReview && !form.change_outcome) { toast.error("Record how the situation has changed."); return; }
     if (!form.severity) { toast.error("Set the current severity — Registered Manager triage is required."); return; }
     if (!form.decision) { toast.error("Choose what should happen now."); return; }
     if (!form.rationale.trim()) { toast.error("Record your assessment, and why this response is appropriate."); return; }
@@ -503,7 +517,12 @@ export function GovernanceDecisions({
       .catch(() => { if (!cancelled) setMonitoringUpdates([]); });
     return () => { cancelled = true; };
   }, [returningReview, selectedSignal?.id]);
-  const tabSignals = queueTab === "due" ? dueSignals : newSignals;
+  const groupOf=(s:any)=>context(s,!!latestByPulse[s.id]?.rm_attention);
+  const reviewGroup=selectedSignal?groupOf(selectedSignal):"B";
+  const currentTab=queueTab==="due"?dueSignals:newSignals;
+  const urgentCount=signals.filter(s=>groupOf(s)==="A").length;
+  const tabSignals=currentTab.filter(s=>!filterGroup || groupOf(s)===filterGroup || groupOf(s)==="A")
+    .sort((a,b)=>Number(groupOf(b)==="A")-Number(groupOf(a)==="A"));
   // Land on the tab that actually has work: if there are no new signals but monitoring is due,
   // open the Monitoring due tab (and vice-versa) so the RM is not shown an empty list.
   useEffect(() => {
@@ -534,6 +553,15 @@ export function GovernanceDecisions({
         <span className="text-xs font-bold text-emerald-600">{signals.length} signal{signals.length === 1 ? "" : "s"} awaiting / due for review</span>
       </div>
 
+      {queueError && <div role="alert" className="bg-red-100 p-3 text-red-900">
+        Queue incomplete. Reload before reviewing or signing off.
+        <button type="button" className="underline ml-2" onClick={()=>void loadSignals()}>Retry</button>
+      </div>}
+      {urgentCount>0 && <div role="status" className="bg-red-50 p-2 text-red-900">
+        Urgent review across both tabs · {urgentCount}
+        <button type="button" className="underline ml-2" onClick={()=>{setFilterGroup("A");setQueueTab("new")}}>New ({newSignals.filter(s=>groupOf(s)==="A").length})</button>
+        <button type="button" className="underline ml-2" onClick={()=>{setFilterGroup("A");setQueueTab("due")}}>Monitoring ({dueSignals.filter(s=>groupOf(s)==="A").length})</button>
+      </div>}
       {/* Signals already actioned in this house + range — read-only evidence (marked ACTIONED). */}
       {actionedSignals.length > 0 && (
         <div className="mb-4 rounded-lg border border-border bg-muted/20 p-3">
@@ -563,7 +591,7 @@ export function GovernanceDecisions({
       )}
       {readOnly ? (
         <div className="text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">This governance date has already been signed off. Decisions are shown as historical evidence and cannot be changed here.</div>
-      ) : signals.length === 0 ? (
+      ) : queueError ? null : signals.length === 0 ? (
         <div className="text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">No undecided signals or monitoring reviews are due for this service on this date.</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[460px_1fr] gap-4">
@@ -586,19 +614,30 @@ export function GovernanceDecisions({
             </div>
             {queueTab !== "decided" && (
             <>
+            <div className="flex flex-wrap gap-1 mb-2">
+              <button type="button" className="border rounded p-2 text-xs" aria-pressed={!filterGroup} onClick={()=>setFilterGroup("")}>All ({currentTab.length})</button>
+              {groups.map(k=><button type="button" key={k} aria-pressed={filterGroup===k}
+                className={`rounded border p-2 text-xs ${filterGroup===k?"bg-primary text-primary-foreground":""}`}
+                onClick={()=>setFilterGroup(filterGroup===k?"":k)}>{k} · {names[k]} ({currentTab.filter(s=>groupOf(s)===k).length})</button>)}
+            </div>
+            {filterGroup && <p className="text-xs">Urgent reviews stay visible. Changing a filter leaves your selected record open.</p>}
             <label className="text-[11px] text-muted-foreground">{queueTab === "due" ? "Choose a monitoring review to complete" : "Choose the signal this decision relates to"}</label>
             <div className="mt-1 max-h-72 overflow-y-auto rounded-lg border-2 border-border bg-background divide-y divide-border/40">
               {tabSignals.length === 0 ? (
-                <div className="px-3 py-3 text-sm text-muted-foreground">{queueTab === "due" ? "No monitoring reviews are due for this service on this date." : "No new signals awaiting review."}</div>
+                <div className="px-3 py-3 text-sm text-muted-foreground">{filterGroup ? "No matches. Choose All to reset." : queueTab === "due" ? "No monitoring reviews are due for this service on this date." : "No new signals awaiting review."}</div>
               ) : tabSignals.map((s: any) => {
                 const kind = s.governance_domain || s.signal_type || "Signal";
                 const when = fmtWhen(s.created_at || s.entry_date);
                 const monitoringDue = String(s.review_status) === "Monitoring";
                 const isSel = form.source === `signal:${s.id}`;
                 return (
-                  <button key={s.id} type="button" onClick={() => setForm({ ...form, source: `signal:${s.id}`, severity: isSeverity(s.severity) ? String(s.severity) : "" })}
+                  <button key={s.id} type="button" disabled={busy} onClick={() => {
+                    if(isSel) return;
+                    idemKey.current=null;
+                    setForm({ ...emptyReview, source: `signal:${s.id}`, severity: isSeverity(s.severity)?String(s.severity):"" });
+                  }}
                     className={`w-full text-left px-3 py-2.5 hover:bg-muted ${isSel ? "bg-primary/5" : ""}`}>
-                    <div className="text-[11px] text-muted-foreground mb-1.5">{monitoringDue ? "Monitoring review due · " : ""}{when}{s.related_person ? ` · ${s.related_person}` : ""} · {kind}</div>
+                    <div className="text-[11px] text-muted-foreground mb-1.5">{monitoringDue ? "Monitoring review due · " : ""}{when}{s.related_person ? ` · ${s.related_person}` : ""} · {kind} · {names[groupOf(s)]}</div>
                     {/* 9 Dec 2026 field report: the description and the immediate action ran
                         together as one paragraph, making it hard to tell a TL's recorded
                         response apart from what was actually observed. Each now stands out as
@@ -666,7 +705,7 @@ export function GovernanceDecisions({
           })()}
 
           {selectedSignal && (<>
-            <div className="text-xs font-semibold uppercase tracking-wide text-primary">{returningReview ? "Review monitored signal" : "Review new signal"}</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-primary">{names[reviewGroup]} · {selectedSignal.related_person || selectedSignal.governance_domain} · {fmtWhen(selectedSignal.created_at)}</div>
 
             {/* Monitoring-return factual update — required for every decision branch on a
                 returning review. Not shown on an initial review: the original signal and any
@@ -676,7 +715,7 @@ export function GovernanceDecisions({
             {returningReview && (
               <div>
                 <label className="text-[11px] text-muted-foreground">
-                  What has changed, including any action already taken? <span className="text-red-500">*</span>
+                  {returns[reviewGroup]} <span className="text-red-500">*</span>
                 </label>
                 <textarea value={form.observation} onChange={(e) => setForm({ ...form, observation: e.target.value })} rows={2}
                   placeholder="Describe what was observed, what changed, and any action already taken."
@@ -686,7 +725,7 @@ export function GovernanceDecisions({
 
             {returningReview && (
               <div>
-                <label className="text-[11px] text-muted-foreground">How has the concern changed? <span className="text-red-500">*</span></label>
+                <label className="text-[11px] text-muted-foreground">How has the situation changed? <span className="text-red-500">*</span></label>
                 <select value={form.change_outcome} onChange={(e) => setForm({ ...form, change_outcome: e.target.value })}
                   className={`w-full mt-1 p-2.5 border-2 rounded-lg bg-background text-sm ${form.change_outcome ? "border-border" : "border-red-300"}`}>
                   <option value="">Choose an update…</option>
@@ -710,7 +749,7 @@ export function GovernanceDecisions({
               <label className="text-[11px] text-muted-foreground">What should happen now? <span className="text-red-500">*</span></label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1">
                 {DECISIONS.map((d) => {
-                  const label = d === "Monitor" && returningReview ? "Continue monitoring" : d;
+                  const label = wording(reviewGroup,d,returningReview);
                   const active = form.decision === d;
                   return (
                     <button key={d} type="button"
@@ -725,7 +764,7 @@ export function GovernanceDecisions({
 
             {form.decision && (<>
               <div>
-                <label className="text-[11px] text-muted-foreground">What is your assessment, and why is this response appropriate? <span className="text-red-500">*</span></label>
+                <label className="text-[11px] text-muted-foreground">{prompts[reviewGroup]} <span className="text-red-500">*</span></label>
                 <textarea value={form.rationale} onChange={(e) => setForm({ ...form, rationale: e.target.value })} rows={2}
                   placeholder={form.decision === "Close" ? "Explain why this signal no longer needs follow-up." : returningReview ? "Explain what remains uncertain and why this response is appropriate now; do not repeat the selected decision." : "Give a short reason based on the evidence reviewed; do not repeat the selected decision."}
                   className="w-full mt-1 p-2.5 border-2 border-border rounded-lg bg-background text-sm resize-none" />
