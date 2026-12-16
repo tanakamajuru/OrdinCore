@@ -93,6 +93,11 @@ export function ReconstructionReport() {
   // fails to load, the report must say so everywhere a positive assurance claim or a
   // fabricated metric would otherwise appear — never default to "Oversight Present".
   const [evidenceUnavailable, setEvidenceUnavailable] = useState(false);
+  // Timeline Stage 4 (scope enforcement): a person-scoped case with no confirmed affected
+  // person returns only directly-linked evidence and flags scope_unconfirmed. The Timeline UI
+  // already blocks navigating here in that case, but this report fetches independently and is
+  // reachable by direct link, so it must not assert "Oversight Present" off scoped-down evidence.
+  const [scopeUnconfirmed, setScopeUnconfirmed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
 
@@ -162,6 +167,7 @@ export function ReconstructionReport() {
         setLeadershipCommentaryBy(reportData.leadership_commentary_by || null);
         setLeadershipCommentaryAt(reportData.leadership_commentary_at || null);
         setEvidenceUnavailable(false);
+        setScopeUnconfirmed(!!reportData.scope_unconfirmed);
       } catch (err) {
         console.error("Failed to load timeline data", err);
         setTimelineEvents([]);
@@ -173,6 +179,7 @@ export function ReconstructionReport() {
         // report must not assert "Oversight Present" or display the zeroed-out defaultMetrics
         // as real escalation/response-time figures below.
         setEvidenceUnavailable(true);
+        setScopeUnconfirmed(false);
       }
     } catch (err) {
       console.error("Failed to load incident report data", err);
@@ -191,6 +198,8 @@ export function ReconstructionReport() {
   const generateReport = () => {
     window.print();
   };
+
+  const assessmentBlocked = evidenceUnavailable || scopeUnconfirmed;
 
   // Fix list #9: this used to show "exported successfully" without producing any file. It now
   // downloads the loaded governance timeline as CSV (opens in Excel), entirely client-side.
@@ -344,7 +353,7 @@ export function ReconstructionReport() {
                 <div className="text-sm text-muted-foreground">Leadership Reviews</div>
               </div>
               <div className="text-center p-4 bg-muted rounded border">
-                <div className="text-2xl  text-foreground">{evidenceUnavailable ? "Unavailable" : `${metrics.lastOversightReviewDays} days`}</div>
+                <div className="text-2xl  text-foreground">{assessmentBlocked ? "Unavailable" : `${metrics.lastOversightReviewDays} days`}</div>
                 <div className="text-sm text-muted-foreground">Last Oversight Before Incident</div>
               </div>
             </div>
@@ -448,10 +457,10 @@ export function ReconstructionReport() {
                 </div>
                 <div className="text-right">
                   <div className=" text-foreground">
-                    {evidenceUnavailable ? "Unavailable" : `${metrics.escalationResponseHours} hours`}
+                    {assessmentBlocked ? "Unavailable" : `${metrics.escalationResponseHours} hours`}
                   </div>
                   <div className="text-sm text-foreground">
-                    {evidenceUnavailable ? "Not assessable — evidence unavailable" : (getComplianceStatus("escalationResponse") === "compliant" ? "✓ Compliant" : "✗ Non-compliant")}
+                    {assessmentBlocked ? "Not assessable — evidence unavailable" : (getComplianceStatus("escalationResponse") === "compliant" ? "✓ Compliant" : "✗ Non-compliant")}
                   </div>
                 </div>
               </div>
@@ -463,10 +472,10 @@ export function ReconstructionReport() {
                 </div>
                 <div className="text-right">
                   <div className=" text-foreground">
-                    {evidenceUnavailable ? "Unavailable" : `${metrics.lastOversightReviewDays} days`}
+                    {assessmentBlocked ? "Unavailable" : `${metrics.lastOversightReviewDays} days`}
                   </div>
                   <div className="text-sm text-foreground">
-                    {evidenceUnavailable ? "Not assessable — evidence unavailable" : (getComplianceStatus("oversightFrequency") === "compliant" ? "✓ Compliant" : "✗ Non-compliant")}
+                    {assessmentBlocked ? "Not assessable — evidence unavailable" : (getComplianceStatus("oversightFrequency") === "compliant" ? "✓ Compliant" : "✗ Non-compliant")}
                   </div>
                 </div>
               </div>
@@ -478,10 +487,10 @@ export function ReconstructionReport() {
                 </div>
                 <div className="text-right">
                   <div className=" text-foreground">
-                    {evidenceUnavailable ? "Unavailable" : `${metrics.firstSignalToIncidentDays} days`}
+                    {assessmentBlocked ? "Unavailable" : `${metrics.firstSignalToIncidentDays} days`}
                   </div>
                   <div className="text-sm text-foreground">
-                    {evidenceUnavailable ? "Not assessable — evidence unavailable" : (getComplianceStatus("riskRecognition") === "compliant" ? "✓ Early recognition" : "✗ Delayed recognition")}
+                    {assessmentBlocked ? "Not assessable — evidence unavailable" : (getComplianceStatus("riskRecognition") === "compliant" ? "✓ Early recognition" : "✗ Delayed recognition")}
                   </div>
                 </div>
               </div>
@@ -545,14 +554,19 @@ export function ReconstructionReport() {
                 {/* 22 Nov 2026 brief -> Serious Incident workflow: this block must never assert
                     "Oversight Present" (or any other positive assurance claim, including
                     escalation/response-time compliance) when the reconstruction evidence failed
-                    to load — evidenceUnavailable gates it to an honest "cannot assess" statement. */}
-                {evidenceUnavailable ? (
+                    to load — evidenceUnavailable gates it to an honest "cannot assess" statement.
+                    Also gated on scopeUnconfirmed (Timeline Stage 4): a person-scoped case with
+                    no confirmed affected person only ever returns directly-linked evidence, so
+                    any compliance conclusion drawn from it would be computed on a known-partial
+                    dataset — this report is reachable by direct link, bypassing the Timeline's
+                    own button-level block on opening it. */}
+                {assessmentBlocked ? (
                   <div className="bg-amber-50 border border-amber-200 rounded p-4">
                     <div className="text-amber-900 font-medium mb-2">UNABLE TO ASSESS</div>
                     <div className="text-sm text-amber-900">
-                      Unable to assess oversight from the available evidence. Reconstruction evidence
-                      could not be loaded, so no conclusion — positive or negative — can be drawn
-                      about escalation handling, review frequency or response times for this incident.
+                      {scopeUnconfirmed
+                        ? "Unable to assess oversight: this case's scope is unconfirmed. Only evidence directly linked to it is available, so no conclusion — positive or negative — can be drawn about escalation handling, review frequency or response times until an authorised reviewer confirms who this case is about."
+                        : "Unable to assess oversight from the available evidence. Reconstruction evidence could not be loaded, so no conclusion — positive or negative — can be drawn about escalation handling, review frequency or response times for this incident."}
                     </div>
                   </div>
                 ) : (() => {
