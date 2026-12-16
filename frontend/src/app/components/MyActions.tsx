@@ -9,6 +9,11 @@ import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 
 interface AssignedAction {
+  review_requirement?:string;
+  governance_review_id?:string|null;
+  source_cluster_id?:string|null;
+  escalation_id?:string|null;
+  house_id?:string|null;
   id: string;
   title: string;
   description: string;
@@ -155,11 +160,18 @@ export function MyActions() {
   };
 
   const handleCompleteClick = (action: AssignedAction) => {
+    setRationale("");setNote("");setOutcome("");
     setSelectedAction(action);
     setShowModal(true);
   };
 
+  const confirmWork=selectedAction?.review_requirement==="COMPLETION_ONLY" && !!selectedAction.governance_review_id
+    && !!selectedAction.house_id && !selectedAction.risk_id && !selectedAction.source_pulse_id &&
+    !selectedAction.source_cluster_id && !selectedAction.escalation_id && !selectedAction.incident_id;
   const submitCompletion = async () => {
+    if(outcome==="Work confirmed with findings" && !note.trim()){
+      toast.error("Record outstanding work, who was told and the next step."); return;
+    }
     if (!outcome || !rationale) {
       toast.error("Please provide both outcome and rationale.");
       return;
@@ -350,13 +362,14 @@ export function MyActions() {
       {/* Completion Modal */}
       {showModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-          <div className="bg-card border border-primary w-full max-w-2xl shadow-2xl overflow-hidden rounded-lg animate-in fade-in zoom-in duration-200">
+          <div className="bg-card border border-primary w-full max-w-2xl shadow-2xl max-h-[92vh] overflow-y-auto rounded-lg animate-in fade-in zoom-in duration-200">
             <div className="bg-primary p-6">
               <h2 className="text-2xl font-bold text-primary-foreground uppercase tracking-tighter">Complete Action</h2>
               <p className="text-primary-foreground/70">{selectedAction?.title}</p>
             </div>
             
             <div className="p-8 space-y-6">
+              {confirmWork && <p className="text-sm">If incomplete, cancel and keep the task open. Confirm only work actually done. Raise urgent concerns now. Notes do not allocate actions.</p>}
               <div className="space-y-2">
                 <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Completion Outcome</label>
                 <select 
@@ -365,6 +378,8 @@ export function MyActions() {
                   onChange={(e) => setOutcome(e.target.value)}
                 >
                   <option value="">Select Outcome...</option>
+                  {confirmWork && <option value="Work confirmed">Work confirmed without outstanding findings</option>}
+                  {confirmWork && <option value="Work confirmed with findings">Work confirmed with findings</option>}
                   <option value="No change">No change - Systemic failure persists</option>
                   <option value="Partial improvement">Partial improvement - Further action required</option>
                   <option value="Risk reduced">Risk reduced - Controls verified as effective</option>
@@ -376,14 +391,14 @@ export function MyActions() {
                 <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Governance Rationale (Min 10 chars)</label>
                 <textarea 
                   className="w-full p-4 bg-muted border border-input focus:border-primary outline-none transition-all min-h-[120px] rounded"
-                  placeholder="Explain why this outcome was achieved and provide evidence of implementation..."
+                  placeholder={confirmWork?"What was checked, when, and what did you find?":"Explain why this outcome was achieved and provide evidence of implementation..."}
                   value={rationale}
                   onChange={(e) => setRationale(e.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Additional Notes (Optional)</label>
+                <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">{outcome==="Work confirmed with findings"?"Follow-up, person informed and next step (required)":"Additional Notes (Optional)"}</label>
                 <input 
                   type="text"
                   className="w-full p-4 bg-muted border border-input focus:border-primary outline-none transition-all rounded"

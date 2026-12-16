@@ -21,7 +21,8 @@ export class ActionsController {
       }
 
       const allowedOutcomes = ['No change', 'Partial improvement', 'Risk reduced', 'Risk escalated'];
-      if (!allowedOutcomes.includes(completion_outcome)) {
+      const confirmation = ['Work confirmed','Work confirmed with findings'].includes(completion_outcome);
+      if (!confirmation && !allowedOutcomes.includes(completion_outcome)) {
         return res.status(400).json({ success: false, message: 'Invalid completion outcome.' });
       }
 
@@ -31,6 +32,18 @@ export class ActionsController {
         return res.status(404).json({ success: false, message: 'Action not found.' });
       }
 
+      if (confirmation) {
+        const row=action.rows[0];
+        if(row.review_requirement!=='COMPLETION_ONLY' || !row.governance_review_id || !row.house_id ||
+           row.risk_id || row.source_pulse_id || row.source_cluster_id || row.escalation_id || row.incident_id)
+          return res.status(400).json({success:false,message:'Confirmation requires a completion-only service task.'});
+        if(row.assigned_to!==user_id)
+          return res.status(403).json({success:false,message:'Only the assigned owner can confirm this work.'});
+        if(typeof completion_rationale!=='string' || completion_rationale.trim().length<10 ||
+          (completion_outcome==='Work confirmed with findings' &&
+           (typeof completion_note!=='string' || !completion_note.trim())))
+          return res.status(400).json({success:false,message:'Describe the completed work and any follow-up.'});
+      }
       // Support Workers may complete ONLY work explicitly assigned to them. Team Leader /
       // Registered Manager behaviour is unchanged.
       const activeRole = String((req as any).user?.role || '').toUpperCase().replace(/-/g, '_');
