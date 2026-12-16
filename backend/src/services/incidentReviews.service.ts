@@ -118,6 +118,8 @@ export const incidentReviewsService = {
         occurred_at: incident.occurred_at, description: incident.description, location: incident.location,
         persons_involved: incident.persons_involved, immediate_action: incident.immediate_action,
         warning_signals: incident.warning_signals, initial_route: incident.initial_route,
+        external_outcome_status: incident.external_outcome_status, external_contact_date: incident.external_contact_date,
+        follow_up_owner_name: incident.follow_up_owner_name,
       },
       attachments: taggedAttachments,
       linked_risks: incident.linked_risks || [],

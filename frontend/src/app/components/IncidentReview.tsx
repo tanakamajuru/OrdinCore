@@ -539,6 +539,53 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
           </div>
         </div>
 
+        {/* Previous review and outstanding work — Case Review PDF §3/§7, Stage 03 of the
+            Governance Timeline dev plan (15 Dec 2026): carry forward context from the last
+            signed round without copying its answers into this one. Read-only; unknown values are
+            shown explicitly rather than left blank. The case's own external chase date/owner is
+            kept distinct from this round's internal next_review_at. */}
+        {!reviewIdParam && active && (completedReviews.length > 0 || incident.external_contact_date) && (
+          <div className="bg-card border-2 border-border p-6 space-y-3">
+            <h2 className="text-lg text-foreground">Previous review and outstanding work</h2>
+            {completedReviews.length > 0 ? (
+              <div className="text-sm space-y-1">
+                <p>
+                  <span className="text-muted-foreground">Last signed decision (version {completedReviews[0].version}):</span>{" "}
+                  <span className="font-medium text-foreground">{completedReviews[0].decision_outcome || "Unknown"}</span>
+                  {" · "}{fmtDateTime(completedReviews[0].completed_at)} by {completedReviews[0].completed_by_name || "Unknown"}
+                </p>
+                <p><span className="text-muted-foreground">Reason given:</span> {completedReviews[0].decision_rationale || "Not recorded"}</p>
+                <p><span className="text-muted-foreground">Next review set for:</span> {completedReviews[0].next_review_at ? fmtDate(completedReviews[0].next_review_at) : "Unknown"}</p>
+                <button onClick={() => navigate(`/incidents/${incidentId}/review?reviewId=${completedReviews[0].id}`)} className="text-xs text-primary underline">
+                  View full previous round
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No previous signed review round for this case.</p>
+            )}
+            <div className="text-sm space-y-1 border-t border-border pt-3">
+              <p className="text-xs font-semibold text-muted-foreground uppercase">Outstanding actions</p>
+              {caseSummary.actions?.length ? (
+                caseSummary.actions.filter((a: any) => !a.completed_at && a.status !== "Completed").length ? (
+                  caseSummary.actions.filter((a: any) => !a.completed_at && a.status !== "Completed").map((a: any) => (
+                    <p key={a.id}>{a.title} — {a.status || "Open"}{a.due_date ? `, due ${fmtDate(a.due_date)}` : ""}, {a.assigned_to_name || "Unassigned"}</p>
+                  ))
+                ) : <p className="text-muted-foreground">No open actions.</p>
+              ) : <p className="text-muted-foreground">Unknown — no actions recorded on this case.</p>}
+            </div>
+            <div className="text-sm space-y-1 border-t border-border pt-3">
+              <p className="text-xs font-semibold text-muted-foreground uppercase">Known external commitment</p>
+              {incident.external_contact_date ? (
+                <p>
+                  Chase due {fmtDate(incident.external_contact_date)}
+                  {incident.external_outcome_status ? ` · ${incident.external_outcome_status}` : ""}
+                  {incident.follow_up_owner_name ? ` · ${incident.follow_up_owner_name}` : ""}
+                </p>
+              ) : <p className="text-muted-foreground">Unknown — no external chase date recorded on this case.</p>}
+            </div>
+          </div>
+        )}
+
         {/* Findings / draft */}
         {reviewIdParam ? null : active ? (
           <div className="bg-card border-2 border-border p-6 space-y-4">
