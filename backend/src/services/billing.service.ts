@@ -215,11 +215,20 @@ export const billingService = {
     const amountFor = async (monthly: number) => Math.round((annual ? await annualChargeFor(monthly) : monthly) * 100);
     const existing = await stripe.subscriptions.retrieve(c.stripe_subscription_id);
     const newItems: any[] = existing.items.data.map((it: any) => ({ id: it.id, deleted: true }));
+    // Bug fix (16 Dec 2026, user-reported: "Confirm new price" failed on live with "Received
+    // unknown parameter: items[1][price_data][product_data]. Did you mean product?"). The
+    // Checkout Session API (line_items above, in createCheckoutSession) accepts an inline
+    // price_data.product_data object, but the Subscription Items API used here (subscriptions
+    // .update) does not -- it requires price_data.product to be an EXISTING Product id. Each
+    // refresh describes a new, specific line (site/client counts baked into the name), so a
+    // fresh Product is created per refresh rather than trying to find-or-create a reusable one.
     if (quote.supportedLiving.total > 0) {
-      newItems.push({ price_data: { currency: 'gbp', product_data: { name: `Supported living — ${quote.supportedLiving.lines.length} site${quote.supportedLiving.lines.length === 1 ? '' : 's'}${annual ? ' (annual prepayment)' : ''}` }, unit_amount: await amountFor(quote.supportedLiving.total), recurring: { interval: annual ? 'year' : 'month' } }, quantity: 1 });
+      const product = await stripe.products.create({ name: `Supported living — ${quote.supportedLiving.lines.length} site${quote.supportedLiving.lines.length === 1 ? '' : 's'}${annual ? ' (annual prepayment)' : ''}` });
+      newItems.push({ price_data: { currency: 'gbp', product: product.id, unit_amount: await amountFor(quote.supportedLiving.total), recurring: { interval: annual ? 'year' : 'month' } }, quantity: 1 });
     }
     if (quote.homecare && !quote.homecare.quote && quote.homecare.total) {
-      newItems.push({ price_data: { currency: 'gbp', product_data: { name: `Homecare — ${quote.homecare.clientCount} clients, ${quote.homecare.branchCount} branch${quote.homecare.branchCount === 1 ? '' : 'es'}${annual ? ' (annual prepayment)' : ''}` }, unit_amount: await amountFor(quote.homecare.total), recurring: { interval: annual ? 'year' : 'month' } }, quantity: 1 });
+      const product = await stripe.products.create({ name: `Homecare — ${quote.homecare.clientCount} clients, ${quote.homecare.branchCount} branch${quote.homecare.branchCount === 1 ? '' : 'es'}${annual ? ' (annual prepayment)' : ''}` });
+      newItems.push({ price_data: { currency: 'gbp', product: product.id, unit_amount: await amountFor(quote.homecare.total), recurring: { interval: annual ? 'year' : 'month' } }, quantity: 1 });
     }
     const updated = await stripe.subscriptions.update(c.stripe_subscription_id, {
       items: newItems,
