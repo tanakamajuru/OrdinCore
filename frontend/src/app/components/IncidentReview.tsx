@@ -50,7 +50,7 @@ const DRAFT_KEYS = [
 // fields on the same incident_reviews round (migration 220).
 const INVESTIGATION_KEYS = ["investigation_remit", "checks_undertaken", "investigation_findings"] as const;
 const FOLLOWUP_KEYS = ["meeting_referral_details", "latest_instructions"] as const;
-const PROGRESS_DIRECTIONS = ["Improving", "Stable", "Deteriorating", "Unclear"] as const;
+const PROGRESS_DIRECTIONS = ["Improving", "Stable", "Deteriorating", "No material change", "Unclear"] as const;
 
 const FIELD_LABELS: Record<string, string> = {
   facts: "Facts",

@@ -81,7 +81,7 @@ const DRAFT_FIELDS = [
   'investigation_remit', 'checks_undertaken', 'investigation_findings',
   'progress_direction', 'person_views', 'meeting_referral_details', 'latest_instructions',
 ];
-const PROGRESS_DIRECTIONS = ['Improving', 'Stable', 'Deteriorating', 'Unclear'];
+const PROGRESS_DIRECTIONS = ['Improving', 'Stable', 'Deteriorating', 'No material change', 'Unclear'];
 
 async function fetchActionsForIncident(incidentId: string, companyId: string) {
   return (await query(
@@ -290,8 +290,12 @@ export const incidentReviewsService = {
       }
     }
     if (!sets.length) return review;
+    // Stage 06, Governance Timeline / Case Review Forms dev plans (15 Dec 2026): bump
+    // draft_revision on every successful save so clients can start round-tripping it, ahead of
+    // a later stage that actually enforces it as a stale-draft guard (migration 229 adds the
+    // column; see that file for why enforcement itself is deliberately not switched on yet).
     const updated = (await query(
-      `UPDATE incident_reviews SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      `UPDATE incident_reviews SET ${sets.join(', ')}, draft_revision = draft_revision + 1, updated_at = NOW() WHERE id = $1 RETURNING *`,
       params
     )).rows[0];
     return updated;
