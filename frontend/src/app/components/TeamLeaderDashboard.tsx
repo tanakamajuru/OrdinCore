@@ -1,3 +1,4 @@
+import { AssurancePanel } from "./AssurancePanel";
 import { useState, useEffect } from "react";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
 import { TeamBriefBanner } from "./TeamBriefBanner";
@@ -193,6 +194,7 @@ export function TeamLeaderDashboard() {
         {/* Chapter 2 — the day's Team Brief from the RM's Daily Governance Review. */}
         <PilotFeedbackCard />
         <TeamBriefBanner />
+        <AssurancePanel />
         {/* Header */}
         <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4 mb-6">
           <div>

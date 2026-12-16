@@ -1,3 +1,4 @@
+import { FindingEditor } from "./AssurancePanel";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
@@ -23,6 +24,7 @@ export function ServiceReviewRollup() {
   const [week, setWeek] = useState<string>(() => new URLSearchParams(window.location.search).get("weekEnding") || "");
   const [loading, setLoading] = useState(true);
   const [rollup, setRollup] = useState<any>(null);
+  const [items,setItems]=useState<any[]>([]);
   const [signing, setSigning] = useState(false);
   const [conclusion, setConclusion] = useState("");
   const [rationale, setRationale] = useState("");
@@ -43,9 +45,12 @@ export function ServiceReviewRollup() {
 
   // Finding O: provider-level sign-off, keyed off the resolved week.
   useEffect(() => {
+    setItems([]);setConclusion("");setRationale("");setRollup(null);
     const wk = data?.week_ending;
     if (!wk) { setRollup(null); return; }
-    apiClient.get(`/weekly-reviews/rollup?week_ending=${wk}`).then((r: any) => setRollup(r.data || null)).catch(() => setRollup(null));
+    let current = true;
+    apiClient.get(`/weekly-reviews/rollup?week_ending=${wk}`).then((r: any) => { if(current) setRollup(r.data || null); }).catch(() => { if(current) setRollup(null); });
+    return () => { current=false; };
   }, [data?.week_ending]);
 
   const signProvider = async () => {
@@ -54,7 +59,7 @@ export function ServiceReviewRollup() {
     if (!rationale.trim()) { toast.error("Record an evidence-based rationale."); return; }
     setSigning(true);
     try {
-      await apiClient.post(`/weekly-reviews/rollup/sign`, { week_ending: data.week_ending, position: conclusion, statement: rationale.trim(), rationale: rationale.trim() });
+      await apiClient.post(`/weekly-reviews/rollup/sign`, { week_ending: data.week_ending, position: conclusion, findings: {items}, statement: rationale.trim(), rationale: rationale.trim() });
       toast.success("Provider assurance decision recorded.");
       setConclusion(""); setRationale("");
       const r: any = await apiClient.get(`/weekly-reviews/rollup?week_ending=${data.week_ending}`);
@@ -100,7 +105,7 @@ export function ServiceReviewRollup() {
           {data?.weeks?.length > 0 && (
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Week ending</label>
-              <select value={data.week_ending || ""} onChange={(e) => setWeek(e.target.value)} className="px-3 py-2 border border-border rounded-lg bg-background text-sm">
+              <select disabled={signing} value={data.week_ending || ""} onChange={(e) => setWeek(e.target.value)} className="px-3 py-2 border border-border rounded-lg bg-background text-sm">
                 {data.weeks.map((w: string) => <option key={w} value={w}>{fmtWeek(w)}</option>)}
               </select>
             </div>
@@ -147,6 +152,7 @@ export function ServiceReviewRollup() {
                     </select>
                     <label className="block text-xs font-medium text-foreground mb-1">Evidence-based rationale</label>
                     <textarea value={rationale} onChange={(e) => setRationale(e.target.value)} rows={3} placeholder="Summarise the evidence supporting this provider-level assurance conclusion." className="w-full px-3 py-2 border border-border rounded-lg bg-background text-sm mb-2" />
+                    <FindingEditor sites={rollup.sites} items={items} setItems={setItems} conclusion={conclusion}/>
                     <button onClick={signProvider} disabled={signing} className="text-sm px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40">{signing ? "Recording…" : "Record assurance decision"}</button>
                   </div>
                 )}

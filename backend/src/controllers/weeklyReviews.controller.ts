@@ -123,7 +123,7 @@ export class WeeklyReviewsController {
   async signProviderRollup(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;
-      const data = await weeklyReviewsService.signProviderRollup(company_id, String(req.body.week_ending || ''), req.user!.user_id, req.body);
+      const data = await weeklyReviewsService.signProviderRollup(company_id, String(req.body.week_ending || ''), req.user!.user_id, req.body, req.user!.role);
       return res.json({ success: true, data });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to sign provider roll-up';

@@ -5,7 +5,30 @@ import { requireTenant } from '../middleware/tenant.middleware';
 
 import { requireRole } from '../middleware/role.middleware';
 
+import { getClient } from '../config/database';
+import { normaliseRole } from '../middleware/role.middleware';
+import { changeFinding, listFindings, FindingError } from '../services/riFindings';
+import type { RequestHandler } from 'express';
 const router = Router();
+const findingsHandler: RequestHandler = async (req,res) => {
+  const auth=req.user!;
+  if(!auth.company_id){res.status(403).json({success:false,message:'Provider required'});return}
+  const actor={...auth,company_id:auth.company_id,role:normaliseRole(auth.role)};
+  let client;
+  try {
+    client=await getClient();
+    await client.query('BEGIN');
+    const data=req.method==='GET'?await listFindings(client,actor):await changeFinding(client,actor,String(req.params.id),req.body);
+    await client.query('COMMIT');
+    res.json({success:true,data:data??{}});
+  }catch(error){
+    if(client)await client.query('ROLLBACK').catch(()=>{});
+    res.status(error instanceof FindingError?400:500).json({success:false,message:error instanceof FindingError?error.message:'Assurance operation failed.'});
+  }finally{client?.release()}
+};
+router.get('/assurance-items',requireAuth,requireTenant,findingsHandler);
+router.post('/assurance-items/:id',requireAuth,requireTenant,requireRole('DIRECTOR','RESPONSIBLE_INDIVIDUAL','REGISTERED_MANAGER'),findingsHandler);
+
 
 // "Show the work first" — every service's status for the current reporting period. Registered
 // before the /:id routes so the static path is not captured as an id.

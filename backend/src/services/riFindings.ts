@@ -1,0 +1,363 @@
+import type { PoolClient } from "pg";
+type DB = Pick<PoolClient, "query">;
+export type Actor = {
+  company_id: string;
+  user_id: string;
+  role: string;
+  assigned_house_ids?: string[];
+};
+const RI = "RESPONSIBLE_INDIVIDUAL",
+  D = "DIRECTOR",
+  RM = "REGISTERED_MANAGER";
+const leadership = (u: Actor) =>
+  [RI, D, "ADMIN", "SUPER_ADMIN"].includes(u.role);
+export class FindingError extends Error {}
+function check(
+  ok: unknown,
+  msg = "This operation is unavailable. Refresh the record.",
+): asserts ok {
+  if (!ok) throw new FindingError(msg);
+}
+function value(s: unknown) {
+  check(
+    typeof s === "string" && s.trim() && s.length <= 5000,
+    "Enter a description of up to 5,000 characters.",
+  );
+  return s.trim();
+}
+function uuid(s: any) {
+  check(
+    typeof s === "string" &&
+      /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(s),
+    "Choose a valid record.",
+  );
+  return s;
+}
+async function date(db: DB, s: string) {
+  check(
+    typeof s === "string" &&
+      /^\d{4}-\d\d-\d\d$/.test(s) &&
+      Number.isFinite(Date.parse(s)) &&
+      new Date(s).toISOString().slice(0, 10) === s,
+    "Choose a valid deadline.",
+  );
+  check(
+    (
+      await db.query(
+        "SELECT $1::date >= (now() AT TIME ZONE 'Europe/London')::date AS ok",
+        [s],
+      )
+    ).rows[0].ok,
+    "Deadline cannot be in the past.",
+  );
+  return s;
+}
+const peopleSQL = `SELECT u.id,concat_ws(' ',u.first_name,u.last_name) AS name,r.capacity,
+ u.can_view_all_houses AS wide,ARRAY(SELECT house_id FROM user_houses WHERE user_id=u.id UNION SELECT id FROM houses WHERE manager_id=u.id AND company_id=u.company_id AND NOT EXISTS(SELECT 1 FROM user_houses WHERE user_id=u.id)) AS houses
+ FROM users u CROSS JOIN (VALUES ('DIRECTOR'),('REGISTERED_MANAGER')) r(capacity)
+ WHERE u.company_id=$1 AND u.status='active' AND
+ (EXISTS(SELECT 1 FROM user_roles ur WHERE ur.user_id=u.id AND ur.role::text=r.capacity)
+ OR (u.role::text=r.capacity AND NOT EXISTS(SELECT 1 FROM user_roles ur WHERE ur.user_id=u.id)))`;
+function eligible(
+  people: any[],
+  id: string,
+  role: string,
+  house: string | null,
+) {
+  check(
+    people.some(
+      (p) =>
+        p.id === id &&
+        p.capacity === role &&
+        (role === D || (house && (p.wide || p.houses.includes(house)))),
+    ),
+    "Choose an active Director or an eligible service manager.",
+  );
+  return id;
+}
+async function notify(db: DB, company: string, id: string) {
+  await db.query(
+    `INSERT INTO notifications(id,company_id,user_id,type,title,body,data)
+ VALUES(gen_random_uuid(),$1,$2,'ri_assurance','Weekly assurance','Check your assurance panel for an update.','{}')`,
+    [company, id],
+  );
+}
+async function event(
+  db: DB,
+  f: any,
+  actor: string,
+  role: string,
+  decision: string,
+  note: string,
+) {
+  await db.query(
+    "INSERT INTO ri_finding_events(finding_id,version,actor,capacity,decision,note,snapshot) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    [f.id, f.version, actor, role, decision, note, JSON.stringify(f)],
+  );
+}
+async function escalation(db: DB, co: string, h: string | null, id: string) {
+  check(
+    (
+      await db.query(
+        `SELECT 1 FROM canonical_escalation_state_v WHERE company_id=$1 AND house_id IS NOT DISTINCT FROM $2::uuid AND id=$3 AND is_open`,
+        [co, h, uuid(id)],
+      )
+    ).rowCount,
+    "Choose an open escalation in the same scope.",
+  );
+  return id;
+}
+export async function createFindings(
+  db: DB,
+  co: string,
+  actor: string,
+  sign: any,
+  sites: any[],
+  draft: any,
+  position: string,
+  capacity: string,
+) {
+  const items = draft?.items ?? [];
+  check(
+    Array.isArray(items) &&
+      items.length <= 50 &&
+      items.every(
+        (x) => x && ["Request", "Recognition", "Learning"].includes(x.kind),
+      ),
+    "Invalid findings.",
+  );
+  const requests = items.filter((x) => x.kind === "Request");
+  check(
+    position === "Assured" || requests.length,
+    "Add at least one response request.",
+  );
+  check(
+    position !== "Not assured" || requests.some((x) => x.escalation_id),
+    "Link an open formal escalation.",
+  );
+  const people = (await db.query(peopleSQL, [co])).rows;
+  const recipients = new Set<string>();
+  if (!items.length)
+    people.filter((p) => p.capacity === D).forEach((p) => recipients.add(p.id));
+  for (const x of items) {
+    const site = sites.find((s) => s.house_id === x.house_id);
+    const request = x.kind === "Request";
+    check(
+      site || (!x.house_id && request),
+      "Choose an included service for this item.",
+    );
+    const h = site?.house_id ?? null;
+    const director = eligible(people, x.director_id, D, h);
+    const owner = x.owner_id ? eligible(people, x.owner_id, RM, h) : null;
+    check(request || owner, "Choose a manager to approve team wording.");
+    const esc =
+      request && x.escalation_id
+        ? await escalation(db, co, h, x.escalation_id)
+        : null;
+    if (request && x.action_id)
+      check(
+        (
+          await db.query(
+            "SELECT 1 FROM risk_actions WHERE company_id=$1 AND house_id=$2 AND id=$3",
+            [co, h, uuid(x.action_id)],
+          )
+        ).rowCount,
+        "Invalid action scope.",
+      );
+    const f = (
+      await db.query(
+        `INSERT INTO ri_findings(company_id,signoff_id,house_id,review_id,director_id,owner_id,kind,question,expected,due,stage,escalation_id,action_id)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *,due::text AS due`,
+        [
+          co,
+          sign.id,
+          h,
+          site?.review_id ?? null,
+          director,
+          owner,
+          x.kind,
+          value(x.question),
+          request ? value(x.expected) : "",
+          request ? await date(db, x.due) : null,
+          request ? "Response" : "Brief review",
+          esc,
+          (request && x.action_id) || null,
+        ],
+      )
+    ).rows[0];
+    await event(db, f, actor, capacity, "Created", "");
+    recipients.add(director);
+    if (owner) recipients.add(owner);
+  }
+  for (const id of recipients) await notify(db, co, id);
+}
+function choices(u: Actor, f: any) {
+  const director = u.role === D && u.user_id === f.director_id;
+  const rm =
+    u.role === RM &&
+    u.user_id === f.owner_id &&
+    u.assigned_house_ids?.includes(f.house_id);
+  const ri = u.role === RI;
+  const a: string[] = [];
+  if (f.stage === "Response" && (rm || director)) a.push("Submit");
+  if (f.stage === "Director review" && director) a.push("Validate", "Return");
+  if (f.stage === "RI review" && ri)
+    a.push("Accept", "Request evidence", "Return for action", "Escalate");
+  if (["Response", "Brief review"].includes(f.stage) && director && f.house_id)
+    a.push("Delegate");
+  if (["Response", "Director review", "Brief review"].includes(f.stage) && ri)
+    a.push("Change Director");
+  if (f.stage === "Brief review" && rm) a.push("Publish", "Withhold");
+  if (rm && !f.learning_id && f.review_id) a.push("Link learning");
+  return a;
+}
+export async function listFindings(db: DB, u: Actor) {
+  const co = u.company_id;
+  check(co);
+  const houses = u.assigned_house_ids || [];
+  if (["TEAM_LEADER", "SUPPORT_WORKER"].includes(u.role)) {
+    const briefs = (
+      await db.query(
+        `SELECT f.id,h.name AS house,f.published_text,e.recorded_at FROM ri_findings f JOIN houses h ON h.id=f.house_id AND h.company_id=f.company_id JOIN ri_finding_events e ON e.finding_id=f.id AND e.decision='Publish' WHERE f.company_id=$1 AND f.house_id=ANY($2::uuid[]) AND f.stage='Published' ORDER BY e.recorded_at DESC`,
+        [co, houses],
+      )
+    ).rows;
+    return { briefs };
+  }
+  check(leadership(u) || u.role === RM);
+  const admin = leadership(u);
+  const rows = (
+    await db.query(
+      `SELECT f.*,f.due::text AS due,h.name AS house,s.week_ending::text AS week,s.acknowledged_by AS signer,
+ CASE WHEN $2 THEN s.position END AS conclusion,CASE WHEN $2 THEN s.rationale END AS rationale,
+ concat_ws(' ',d.first_name,d.last_name) AS director,concat_ws(' ',m.first_name,m.last_name) AS owner,
+ (f.stage='Response' AND f.due<(now() AT TIME ZONE 'Europe/London')::date) AS overdue,
+ (SELECT jsonb_agg(jsonb_build_object('actor',concat_ws(' ',a.first_name,a.last_name),'role',e.capacity,'at',e.recorded_at,'decision',e.decision,'note',e.note,'state',e.snapshot) ORDER BY e.version)
+ FROM ri_finding_events e JOIN users a ON a.id=e.actor WHERE e.finding_id=f.id) AS history
+ FROM ri_findings f JOIN provider_review_signoffs s ON s.id=f.signoff_id AND s.company_id=f.company_id
+ JOIN users d ON d.id=f.director_id LEFT JOIN users m ON m.id=f.owner_id LEFT JOIN houses h ON h.id=f.house_id
+ WHERE f.company_id=$1 AND ($2::boolean OR (f.owner_id=$3 AND f.house_id=ANY($4::uuid[])))
+ ORDER BY overdue DESC NULLS LAST,f.due,s.week_ending DESC`,
+      [co, admin, u.user_id, houses],
+    )
+  ).rows;
+  const people = admin ? (await db.query(peopleSQL, [co])).rows : [];
+  const escalations = admin
+    ? (
+        await db.query(
+          "SELECT id,house_id,reason FROM canonical_escalation_state_v WHERE company_id=$1 AND is_open ORDER BY created_at DESC",
+          [co],
+        )
+      ).rows
+    : [];
+  const actions = admin
+    ? (
+        await db.query(
+          "SELECT id,house_id,title FROM risk_actions WHERE company_id=$1 AND house_id IS NOT NULL ORDER BY created_at DESC",
+          [co],
+        )
+      ).rows
+    : [];
+  return {
+    people,
+    escalations,
+    actions,
+    rows: rows.map((f) => ({ ...f, choices: choices(u, f) })),
+  };
+}
+export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
+  const co = u.company_id;
+  check(co);
+  const f = (
+    await db.query(
+      `SELECT f.*,f.due::text AS due,s.acknowledged_by AS signer FROM ri_findings f JOIN provider_review_signoffs s ON f.signoff_id=s.id AND s.company_id=f.company_id WHERE f.company_id=$1 AND f.id=$2 FOR UPDATE OF f`,
+      [co, uuid(id)],
+    )
+  ).rows[0];
+  check(
+    f && b && f.version === b.version && choices(u, f).includes(b.decision),
+  );
+  const action = b.decision,
+    note = value(b.note);
+  let who = f.director_id;
+  switch (action) {
+    case "Submit":
+      if (u.role === D) {
+        f.stage = "RI review";
+        who = f.signer;
+      } else f.stage = "Director review";
+      break;
+    case "Validate":
+      f.stage = "RI review";
+      who = f.signer;
+      break;
+    case "Accept":
+      f.stage = "Accepted";
+      break;
+    case "Escalate":
+      f.escalation_id = await escalation(db, co, f.house_id, b.escalation_id);
+    // fall through
+    case "Return":
+    case "Request evidence":
+    case "Return for action":
+      f.stage = "Response";
+      f.due = await date(db, b.due);
+      break;
+    case "Change Director":
+      f.director_id = who = eligible(
+        (await db.query(peopleSQL, [co])).rows,
+        b.person,
+        D,
+        f.house_id,
+      );
+      break;
+    case "Delegate":
+      f.owner_id = eligible(
+        (await db.query(peopleSQL, [co])).rows,
+        b.person,
+        RM,
+        f.house_id,
+      );
+      break;
+    case "Publish":
+      f.stage = "Published";
+      f.published_text = note;
+      break;
+    case "Withhold":
+      f.stage = "Withheld";
+      break;
+    case "Link learning":
+      check(
+        (
+          await db.query(
+            "SELECT 1 FROM learning_records WHERE company_id=$1 AND house_id=$2 AND source_type='WEEKLY_REVIEW' AND source_id=$3 AND id=$4",
+            [co, f.house_id, f.review_id, uuid(b.learning_id)],
+          )
+        ).rowCount,
+        "Learning must belong to the same service review.",
+      );
+      f.learning_id = b.learning_id;
+      break;
+    default:
+      throw new FindingError("Unknown decision.");
+  }
+  const updated = (
+    await db.query(
+      `UPDATE ri_findings SET version=version+1,stage=$3,due=$4,director_id=$5,owner_id=$6,escalation_id=$7,learning_id=$8,published_text=$9 WHERE company_id=$1 AND id=$2 RETURNING *,due::text AS due`,
+      [
+        co,
+        id,
+        f.stage,
+        f.due,
+        f.director_id,
+        f.owner_id,
+        f.escalation_id,
+        f.learning_id,
+        f.published_text,
+      ],
+    )
+  ).rows[0];
+  await event(db, updated, u.user_id, u.role, action, note);
+  for (const recipient of new Set([who, f.owner_id]))
+    if (recipient && recipient !== u.user_id) await notify(db, co, recipient);
+}

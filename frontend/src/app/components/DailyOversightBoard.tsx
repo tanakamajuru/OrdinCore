@@ -1,3 +1,4 @@
+import { AssurancePanel } from "./AssurancePanel";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChevronRight, RefreshCw, Search, Users, CheckCircle2, Info, Plus } from "lucide-react";
@@ -468,6 +469,7 @@ export function DailyOversightBoard() {
       {ConfirmModal}
       <RoleBasedNavigation />
       <div className="p-6 lg:px-10 pt-24 max-w-[1400px] mx-auto space-y-6">
+        <AssurancePanel />
 
         {/* Header + one service/date bar (RM Daily Oversight redesign, 8 Dec 2026, item 2):
             selectedHouseId/reviewDate already live here in the parent, so this is the single

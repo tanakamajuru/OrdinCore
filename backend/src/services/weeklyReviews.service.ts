@@ -1,4 +1,5 @@
-import { query } from '../config/database';
+import { createFindings, FindingError } from './riFindings';
+import { getClient, query } from '../config/database';
 import { normalizeWeekEnding, normalizeWeekEndingSafe, formatWeekEndingUK } from '../utils/weekEnding';
 import { assertIndependent } from '../utils/separationOfDuties';
 import { v4 as uuidv4 } from 'uuid';
@@ -1285,7 +1286,7 @@ export class WeeklyReviewsService {
   // Point 2 (save decision + evidence together): included_service_ids, validated_weekly_review_ids,
   // evidence_totals_snapshot and snapshot_taken_at are captured from the SAME rollup read used to
   // pass the readiness gate, and inserted in the same statement as the decision.
-  async signProviderRollup(company_id: string, week_ending_in: string, user_id: string, dto: { position?: string; statement?: string; rationale?: string; linked_followup_refs?: unknown[] }) {
+  async signProviderRollup(company_id: string, week_ending_in: string, user_id: string, dto: { position?: string; statement?: string; rationale?: string; linked_followup_refs?: unknown[]; findings?: unknown }, capacity = "RESPONSIBLE_INDIVIDUAL") {
     const week_ending = normalizeWeekEnding(week_ending_in);
     const rollup = await this.providerRollup(company_id, week_ending);
     const me = (await query(`SELECT first_name || ' ' || last_name AS name, role FROM users WHERE id = $1`, [user_id])).rows[0] || {};
@@ -1322,7 +1323,11 @@ export class WeeklyReviewsService {
     const validatedReviewIds = rollup.sites.map((s: any) => s.review_id).filter(Boolean);
     const linkedFollowupRefs = JSON.stringify(Array.isArray(dto.linked_followup_refs) ? dto.linked_followup_refs : []);
 
-    const res = await query(
+    const client = await getClient();
+    let res;
+    try {
+      await client.query('BEGIN');
+      res = await client.query(
       `INSERT INTO provider_review_signoffs
          (company_id, week_ending, position, acknowledged_by, acknowledged_by_name, acknowledged_at, statement,
           rationale, included_service_ids, validated_weekly_review_ids, evidence_totals_snapshot,
@@ -1337,6 +1342,15 @@ export class WeeklyReviewsService {
       ]
     );
     if (!res.rows[0]) throw new Error('The provider position for this week is already signed and immutable.');
+
+      await createFindings(client, company_id, user_id, res.rows[0], rollup.sites, dto.findings, position, capacity);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      if (error instanceof FindingError || (error instanceof Error && error.message.includes('already signed'))) throw error;
+      logger.error('Provider assurance transaction failed', error);
+      throw new Error('Unable to save the weekly assurance and its findings.');
+    } finally { client.release(); }
 
     // Governance Audit Log: record the sign-off event (provider, week, signer, timestamp,
     // conclusion, record reference). Best-effort — must never unwind the committed sign-off.

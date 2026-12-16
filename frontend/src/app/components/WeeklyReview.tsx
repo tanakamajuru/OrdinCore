@@ -1,3 +1,4 @@
+import { AssurancePanel } from "./AssurancePanel";
 import { useState, useEffect } from "react";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -477,6 +478,7 @@ export function WeeklyReview() {
     <div className="min-h-screen bg-background">
       <RoleBasedNavigation />
       <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
+        <AssurancePanel />
         <div className="flex items-center gap-3 mb-5">
           <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
           <div>
@@ -547,6 +549,7 @@ export function WeeklyReview() {
       <div className="min-h-screen bg-background">
         <RoleBasedNavigation />
         <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
+          <AssurancePanel />
           <button onClick={() => navigate("/weekly-review")} className="text-sm text-primary hover:underline mb-4 inline-flex items-center gap-1"><ArrowLeft size={14} /> All reviews</button>
           <div className="flex items-center gap-3 mb-5">
             <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
@@ -585,6 +588,7 @@ export function WeeklyReview() {
         <div className="min-h-screen bg-background">
           <RoleBasedNavigation />
           <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
+            <AssurancePanel />
             <div className="flex items-center gap-3 mb-5">
               <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>
               <div>
@@ -617,6 +621,7 @@ export function WeeklyReview() {
         {ConfirmModal}
         <RoleBasedNavigation />
         <div className="w-full pt-28 p-6 max-w-3xl mx-auto">
+          <AssurancePanel />
           <button onClick={() => navigate(-1)} className="text-sm text-primary hover:underline mb-4 inline-flex items-center gap-1"><ArrowLeft size={14} /> Back</button>
           <div className="flex items-center gap-3 mb-5">
             <div className="p-3 bg-primary/10 rounded-lg text-primary"><Shield size={22} /></div>

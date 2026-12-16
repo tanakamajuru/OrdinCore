@@ -1,3 +1,4 @@
+import { AssurancePanel } from "./AssurancePanel";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { AlertTriangle, CheckCircle2, ChevronRight, Clock3, ListChecks, RefreshCw, ShieldCheck } from 'lucide-react';
@@ -96,6 +97,7 @@ export function MyWork(){
   return <div className="min-h-screen bg-background">
     <RoleBasedNavigation/>
     <div className="p-5 lg:px-10 pt-24 max-w-5xl mx-auto">
+        <AssurancePanel />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><div className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Guided Work</div><h1 className="text-3xl font-bold text-foreground mt-1">{firstName?`${firstName}, `:''}here's what needs you.</h1><p className="text-muted-foreground mt-2">Ordin Core is showing the next work derived from existing governance records. No separate task lifecycle is created here.</p></div>
         <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { AssurancePanel } from "./AssurancePanel";
 import { useState, useEffect } from "react";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
 import { useNavigate } from "react-router";
@@ -327,6 +328,7 @@ export function ResponsibleIndividualDashboard() {
         </div>
 
         <ProviderWeeklyAssuranceCard />
+        <AssurancePanel />
 
         {assuranceSummary && (() => {
           const stateTone: Record<string, string> = {

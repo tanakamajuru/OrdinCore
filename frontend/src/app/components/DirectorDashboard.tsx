@@ -1,3 +1,4 @@
+import { AssurancePanel } from "./AssurancePanel";
 import { useState, useEffect } from "react";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
 import { useNavigate } from "react-router";
@@ -335,6 +336,7 @@ export function DirectorDashboard() {
       <div className="px-6 pt-20"><CanonicalEvidenceStrip summary={evidenceSummary} compact /></div>
       <div className="p-6 max-w-[1500px]">
         <PilotFeedbackCard />
+        <AssurancePanel />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Director Dashboard</h1>
