@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { matches, lookup } from "./reviewV3";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import {
   Activity,
@@ -81,22 +82,34 @@ export function SignalCaptureForm() {
   // reset the domain/signal selection when the service changes.
   useEffect(() => { loadDomains(form.service_id); }, [form.service_id]);
 
+  const domainRequest=useRef(0);
+  const [search,setSearch]=useState("");
   const loadDomains = async (serviceId?: string) => {
+    const ticket=++domainRequest.current;
+    setSearch("");
+    setDomains([]);
     try {
       const qs = serviceId ? `?house_id=${serviceId}` : '';
       const res = await apiClient.get(`/governance/domains${qs}`);
+      if(ticket!==domainRequest.current) return;
       const list = (res as any).data?.domains || [];
       setDomains(Array.isArray(list) ? list : []);
       // If the previously chosen domain is not in the new (sector) library, clear it.
       setForm(prev => (prev.governance_domain && !list.some((d: any) => d.name === prev.governance_domain))
         ? { ...prev, governance_domain: '', signal_label: '' } : prev);
     } catch {
-      setDomains([]);
+      if(ticket===domainRequest.current) setDomains([]);
     }
   };
 
   const selectedDomain = domains.find(d => d.name === form.governance_domain);
   const selectedSignalMeta = selectedDomain?.signalsMeta?.find(s => s.label === form.signal_label);
+  const suggestions=search.trim()?domains.flatMap(d=>{
+    const labels=d.signalsMeta?.length?d.signalsMeta:d.signals.map(label=>({label,display_signal:label}));
+    return labels.filter(item=>matches(search,d.name,item.label,item.display_signal||""))
+      .map(item=>({theme:d.name,label:item.label,shown:item.display_signal||item.label,
+        title:d.display_theme||d.name}));
+  }):[];
   const isOtherSignal = form.signal_label === OTHER_SIGNAL_LABEL;
 
   // Group themes for the dropdown. When the presentation overlay supplies plain-language
@@ -178,6 +191,9 @@ export function SignalCaptureForm() {
       && descriptionOk && !!form.immediate_action.trim();
 
   const handleSubmit = async () => {
+    if(isPositive && /safeguard/i.test(form.governance_domain)){
+      toast.error("Use the safeguarding route for this theme."); return;
+    }
     if (!isValid) {
       toast.error(isPositive
         ? 'Complete the service, theme and a factual description of the progress observed.'
@@ -189,8 +205,8 @@ export function SignalCaptureForm() {
       await apiClient.post('/pulses', {
         service_id: form.service_id,
         governance_domain: form.governance_domain,
-        signal_label: form.signal_label || undefined,
-        suggested_signal_label: isOtherSignal ? form.suggested_signal_label.trim() : undefined,
+        signal_label: isPositive ? undefined : form.signal_label || undefined,
+        suggested_signal_label: !isPositive && isOtherSignal ? form.suggested_signal_label.trim() : undefined,
         // Keep legacy category populated for back-compat dashboards.
         category: form.governance_domain,
         // §3 "Separate calculations" relies on signal_type='Positive signal' being set — see
@@ -237,7 +253,11 @@ export function SignalCaptureForm() {
                 <p className="text-sm font-medium text-foreground">Area of progress</p>
                 <p className="text-xs text-muted-foreground">Recording positive progress, not a concern — no severity needed.</p>
               </div>
-              <button type="button" onClick={() => setIsPositive((p) => !p)}
+              <button type="button" onClick={() => {
+                setSearch("");
+                setForm(prev=>({...prev,signal_label:"",suggested_signal_label:"",severity:""}));
+                setIsPositive(p=>!p);
+              }}
                 data-active={isPositive}
                 className="w-11 h-6 rounded-full border border-border bg-muted data-[active=true]:bg-emerald-600 relative transition-colors shrink-0">
                 <span className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white transition-transform ${isPositive ? 'translate-x-5' : ''}`} />
@@ -249,7 +269,12 @@ export function SignalCaptureForm() {
               <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Service</label>
               <select
                 value={form.service_id}
-                onChange={e => set('service_id', e.target.value)}
+                onChange={e => {
+                  const service_id=e.target.value;
+                  setDomains([]);setSearch("");setIsPositive(false);
+                  setForm(prev=>({...prev,service_id,governance_domain:"",signal_label:"",suggested_signal_label:"",
+                    description:"",related_person:"",service_user_id:"",immediate_action:"",severity:""}));
+                }}
                 className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="" disabled>Select a service…</option>
@@ -258,6 +283,28 @@ export function SignalCaptureForm() {
             </div>
           </div>
 
+          {form.service_id && !isPositive && <div className="space-y-2">
+            <label className="block text-sm font-medium">Find a signal in this service
+              <input type="search" value={search} onChange={e=>setSearch(e.target.value)}
+                placeholder="Try late, second carer, medication or supervision"
+                className="mt-1 p-3 rounded-lg border w-full"/>
+            </label>
+            {search.trim() && <div className="max-h-52 overflow-auto">
+              {suggestions.map(hit=><button key={JSON.stringify([hit.theme,hit.label])}
+                type="button" className="block text-left w-full p-2 border-b hover:bg-muted"
+                onClick={()=>{
+                  setForm(prev=>({...prev,governance_domain:hit.theme,signal_label:hit.label,suggested_signal_label:"",severity:""}));
+                  setSearch("");
+                }}>{hit.shown} · {hit.title}</button>)}
+              {!suggestions.length && <p>No active match. Use the theme picker for another concern.</p>}
+            </div>}
+            {/paint|decorat|appliance|washer|washing machine|furniture|repair/i.test(search) &&
+              <p>Safe routine repair? Update the maintenance job. Record a concern if support or safety is affected. Follow the urgent procedure immediately for danger.</p>}
+            {/audit|folder|meeting|supervision/i.test(search) &&
+              <p>Completing allocated work? Update the original action. Record any unresolved concern separately.</p>}
+            {lookup(form.governance_domain,form.signal_label)?.[3]==="E" &&
+              <p>Progress only? Use the positive progress switch above. Keep concerns on their usual route.</p>}
+          </div>}
           {/* Governance Theme (grouped by the six governance pillars) */}
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Governance Theme</label>
