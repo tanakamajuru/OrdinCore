@@ -71,6 +71,12 @@ export function GovernanceTimeline() {
   // (empty timeline) looked identical to "nothing happened" rather than "this view is locked to an
   // earlier point in time." ReconstructionReport.tsx already does this; mirrored here.
   const [frozenAt, setFrozenAt] = useState<string | null>(null);
+  // Stage 04B/04C, Governance Timeline dev plan (15 Dec 2026): a person-scoped case with no
+  // confirmed affected person returns only directly-linked evidence, flagged scope_unconfirmed.
+  // Export must be blocked on it too -- a restricted view that can still be downloaded as if it
+  // were the complete record is its own leak.
+  const [scopeUnconfirmed, setScopeUnconfirmed] = useState(false);
+  const [limitations, setLimitations] = useState<string[]>([]);
 
   useEffect(() => {
     console.log('GovernanceTimeline useEffect triggered');
@@ -107,6 +113,8 @@ export function GovernanceTimeline() {
         
         const timelineData = (timelineRes.data as any).data || (timelineRes.data as any) || {};
         setFrozenAt(timelineData.frozen ? (timelineData.frozen_at || null) : null);
+        setScopeUnconfirmed(!!timelineData.scope_unconfirmed);
+        setLimitations(Array.isArray(timelineData.limitations) ? timelineData.limitations : []);
         let timelineList: any[] = [];
         
         if (Array.isArray(timelineData)) {
@@ -140,6 +148,8 @@ export function GovernanceTimeline() {
         toast.error('Could not load the governance timeline.');
         setEvents([]);
         setFrozenAt(null);
+        setScopeUnconfirmed(false);
+        setLimitations([]);
         eventsLoadedRef.current = true;
       }
       
@@ -193,6 +203,7 @@ export function GovernanceTimeline() {
 
   // Export the reconstructed timeline as a CSV the user can download and attach to a report.
   const exportTimeline = () => {
+    if (scopeUnconfirmed) { toast.error('Export is blocked until this case\'s scope is confirmed.'); return; }
     if (!events.length) { toast.error('No timeline events to export.'); return; }
     const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const header = ['Timestamp', 'Type', 'Event', 'Detail', 'Actor', 'Role', 'Gap'];
@@ -372,6 +383,12 @@ export function GovernanceTimeline() {
                     This timeline was locked as part of a completed reconstruction on {new Date(frozenAt).toLocaleString('en-GB')}. It shows the evidence as it stood at that point — any risk, escalation or signal linked to this incident afterwards will not appear here unless the reconstruction is redone.
                   </div>
                 )}
+                {scopeUnconfirmed && (
+                  <div className="mb-4 p-3 bg-destructive/10 border border-destructive/40 rounded text-sm text-destructive">
+                    Scope unconfirmed. This case has no confirmed affected person, so only evidence directly linked to it is shown below — wider related history, CSV export and the reconstruction report are withheld until an authorised reviewer confirms who this case is about.
+                    {limitations.map((l, i) => <p key={i} className="mt-1 opacity-90">{l}</p>)}
+                  </div>
+                )}
                 {events.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground text-sm">
                     No governance timeline events are recorded for this incident.
@@ -436,45 +453,42 @@ export function GovernanceTimeline() {
 
           {/* Side Panel */}
           <div className="space-y-6">
-            {/* Oversight Summary */}
+            {/* Evidence Summary — Stage 04C, Governance Timeline dev plan (15 Dec 2026): this
+                card used to turn raw counts into judgements ("Documentation: Complete",
+                "Leadership oversight present", "Escalation discipline: present") -- a single
+                event or a zero count is not itself evidence that oversight was adequate, that
+                documentation was complete, or that nothing happened. Show the sourced counts and
+                say explicitly that this is not an adequacy assessment. */}
             <Card className="border border-border">
               <CardHeader>
-                <CardTitle className="text-lg">Oversight Summary</CardTitle>
+                <CardTitle className="text-lg">Evidence Summary</CardTitle>
               </CardHeader>
               <CardContent className="p-6">
                 <div className="space-y-3">
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Risk recognition</span>
-                    <span className="text-sm  text-foreground">
-                      {events.filter(e => e.sourceType === 'risk').length > 0 ? 'Early signal recorded' : 'No prior signals'}
-                    </span>
+                    <span className="text-sm text-muted-foreground">Risk events recorded</span>
+                    <span className="text-sm text-foreground">{events.filter(e => e.sourceType === 'risk').length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Escalation discipline</span>
-                    <span className="text-sm  text-foreground">
-                      {events.filter(e => e.sourceType === 'escalation').length > 0 ? 'Escalations present' : 'No escalations'}
-                    </span>
+                    <span className="text-sm text-muted-foreground">Escalation events recorded</span>
+                    <span className="text-sm text-foreground">{events.filter(e => e.sourceType === 'escalation').length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Leadership review</span>
-                    <span className="text-sm  text-foreground">
-                      {events.filter(e => e.sourceType === 'pulse').length > 0 ? 'Governance activities recorded' : 'No governance activities'}
-                    </span>
+                    <span className="text-sm text-muted-foreground">Governance signals recorded</span>
+                    <span className="text-sm text-foreground">{events.filter(e => e.sourceType === 'pulse').length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Documentation</span>
-                    <span className="text-sm  text-foreground">{events.length > 0 ? 'Complete' : 'Limited'}</span>
+                    <span className="text-sm text-muted-foreground">Gaps flagged</span>
+                    <span className="text-sm text-foreground">{events.filter(e => e.gapFlag).length}</span>
                   </div>
                 </div>
 
                 <div className="mt-4 p-3 bg-muted rounded border border-border">
-                  <div className="text-sm  text-foreground mb-1">Governance Interpretation</div>
+                  <div className="text-sm  text-foreground mb-1">Note</div>
                   <div className="text-sm text-muted-foreground">
                     {frozenAt
                       ? `Based on evidence as it stood when this reconstruction was locked (${new Date(frozenAt).toLocaleDateString('en-GB')}) — not necessarily the current state.`
-                      : events.length > 1 ?
-                      `Leadership oversight present with ${events.length - 1} pre-incident activities.` :
-                      'Limited oversight activities prior to incident.'}
+                      : 'Counts above reflect what was recorded and is attributable to this case. They are not an assessment of whether oversight, escalation or documentation was adequate — a low or zero count may mean nothing happened, or that a source was unavailable; see any limitation noted above.'}
                   </div>
                 </div>
               </CardContent>
@@ -539,8 +553,9 @@ export function GovernanceTimeline() {
               <CardContent className="p-6">
                 <div className="space-y-3">
                   <Button
-                    onClick={() => navigate(`/incidents/${incidentId}/report`)}
-                    className="w-full bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)]"
+                    onClick={() => scopeUnconfirmed ? toast.error('This case\'s scope is unconfirmed; the reconstruction report is withheld until it is confirmed.') : navigate(`/incidents/${incidentId}/report`)}
+                    disabled={scopeUnconfirmed}
+                    className="w-full bg-primary text-primary-foreground hover:bg-[var(--oc-cta-hover)] disabled:opacity-50"
                   >
                     <Download className="w-4 h-4 mr-2" />
                     Generate Reconstruction Report
@@ -548,7 +563,8 @@ export function GovernanceTimeline() {
                   <Button
                     variant="outline"
                     onClick={exportTimeline}
-                    className="w-full border-border hover:bg-primary hover:text-primary-foreground"
+                    disabled={scopeUnconfirmed}
+                    className="w-full border-border hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
                   >
                     <FileText className="w-4 h-4 mr-2" />
                     Export Timeline

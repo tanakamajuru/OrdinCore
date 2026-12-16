@@ -487,6 +487,25 @@ export const incidentsRepo = {
     // Sources that failed to load become explicit limitations (never a silent "no gap").
     const evidenceGaps: string[] = [];
 
+    // Governance Timeline dev plan (15 Dec 2026), Stage 04B "Enforce scope before counting or
+    // exporting". A person-scoped case without a confirmed affected person is a release blocker
+    // per the plan's "Immediate protection" directive: until a reviewer confirms who this case is
+    // actually about, no derived (house-wide) evidence is returned -- only events already
+    // directly linked to the incident record itself. This is deliberately a visible restriction,
+    // not a silent one: the caller sees scope_unconfirmed and an explicit limitation, and the
+    // frontend blocks CSV/PDF export on it (GovernanceTimeline.tsx).
+    if (incident.case_scope === 'Person' && !incident.scope_confirmed) {
+      const linkedOnly = [
+        ...(incident.linked_risks || []).map((r: any) => ({ source_type: 'risk', source_id: r.id, label: 'Risk Logged (directly linked)', detail: r.title, actor: 'Unknown', actor_role: 'Risk Manager', timestamp: incident.occurred_at, gap_flag: false })),
+        ...(incident.linked_escalations || []).map((e: any) => ({ source_type: 'escalation', source_id: e.id, label: 'Escalation Raised (directly linked)', detail: e.reason, actor: 'Unknown', actor_role: 'Manager', timestamp: incident.occurred_at, gap_flag: false })),
+      ];
+      return {
+        timeline: linkedOnly, metrics: {}, patterns: [], findings: [], recommendations: [],
+        limitations: ['Scope unconfirmed — this case has no confirmed affected person. Only evidence directly linked to this case is shown; wider related history is withheld until an authorised reviewer confirms scope.'],
+        frozen: false, scope_unconfirmed: true,
+      };
+    }
+
     // 27 Nov 2026 fix (developer brief, "Serious Incident Reconstruction" §01, confirmed live):
     // every house-wide query below pulled in EVERY resident's risks/escalations/signals within
     // 30 days, not just the incident's own client -- a medication incident for one resident
@@ -496,9 +515,19 @@ export const incidentsRepo = {
     // from the directory. Only tighten scoping when a client id is actually known; an incident
     // with no identified client (e.g. "no individual affected", or legacy free-text data)
     // keeps today's house-wide behaviour rather than silently hiding evidence it can't attribute.
-    const clientIds: string[] = (Array.isArray(incident.persons_involved) ? incident.persons_involved : [])
-      .filter((p: any) => p && p.type === 'client' && p.id)
-      .map((p: any) => p.id);
+    //
+    // Stage 04B: for a confirmed person-scoped case, use the reviewer-confirmed affected_person_ids
+    // rather than every persons_involved entry typed 'client' -- a witness or reporter can be
+    // recorded as type:'client' (another resident who saw the incident but wasn't affected by it)
+    // and must not widen scope just by being present on the case. affected_person_ids is the
+    // confirmed set; fall back to the old type:'client' derivation only when scope isn't
+    // Person-confirmed (Service-scoped or no-individual-affected cases, which this branch would
+    // not even reach if unconfirmed, per the gate above).
+    const clientIds: string[] = (incident.case_scope === 'Person' && incident.scope_confirmed && Array.isArray(incident.affected_person_ids) && incident.affected_person_ids.length > 0)
+      ? incident.affected_person_ids
+      : (Array.isArray(incident.persons_involved) ? incident.persons_involved : [])
+          .filter((p: any) => p && p.type === 'client' && p.id)
+          .map((p: any) => p.id);
 
     // 1. Get related risk events
     // Scoping fix: $5 always carries clientIds (possibly empty) so an incident with an
