@@ -163,7 +163,13 @@ export function SWRaiseSignalScreen() {
     }
   };
 
+  const [progress,setProgress]=useState(false);
+  useEffect(()=>setProgress(false),[domain,houseId]);
   const submit = async () => {
+    if(progress && (immediateAnswer!=='no' || signalLabel || /safeguard/i.test(domain) || what.trim().length<10)){
+      Alert.alert('Check progress entry','Use at least ten characters. For a concern or urgent action, turn off positive progress.');
+      return;
+    }
     if (!domain) { Alert.alert('Choose a theme', 'Select the governance theme this signal belongs to.'); return; }
     if (!what.trim()) { Alert.alert('Add what happened', 'A short, clear account is required.'); return; }
     if (!immediateAnswer) { Alert.alert('Immediate action?', 'Choose Yes or No for whether this needs immediate action — it is not assumed.'); return; }
@@ -174,7 +180,7 @@ export function SWRaiseSignalScreen() {
       category: domain,
       governance_domain: domain,
       signal_label: signalLabel || undefined,
-      signal_type: /safeguard/i.test(domain) ? 'Safeguarding' : 'Concern',
+      signal_type: progress ? 'Positive signal' : /safeguard/i.test(domain) ? 'Safeguarding' : 'Concern',
       requires_immediate_action: immediateAnswer === 'yes',
       client_submission_id: submissionId,
       description: what.trim(),
@@ -206,7 +212,13 @@ export function SWRaiseSignalScreen() {
           onChange={(v) => { setDomain(v); setSignalLabel(''); }} />
       </View>
 
-      {selectedTheme && signalMetas.length > 0 && (
+      {selectedTheme && !/safeguard/i.test(domain) && <Button
+        title={progress?'Positive progress selected · Change to concern':'Record positive progress only'}
+        tone={progress?'primary':'ghost'} onPress={()=>{
+          setSignalLabel(''); setImmediateAnswer(''); setProgress(v=>!v);
+        }}/>}
+      {progress && <Text size={12} muted>Describe what improved. If immediate action is needed, record a concern.</Text>}
+      {!progress && selectedTheme && signalMetas.length > 0 && (
         <View style={{ gap: 4 }}>
           <Caption>Signal</Caption>
           <Dropdown value={signalLabel || 'Select a signal…'} options={signalMetas.map((s) => s.label)} onChange={setSignalLabel} />
@@ -229,7 +241,7 @@ export function SWRaiseSignalScreen() {
         <Caption>Does this require immediate action?</Caption>
         <Row gap={8}>
           <Button title="No" tone={immediateAnswer === 'no' ? 'primary' : 'ghost'} onPress={() => setImmediateAnswer('no')} style={{ flex: 1 }} />
-          <Button title="Yes" tone={immediateAnswer === 'yes' ? 'primary' : 'ghost'} onPress={() => setImmediateAnswer('yes')} style={{ flex: 1 }} />
+          <Button title="Yes" tone={immediateAnswer === 'yes' ? 'primary' : 'ghost'} onPress={() => { setProgress(false); setImmediateAnswer('yes'); }} style={{ flex: 1 }} />
         </Row>
         {immediateAnswer === 'yes' && (
           <Row gap={7} style={{ backgroundColor: c.sevCrit + '18', borderColor: c.sevCrit, borderWidth: 1, borderRadius: radius.md, padding: 10, marginTop: 4 }}>

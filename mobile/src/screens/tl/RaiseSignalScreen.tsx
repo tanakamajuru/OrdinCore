@@ -72,7 +72,13 @@ export function RaiseSignalScreen() {
   // report 17 Oct 2026).
   useEffect(() => { setPerson(''); setPersonId(''); setType(''); setSignalLabel(''); }, [houseId]);
 
+  const [progress,setProgress]=useState(false);
+  useEffect(()=>setProgress(false),[type,houseId]);
   const submit = async () => {
+    if(progress && (immediateAnswer!=='no' || signalLabel || /safeguard/i.test(type) || observation.trim().length<10)){
+      Alert.alert('Check progress entry','Use at least ten characters. For a concern or urgent action, turn off positive progress.');
+      return;
+    }
     if (!observation.trim()) { Alert.alert('Add what you saw', 'A short account of the observation is required.'); return; }
     if (!type) { Alert.alert('Choose a theme', 'Select the main theme this signal belongs to.'); return; }
     if (!immediateAnswer) { Alert.alert('Immediate action?', 'Choose Yes or No for whether this needs immediate action — it is not assumed.'); return; }
@@ -84,7 +90,7 @@ export function RaiseSignalScreen() {
       category: type,               // → risk_domain (drives clustering + rules)
       governance_domain: type,
       signal_label: signalLabel || undefined,
-      signal_type: /safeguard/i.test(type) ? 'Safeguarding' : 'Concern',
+      signal_type: progress ? 'Positive signal' : /safeguard/i.test(type) ? 'Safeguarding' : 'Concern',
       requires_immediate_action: immediateAnswer === 'yes',
       client_submission_id: submissionId,
       description: observation.trim(),
@@ -151,7 +157,13 @@ export function RaiseSignalScreen() {
         onPress={() => { setThemeQuery(''); setThemePickerOpen(true); }} />
       <Text size={11} muted>Choose what the signal is mainly about.</Text>
 
-      {selectedTheme && signalMetas.length > 0 && (
+      {selectedTheme && !/safeguard/i.test(type) && <Button
+        title={progress?'Positive progress selected · Change to concern':'Record positive progress only'}
+        tone={progress?'primary':'ghost'} onPress={()=>{
+          setSignalLabel(''); setImmediateAnswer(''); setProgress(v=>!v);
+        }}/>}
+      {progress && <Text size={12} muted>Describe what improved. If immediate action is needed, record a concern.</Text>}
+      {!progress && selectedTheme && signalMetas.length > 0 && (
         <>
           <Label>Signal</Label>
           <Row gap={7} style={{ flexWrap: 'wrap' }}>
@@ -177,7 +189,7 @@ export function RaiseSignalScreen() {
       <Label>Does this require immediate action?</Label>
       <Row gap={8}>
         <Chip label="No" active={immediateAnswer === 'no'} onPress={() => setImmediateAnswer('no')} />
-        <Chip label="Yes" active={immediateAnswer === 'yes'} onPress={() => setImmediateAnswer('yes')} />
+        <Chip label="Yes" active={immediateAnswer === 'yes'} onPress={() => { setProgress(false); setImmediateAnswer('yes'); }} />
       </Row>
       {immediateAnswer === 'yes' && (
         <Row gap={7} style={{ backgroundColor: c.sevCrit + '18', borderColor: c.sevCrit, borderWidth: 1, borderRadius: 10, padding: 10 }}>
