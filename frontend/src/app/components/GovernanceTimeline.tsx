@@ -10,7 +10,7 @@ import apiClient from "@/services/apiClient";
 interface TimelineEvent {
   id: string;
   timestamp: string;
-  sourceType: "pulse" | "risk" | "escalation" | "weekly-review" | "incident";
+  sourceType: "pulse" | "risk" | "escalation" | "weekly-review" | "incident" | "review";
   sourceId: string;
   label: string;
   detail: string;
@@ -176,6 +176,7 @@ export function GovernanceTimeline() {
       case "escalation": return <Users className="w-4 h-4" />;
       case "weekly-review": return <FileText className="w-4 h-4" />;
       case "incident": return <AlertTriangle className="w-4 h-4" />;
+      case "review": return <FileText className="w-4 h-4" />;
       default: return <Clock className="w-4 h-4" />;
     }
   };
@@ -183,6 +184,7 @@ export function GovernanceTimeline() {
   const getSourceColor = (sourceType: string) => {
     switch (sourceType) {
       case "pulse": return "bg-primary text-primary-foreground";
+      case "review": return "bg-primary text-primary-foreground";
       case "risk": return "bg-[var(--oc-neutral-solid)] text-primary-foreground";
       case "escalation": return "bg-primary text-primary-foreground";
       case "weekly-review": return "bg-[var(--oc-neutral-solid)] text-primary-foreground";
@@ -231,6 +233,9 @@ export function GovernanceTimeline() {
       case 'effectiveness': return `/effectiveness?focus=${sourceId}`;
       case 'pattern': return `/systemic-patterns?focus=${sourceId}`;
       case 'learning': return `/learning?focus=${sourceId}`;
+      // Stage 05A: sourceId is the review_id -- link to the exact read-only historical round,
+      // never the live editable draft (which is whatever round happens to be active now).
+      case 'review': return `/incidents/${incidentId}/review?reviewId=${sourceId}`;
       default: return null;
     }
   };

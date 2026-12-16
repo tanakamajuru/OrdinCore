@@ -499,6 +499,30 @@ export const incidentsRepo = {
         ...(incident.linked_risks || []).map((r: any) => ({ source_type: 'risk', source_id: r.id, label: 'Risk Logged (directly linked)', detail: r.title, actor: 'Unknown', actor_role: 'Risk Manager', timestamp: incident.occurred_at, gap_flag: false })),
         ...(incident.linked_escalations || []).map((e: any) => ({ source_type: 'escalation', source_id: e.id, label: 'Escalation Raised (directly linked)', detail: e.reason, actor: 'Unknown', actor_role: 'Manager', timestamp: incident.occurred_at, gap_flag: false })),
       ];
+      // Stage 05A: a case's own signed review rounds are always incident-scoped (never
+      // house-wide), so they stay visible even while wider scope is unconfirmed.
+      try {
+        const reviewEventResult = await query(
+          `SELECT ie.id, ie.description, ie.metadata, ie.created_at,
+                  (SELECT first_name||' '||last_name FROM users WHERE id = ie.created_by) AS actor
+             FROM incident_events ie
+            WHERE ie.incident_id = $1 AND ie.company_id = $2 AND ie.event_type = 'review_completed'
+            ORDER BY ie.created_at ASC`,
+          [incident.id, company_id]
+        );
+        for (const ev of reviewEventResult.rows) {
+          const reviewId = ev.metadata?.review_id;
+          if (!reviewId) continue;
+          linkedOnly.push({
+            source_type: 'review', source_id: reviewId,
+            label: `Review Completed (v${ev.metadata?.version ?? '?'})`,
+            detail: ev.description, actor: ev.actor || 'Unknown', actor_role: 'Reviewer',
+            timestamp: ev.created_at, gap_flag: false,
+          });
+        }
+      } catch (err) {
+        console.log('Reconstruction review-history query (scope-unconfirmed branch) failed:', err);
+      }
       return {
         timeline: linkedOnly, metrics: {}, patterns: [], findings: [], recommendations: [],
         limitations: ['Scope unconfirmed — this case has no confirmed affected person. Only evidence directly linked to this case is shown; wider related history is withheld until an authorised reviewer confirms scope.'],
@@ -726,6 +750,38 @@ export const incidentsRepo = {
     } catch (err) {
       evidenceGaps.push('Risk closure decisions could not be loaded for this reconstruction.');
       console.log('Reconstruction closures query failed:', err);
+    }
+
+    // 3.8. Case review history — Stage 05A, Governance Timeline dev plan (15 Dec 2026). Each
+    // signed review round already writes a 'review_completed' incident_event (see
+    // incidentReviews.service.ts completeReview()) carrying the exact review_id and version in
+    // its metadata, but this timeline never read it back, so a case's own signed review rounds
+    // never appeared on its own reconstruction. This is always incident-scoped (never house-wide),
+    // so it is included regardless of clientIds and is safe to show even when scope is
+    // unconfirmed. source_id is the review_id, used to link straight back to that exact
+    // read-only round (/incidents/:id/review?reviewId=) rather than the live editable draft.
+    try {
+      const reviewEventResult = await query(
+        `SELECT ie.id, ie.description, ie.metadata, ie.created_at,
+                (SELECT first_name||' '||last_name FROM users WHERE id = ie.created_by) AS actor
+           FROM incident_events ie
+          WHERE ie.incident_id = $1 AND ie.company_id = $2 AND ie.event_type = 'review_completed'
+          ORDER BY ie.created_at ASC`,
+        [incident.id, company_id]
+      );
+      for (const ev of reviewEventResult.rows) {
+        const reviewId = ev.metadata?.review_id;
+        if (!reviewId) continue; // older event predating metadata.review_id — no exact round to link back to
+        timelineEvents.push({
+          source_type: 'review', source_id: reviewId,
+          label: `Review Completed (v${ev.metadata?.version ?? '?'})`,
+          detail: ev.description, actor: ev.actor || 'Unknown', actor_role: 'Reviewer',
+          timestamp: ev.created_at, gap_flag: false,
+        });
+      }
+    } catch (err) {
+      evidenceGaps.push('Case review history could not be loaded for this reconstruction.');
+      console.log('Reconstruction review-history query failed:', err);
     }
 
     // Sort events by timestamp
