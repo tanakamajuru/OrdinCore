@@ -44,10 +44,21 @@ class ApiClient {
       ...(options.headers as Record<string, string>),
     };
 
+    // User-reported (GellaCare live, 17 Dec 2026): buttons "stick" and stop responding until the
+    // user logs out and back in. Root cause: plain fetch() has no timeout, so a slow/dropped
+    // network request (flaky wifi, a brief server hiccup) just hangs forever -- the promise never
+    // resolves or rejects, so whatever button awaited it never leaves its loading/disabled state.
+    // A hard reload (what logging back in does) is the only thing that kills the hung request. This
+    // aborts any request that doesn't complete within 20s so the caller's own catch/finally always
+    // runs and the UI can recover on its own, without needing a reload.
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+
     try {
       const response = await fetch(url, {
         ...fetchOptions,
         headers,
+        signal: fetchOptions.signal ?? controller.signal,
       });
 
       const data = await response.json();
@@ -77,9 +88,15 @@ class ApiClient {
       }
 
       return data;
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        console.error('API request timed out:', url);
+        throw new Error('The request timed out. Please check your connection and try again.');
+      }
       console.error('API request failed:', error);
       throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   }
 
@@ -101,10 +118,23 @@ class ApiClient {
   // corrupts a non-JSON body — use this for any file download.
   public async getBlob(endpoint: string): Promise<{ blob: Blob; filename: string }> {
     const token = localStorage.getItem('authToken');
-    const res = await fetch(`${this.baseURL}${endpoint}`, {
-      method: 'GET',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    // Same hang protection as request() -- report/PDF generation can legitimately run longer than
+    // a normal JSON call, so this gets a longer budget (60s) rather than none at all.
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 60000);
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseURL}${endpoint}`, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
+      });
+    } catch (error: any) {
+      if (error?.name === 'AbortError') throw new Error('The request timed out. Please check your connection and try again.');
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
     if (!res.ok) {
       if (res.status === 401 && !window.location.pathname.startsWith('/login')) {
         localStorage.removeItem('authToken');
