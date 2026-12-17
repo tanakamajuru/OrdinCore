@@ -319,16 +319,28 @@ export const guidedWorkService = {
           FROM canonical_escalation_state_v e LEFT JOIN houses h ON h.id=e.house_id
          WHERE e.company_id=$1 AND e.is_open
            AND (e.metadata->>'monitoring_owner_id') = $2::text`, [companyId, userId]);
-      for (const e of monitoredEscalations) needsYou.push({
-        id:`escalation_monitor:${e.id}`, role, state:'NEEDS_YOU', priority:'NORMAL', taskType:'ESCALATION_MONITORING',
-        title:'Monitor escalation', summary:e.metadata?.evidence_to_observe || e.reason || 'Record monitoring evidence for this escalation',
-        reason:e.metadata?.monitoring_trigger ? `Watch for: ${e.metadata.monitoring_trigger}` : 'The Registered Manager asked you to monitor this escalation.',
-        dueAt:e.next_review_at, serviceName:e.service_name,
-        canonicalEntityType:'escalation', canonicalEntityId:e.id, requiredAction:'ESCALATION_MONITORING_UPDATE',
-        completionCondition:'Factual monitoring evidence is recorded on this escalation, or urgent RM attention is flagged. The Registered Manager retains the governance decision.',
-        route:`/escalation-log?focus=${e.id}&guided=1&gw=escalation_monitor:${e.id}`,
-        actionLabel:'Record Monitoring Update', whyAmISeeingThis:'The Registered Manager named you as the monitoring owner for this escalation.'
-      });
+      // Bug fix (user-reported, 17 Dec 2026): unlike the signal-monitoring block just above, this
+      // never gated on the review date at all -- a TL's escalation monitoring item due next week
+      // (next_review_at) showed as NEEDS_YOU today regardless, and with no `category` tag it fell
+      // into the frontend's "Decisions Due" lane by default (MyWork.tsx: anything that isn't
+      // explicitly category 'ASSIGNED' is treated as a decision) instead of "My Work"/Waiting. Same
+      // isDueByToday() gate and 'ASSIGNED' category as the signal-monitoring item above.
+      for (const e of monitoredEscalations) {
+        const dueNow = !e.next_review_at || isDueByToday(e.next_review_at);
+        const item: GuidedWorkItem = {
+          id:`escalation_monitor:${e.id}`, role, state: dueNow ? 'NEEDS_YOU' : 'WAITING', priority:'NORMAL', taskType:'ESCALATION_MONITORING', category:'ASSIGNED',
+          title:'Monitor escalation', summary:e.metadata?.evidence_to_observe || e.reason || 'Record monitoring evidence for this escalation',
+          reason: dueNow
+            ? (e.metadata?.monitoring_trigger ? `Watch for: ${e.metadata.monitoring_trigger}` : 'The Registered Manager asked you to monitor this escalation.')
+            : `Due ${dueDateLabel(e.next_review_at)} — not yet due.`,
+          dueAt:e.next_review_at, serviceName:e.service_name,
+          canonicalEntityType:'escalation', canonicalEntityId:e.id, requiredAction:'ESCALATION_MONITORING_UPDATE',
+          completionCondition:'Factual monitoring evidence is recorded on this escalation, or urgent RM attention is flagged. The Registered Manager retains the governance decision.',
+          route:`/escalation-log?focus=${e.id}&guided=1&gw=escalation_monitor:${e.id}`,
+          actionLabel:'Record Monitoring Update', whyAmISeeingThis: dueNow ? 'The Registered Manager named you as the monitoring owner for this escalation.' : `You're the monitoring owner for this escalation, but it's not due for review until ${dueDateLabel(e.next_review_at)}.`
+        };
+        (dueNow ? needsYou : waiting).push(item);
+      }
     }
 
     // RM: signal decisions, monitoring reviews, effectiveness, escalation/risk/pattern reviews, weekly governance.
