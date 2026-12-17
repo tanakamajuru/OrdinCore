@@ -407,10 +407,23 @@ export class PulseController {
                   WHERE a.company_id = $1 AND a.file_url LIKE '%' || $2 || '%' LIMIT 1`,
                 [company_id, filename]
             )).rows[0];
+            // Help & Guidelines media (17 Dec 2026): the admin screen could upload via this same
+            // endpoint but every resulting URL 404'd, because this is the only authenticated file
+            // route and it never recognised help_articles as a valid reference -- same gap D2
+            // already fixed once for incident_attachments. Help content isn't house-scoped (it's
+            // role-targeted, already filtered at the article-list level), so a match here skips
+            // the frontline house check below rather than failing it for lack of a house_id.
+            const helpArticle = (pulse || incidentAttachment) ? null : (await query(
+                `SELECT 1 FROM help_articles h
+                  WHERE h.company_id = $1
+                    AND EXISTS (SELECT 1 FROM jsonb_array_elements(h.media) m WHERE m->>'url' LIKE '%' || $2 || '%')
+                  LIMIT 1`,
+                [company_id, filename]
+            )).rows[0];
             const record = pulse || incidentAttachment;
-            if (!record) return res.status(404).json({ success: false, message: 'Not found.' });
-            // Frontline roles are confined to their assigned service.
-            if (['SUPPORT_WORKER', 'TEAM_LEADER'].includes(role)) {
+            if (!record && !helpArticle) return res.status(404).json({ success: false, message: 'Not found.' });
+            // Frontline roles are confined to their assigned service — not applicable to help content.
+            if (record && ['SUPPORT_WORKER', 'TEAM_LEADER'].includes(role)) {
                 const allowed = (user.assigned_house_ids || []).map(String);
                 if (!record.house_id || !allowed.includes(String(record.house_id))) {
                     return res.status(404).json({ success: false, message: 'Not found.' });

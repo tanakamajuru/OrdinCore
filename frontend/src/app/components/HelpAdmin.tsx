@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ClipboardList, Plus, Trash2, Image as ImageIcon, Film, X, Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ClipboardList, Plus, Trash2, Image as ImageIcon, Film, X, Pencil, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/services/api";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
@@ -25,6 +25,8 @@ export function HelpAdmin() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Article | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setLoading(true);
@@ -48,6 +50,42 @@ export function HelpAdmin() {
   const addMedia = (type: "image" | "video") => form && setForm({ ...form, media: [...(form.media || []), { type, url: "", caption: "" }] });
   const setMedia = (i: number, patch: Partial<Media>) => form && setForm({ ...form, media: (form.media || []).map((m, idx) => idx === i ? { ...m, ...patch } : m) });
   const removeMedia = (i: number) => form && setForm({ ...form, media: (form.media || []).filter((_, idx) => idx !== i) });
+
+  // This screen only ever offered a URL field, so an admin with a screenshot or PDF on their own
+  // machine had nowhere to host it first. Reuses the same base64 upload endpoint signal evidence
+  // and incident attachments already use — see IncidentDetail.tsx's handleFileSelected.
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !form) return;
+    const mime = file.type || "";
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"].includes(mime)) {
+      toast.error("Only JPG, PNG, WEBP or PDF files can be uploaded.");
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      toast.error("File is too large (max 6MB).");
+      return;
+    }
+    try {
+      setUploading(true);
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const mediaRes = await apiClient.post("/pulses/media", { data: base64, mime });
+      const { url } = (mediaRes.data as any).data || {};
+      if (!url) throw new Error("Upload did not return a file URL.");
+      setForm((f) => f && ({ ...f, media: [...(f.media || []), { type: "image", url, caption: file.name }] }));
+      toast.success("File uploaded.");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to upload file.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const save = async () => {
     if (!form) return;
@@ -134,11 +172,13 @@ export function HelpAdmin() {
               <div className="flex items-center justify-between mb-2">
                 <label className="text-sm font-medium">Images &amp; videos</label>
                 <div className="flex gap-2">
+                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={handleFileSelected} disabled={uploading} />
+                  <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-border hover:bg-muted disabled:opacity-50"><Upload size={13} /> {uploading ? "Uploading…" : "Upload file"}</button>
                   <button type="button" onClick={() => addMedia("image")} className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-border hover:bg-muted"><ImageIcon size={13} /> Add image</button>
                   <button type="button" onClick={() => addMedia("video")} className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-border hover:bg-muted"><Film size={13} /> Add video</button>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mb-2">Paste an image URL, or a YouTube/Vimeo/video URL. (Uploads use a link to the hosted file.)</p>
+              <p className="text-xs text-muted-foreground mb-2">Upload a JPG/PNG/WEBP/PDF (max 6MB), or paste an image/YouTube/Vimeo URL instead.</p>
               <div className="space-y-2">
                 {(form.media || []).map((m, i) => (
                   <div key={i} className="flex items-start gap-2 border border-border rounded-lg p-2">
