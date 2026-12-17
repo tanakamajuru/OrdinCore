@@ -76,7 +76,7 @@ export class EscalationsController {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 50;
       const filters = { status: req.query.status, risk_id: req.query.risk_id, house_id: req.query.house_id };
-      const result = await escalationsService.findAll(company_id, filters, page, limit);
+      const result = await escalationsService.findAll(company_id, filters, page, limit, req.user!.user_id);
       return res.json({ success: true, data: result.escalations, meta: { total: result.total, page, limit, pages: result.pages } });
     } catch (err: unknown) {
       return res.status(500).json({ success: false, message: err instanceof Error ? err.message : 'Failed to fetch escalations', errors: [] });
@@ -86,7 +86,7 @@ export class EscalationsController {
   async findById(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;
-      const escalation = await escalationsService.findById(req.params.id, company_id);
+      const escalation = await escalationsService.findById(req.params.id, company_id, req.user!.user_id);
       const role = String(req.user!.role || '').toUpperCase();
       if (['TEAM_LEADER', 'SUPPORT_WORKER'].includes(role)) {
         const allowed = req.user!.assigned_house_ids || [];

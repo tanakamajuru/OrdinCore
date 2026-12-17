@@ -152,6 +152,39 @@ export const guidedWorkService = {
       }
     };
 
+    // Escalation-update acknowledgement (Developer Brief, 16 Dec 2026): named, per-recipient
+    // pending acknowledgements (escalation_update_acknowledgements, migration 232) replace the old
+    // binary metadata flag that could only ever reach one of the four oversight roles and was only
+    // ever read from the Registered Manager's own branch below. This runs for ALL FOUR roles
+    // (Team Leader/RM/Director/RI) equally, because routing already picked the exact recipients at
+    // write time (escalations.service.ts's resolveUpdateRecipients) -- there is nothing role-gated
+    // left to decide here.
+    const pendingAcks = await safeRows(`
+      SELECT a.id AS ack_id, a.escalation_id, e.reason, e.priority, h.name AS service_name,
+             (au.first_name || ' ' || au.last_name) AS author_name, a.created_at
+        FROM escalation_update_acknowledgements a
+        JOIN canonical_escalation_state_v e ON e.id = a.escalation_id
+        LEFT JOIN houses h ON h.id = COALESCE(e.house_id, (SELECT r.house_id FROM risks r WHERE r.id = e.risk_id))
+        LEFT JOIN users au ON au.id = a.author_id
+       WHERE a.company_id = $1 AND a.recipient_id = $2 AND a.acknowledged_at IS NULL
+       ORDER BY a.created_at`, [companyId, userId]);
+    const ackedEscalations = new Set<string>();
+    for (const a of pendingAcks) {
+      if (ackedEscalations.has(a.escalation_id)) continue; // one My Work item per escalation, not per update
+      ackedEscalations.add(a.escalation_id);
+      needsYou.push({
+        id: `escalation_ack:${a.escalation_id}`, role, state: 'NEEDS_YOU', priority: ['Urgent', 'Critical'].includes(a.priority) ? 'URGENT' : 'NORMAL',
+        taskType: 'ESCALATION_UPDATE_ACK', category: 'ASSIGNED',
+        title: 'Update to acknowledge', summary: a.reason || 'An escalation update needs your acknowledgement.',
+        reason: `${a.author_name || 'Someone'} added an update that needs your acknowledgement.`,
+        dueAt: a.created_at, serviceName: a.service_name,
+        canonicalEntityType: 'escalation', canonicalEntityId: a.escalation_id, requiredAction: 'ACKNOWLEDGE_ESCALATION_UPDATE',
+        completionCondition: 'The update is acknowledged through the escalation\'s acknowledge-update action.',
+        route: `/escalation-log?focus=${a.escalation_id}&guided=1&gw=escalation_ack:${a.escalation_id}`,
+        actionLabel: 'Review update and acknowledge', whyAmISeeingThis: 'You are a named recipient of this escalation update.',
+      });
+    }
+
     // 22 Nov 2026 brief -> Serious Incident workflow, Step 3: a genuinely assignable serious
     // incident review (incident_reviews, migration 216), replacing the purely status-derived
     // "Review Incident" item this used to be (migration 215's investigation_started_at anchor

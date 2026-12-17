@@ -60,6 +60,10 @@ interface Escalation {
   signal_logged_by_name?: string;
   // Read-only effectiveness context (from existing risk_actions; not an escalation engine).
   latest_effectiveness?: string | null;
+  // Per-recipient, not role-binary (Developer Brief, 16 Dec 2026): true only when the CURRENT
+  // user has their own unacknowledged escalation_update_acknowledgements row on this escalation.
+  pending_ack_for_me?: boolean;
+  pending_ack_count?: number | string;
   metadata?: {
     rm_attention?: boolean | string;
     rm_attention_at?: string;
@@ -171,7 +175,6 @@ export function EscalationLog() {
   };
 
   const [ackBusy, setAckBusy] = useState(false);
-  const mySideForAck = isDelivery ? "TL" : "RM";
   const acknowledgeUpdate = async () => {
     if (!selectedEscalation) return;
     setAckBusy(true);
@@ -725,7 +728,7 @@ export function EscalationLog() {
                       <span className="text-xs  text-muted-foreground flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> {esc.house_name}
                       </span>
-                      {esc.metadata?.update_pending_ack === mySideForAck && (
+                      {esc.pending_ack_for_me && (
                         <span className="px-2 py-1 text-[11px] font-semibold rounded bg-amber-100 text-amber-800 whitespace-nowrap">Update to acknowledge</span>
                       )}
                     </div>
@@ -993,13 +996,12 @@ export function EscalationLog() {
                       </div>
                     )}
 
-                    {/* 7 Dec 2026: a progress update left waiting for the other side's acknowledgement —
-                        a Team Leader sees this when the RM has posted an update, and vice versa. */}
-                    {selectedEscalation.metadata?.update_pending_ack === mySideForAck && (
+                    {/* 16 Dec 2026 brief: per-recipient acknowledgement — this user has a named,
+                        unacknowledged update addressed to them on this escalation. */}
+                    {selectedEscalation.pending_ack_for_me && (
                       <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 space-y-2">
                         <p className="text-sm text-amber-900">
-                          <strong>{selectedEscalation.metadata?.update_pending_ack_by_name || "Someone"}</strong> added an update
-                          {selectedEscalation.metadata?.update_pending_ack_at ? ` on ${new Date(selectedEscalation.metadata.update_pending_ack_at).toLocaleString('en-GB')}` : ""} — see the history below.
+                          An update on this escalation needs your acknowledgement — see the history below.
                         </p>
                         <Button onClick={acknowledgeUpdate} disabled={ackBusy} className="bg-amber-600 text-white hover:bg-amber-700">
                           {ackBusy ? "Acknowledging…" : "Acknowledge update"}
