@@ -416,26 +416,45 @@ export function SignalCaptureForm() {
             )
           )}
           {/* Positive observation: still needs a theme, but has no adverse-signal library to pick
-              from — theme selection stays a plain dropdown for that mode only. */}
+              from. User feedback (18 Dec 2026): "Find or browse a signal" switched between a
+              search box (concern mode) and a plain dropdown (positive mode) depending on what you
+              were recording — it should always be a search. Reuses the same search-then-browse
+              pattern as concern mode, matching theme names only (there is no signal list here). */}
           {isPositive && (
-            <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Governance Theme</label>
-              <select
-                value={form.governance_domain}
-                onChange={e => setForm(prev => ({ ...prev, governance_domain: e.target.value, signal_label: '', suggested_signal_label: '' }))}
-                className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="" disabled>Select a theme…</option>
-                {pillarGroups.map(pillar => (
-                  <optgroup key={pillar} label={pillar}>
-                    {groupedByPillar[pillar].map(d => (
-                      <option key={d.name} value={d.name}>{d.display_theme || d.name}</option>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium">Find or browse a theme
+                <input type="search" value={search} onChange={e=>setSearch(e.target.value)}
+                  placeholder="Search by theme — e.g. medication, staffing, environment"
+                  className="mt-1 p-3 rounded-lg border w-full"/>
+              </label>
+              {search.trim() ? <div className="max-h-52 overflow-auto">
+                {domains.filter(d => matches(search, d.name, '', d.display_theme || '')).map(d =>
+                  <button key={d.name} type="button" className="block text-left w-full p-2 border-b hover:bg-muted"
+                    onClick={() => { setForm(prev => ({ ...prev, governance_domain: d.name, signal_label: '', suggested_signal_label: '' })); setSearch(''); }}>
+                    {d.display_theme || d.name}
+                  </button>)}
+                {!domains.some(d => matches(search, d.name, '', d.display_theme || '')) && <p>No matching theme. Browse by theme below.</p>}
+              </div> : (
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Or browse by theme</label>
+                  <select
+                    value={form.governance_domain}
+                    onChange={e => setForm(prev => ({ ...prev, governance_domain: e.target.value, signal_label: '', suggested_signal_label: '' }))}
+                    className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    <option value="" disabled>Select a theme…</option>
+                    {pillarGroups.map(pillar => (
+                      <optgroup key={pillar} label={pillar}>
+                        {groupedByPillar[pillar].map(d => (
+                          <option key={d.name} value={d.name}>{d.display_theme || d.name}</option>
+                        ))}
+                      </optgroup>
                     ))}
-                  </optgroup>
-                ))}
-              </select>
-              {(selectedDomain?.help_text || selectedDomain?.description) && (
-                <p className="text-xs text-muted-foreground mt-1">{selectedDomain?.help_text || selectedDomain?.description}</p>
+                  </select>
+                  {(selectedDomain?.help_text || selectedDomain?.description) && (
+                    <p className="text-xs text-muted-foreground mt-1">{selectedDomain?.help_text || selectedDomain?.description}</p>
+                  )}
+                </div>
               )}
             </div>
           )}
