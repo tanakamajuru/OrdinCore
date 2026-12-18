@@ -393,6 +393,17 @@ export const incidentReviewsService = {
     if (!isTerminal && !nextReviewAt) {
       throw new Error('A next review date is required when another review round is needed.');
     }
+    // Case Management Review directive, defect #3: blank fields do not mean "no findings" --
+    // signing a case off as Ready for resolution requires the review to actually have recorded
+    // findings and an evidence assessment, not just an outcome + rationale.
+    if (outcome === 'Ready for resolution') {
+      const facts = String(review.facts || '').trim();
+      const impact = String(review.impact || '').trim();
+      const evidenceGaps = String(review.evidence_gaps || '').trim();
+      if (!facts && !impact && !evidenceGaps) {
+        throw new Error('Record the case findings, impact, or evidence assessment before signing this review as Ready for resolution.');
+      }
+    }
 
     const actionsSnapshot = await fetchActionsForIncident(review.incident_id, companyId);
 

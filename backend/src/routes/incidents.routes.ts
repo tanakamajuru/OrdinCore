@@ -209,6 +209,7 @@ router.post('/:id/assign', requireAuth, requireTenant, requireRole('SUPER_ADMIN'
  *         description: Success
  */
 router.patch('/:id/resolve', requireAuth, requireTenant, requireRole('SUPER_ADMIN', 'ADMIN', 'REGISTERED_MANAGER'), incidentsController.resolveIncident.bind(incidentsController));
+router.get('/:id/resolution-eligibility', requireAuth, requireTenant, incidentsController.getResolutionEligibility.bind(incidentsController));
 /**
  * @openapi
  * /api/v1/incidents/{id}/timeline:

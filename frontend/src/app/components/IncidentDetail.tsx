@@ -97,6 +97,7 @@ export function IncidentDetail() {
   const [isUploading, setIsUploading] = useState(false);
   const [activeReview, setActiveReview] = useState<ActiveReview | null>(null);
   const [latestCompletedReview, setLatestCompletedReview] = useState<CompletedReview | null>(null);
+  const [resolutionBlockers, setResolutionBlockers] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -150,6 +151,16 @@ export function IncidentDetail() {
       } catch (err) {
         setActiveReview(null);
         setLatestCompletedReview(null);
+      }
+
+      // Case Management Review directive, defect #2/#3: surface WHY resolution is blocked
+      // (if it is) rather than only rejecting the attempt after the fact.
+      try {
+        const eligRes = await apiClient.get(`/incidents/${incidentId}/resolution-eligibility`);
+        const eligData = (eligRes.data as any).data || (eligRes.data as any);
+        setResolutionBlockers(Array.isArray(eligData?.blockers) ? eligData.blockers : []);
+      } catch (err) {
+        setResolutionBlockers([]);
       }
 
     } catch (error) {
@@ -433,6 +444,17 @@ export function IncidentDetail() {
           </div>
         )}
 
+        {resolutionBlockers.length > 0 && String(incident.status || '').toLowerCase() !== 'resolved' && String(incident.status || '').toLowerCase() !== 'closed' && (
+          <div className="bg-warning-soft border border-warning-border p-4 mb-6 rounded-lg">
+            <h3 className="text-sm text-warning-ink flex items-center gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4" /> Resolution blocked
+            </h3>
+            <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-0.5">
+              {resolutionBlockers.map((b, i) => <li key={i}>{b}</li>)}
+            </ul>
+          </div>
+        )}
+
         {/* Governance Moderation Actions */}
         {/* 5 Dec 2026 fix list #1: the role is RESPONSIBLE_INDIVIDUAL (never "RI"), and the saved status is
             "Closed" — compare case-insensitively. Status buttons below are shown only to roles the server
@@ -456,23 +478,47 @@ export function IncidentDetail() {
                   {isUpdating ? 'Updating...' : 'Start Investigation'}
                 </Button>
               )}
+              {/* Case Management Review directive, defect #2: resolution is no longer an
+                  independent status button -- it runs the server-side resolution gate
+                  (resolutionBlockers, fetched above) and only unlocks once a review has signed
+                  the case off as "Ready for resolution". */}
               {userRole === 'REGISTERED_MANAGER' && incident.status !== 'Resolved' && incident.status !== 'Closed' && (
-                <Button 
-                  onClick={() => updateStatus('Resolved')}
-                  disabled={isUpdating}
-                  variant="outline"
-                  className="border-success text-success hover:bg-success/10 "
-                >
-                  {isUpdating ? 'Updating...' : 'Mark as Resolved'}
-                </Button>
+                resolutionBlockers.length === 0 ? (
+                  <Button
+                    onClick={async () => {
+                      try {
+                        setIsUpdating(true);
+                        await apiClient.patch(`/incidents/${id}/resolve`, { resolution_notes: 'Resolved following a signed case review.' });
+                        toast.success('Incident resolved.');
+                        loadIncidentDetails(id!);
+                      } catch (err: any) {
+                        toast.error(err?.response?.data?.message || 'Failed to resolve incident');
+                      } finally {
+                        setIsUpdating(false);
+                      }
+                    }}
+                    disabled={isUpdating}
+                    variant="outline"
+                    className="border-success text-success hover:bg-success/10"
+                  >
+                    {isUpdating ? 'Resolving...' : 'Resolve case'}
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => navigate(`/incidents/${id}/review`)}
+                    variant="outline"
+                    className="hover:bg-primary hover:text-primary-foreground"
+                  >
+                    Open case review to resolve
+                  </Button>
+                )
               )}
-              {/* Server only accepts RM/TL status changes, and a Resolved case is locked (cannot be moved to Closed). */}
-              {userRole === 'REGISTERED_MANAGER' && incident.status !== 'Resolved' && incident.status !== 'Closed' && (
-                <Button 
+              {userRole === 'REGISTERED_MANAGER' && incident.status === 'Resolved' && (
+                <Button
                   onClick={() => updateStatus('Closed')}
                   disabled={isUpdating}
                   variant="destructive"
-                  className=" shadow-md"
+                  className="shadow-md"
                 >
                   {isUpdating ? 'Updating...' : 'Close & Archive Case'}
                 </Button>

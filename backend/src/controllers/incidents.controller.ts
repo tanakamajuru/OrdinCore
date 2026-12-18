@@ -237,6 +237,21 @@ export class IncidentsController {
     }
   }
 
+  async getResolutionEligibility(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const existing = await incidentsService.findById(req.params.id, company_id);
+      if (isOutsideHouseScope(req, existing.house_id)) {
+        return res.status(404).json({ success: false, message: 'Incident not found', errors: [] });
+      }
+      const result = await incidentsService.getResolutionEligibility(req.params.id, company_id);
+      return res.json({ success: true, data: result, meta: {} });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to check resolution eligibility';
+      return res.status(400).json({ success: false, message, errors: [] });
+    }
+  }
+
   async resolveIncident(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;

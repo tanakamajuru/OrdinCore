@@ -814,7 +814,7 @@ export function IncidentReviewPanel({ incidentId, embedded }: { incidentId?: str
                   <p>Open actions remaining: {openActionsCount}</p>
                   <p>Evidence gaps: {draft.evidence_gaps?.trim() ? draft.evidence_gaps : "None recorded"}</p>
                   {outcome === "Ready for resolution" && (
-                    <p className="flex items-center gap-1 text-amber-700"><AlertTriangle className="w-4 h-4" /> This does not close the incident automatically — record a separate resolution decision from Incident Detail.</p>
+                    <p className="flex items-center gap-1 text-amber-700"><AlertTriangle className="w-4 h-4" /> This signs the review off, but does not close the case automatically — once completed, resolve the case from the Incident Detail page.</p>
                   )}
                   {outcome === "Refer for leadership oversight" && (
                     <p className="flex items-center gap-1 text-amber-700"><AlertTriangle className="w-4 h-4" /> Leadership (Director / Responsible Individual) will be notified on completion.</p>

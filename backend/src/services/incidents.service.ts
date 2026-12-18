@@ -34,6 +34,36 @@ function isLockedStatus(status: string | undefined | null): boolean {
   return s === 'resolved' || s === 'closed';
 }
 
+// Governance Case Management Review directive (17 Dec 2026), defect #2/#3: "Resolve"/"Close &
+// Archive" were reachable as independent status buttons with no server-side check that a review
+// had actually signed the case off. A completed review is not a closed case -- only a review whose
+// decision_outcome is 'Ready for resolution' may unlock resolution, and open blocking actions must
+// be cleared first. Returns the blockers so the UI can explain why resolution is unavailable rather
+// than just rejecting the request.
+async function resolutionEligibility(incident_id: string, company_id: string): Promise<{ eligible: boolean; blockers: string[] }> {
+  const blockers: string[] = [];
+  const latestReview = (await query(
+    `SELECT decision_outcome, decision_rationale, facts, impact, evidence_gaps
+       FROM incident_reviews
+      WHERE incident_id = $1 AND company_id = $2 AND status = 'Completed'
+      ORDER BY version DESC LIMIT 1`,
+    [incident_id, company_id]
+  )).rows[0];
+  if (!latestReview || latestReview.decision_outcome !== 'Ready for resolution') {
+    blockers.push('No signed review has reached the outcome "Ready for resolution" yet.');
+  } else if (!String(latestReview.facts || '').trim() && !String(latestReview.impact || '').trim() && !String(latestReview.evidence_gaps || '').trim()) {
+    blockers.push('The signed review did not record findings or an evidence assessment.');
+  }
+  const openActions = (await query(
+    `SELECT COUNT(*)::int AS n FROM risk_actions WHERE company_id = $1 AND incident_id = $2 AND status NOT IN ('Completed', 'Cancelled')`,
+    [company_id, incident_id]
+  )).rows[0];
+  if (openActions && openActions.n > 0) {
+    blockers.push(`${openActions.n} action(s) linked to this case are still open.`);
+  }
+  return { eligible: blockers.length === 0, blockers };
+}
+
 export class IncidentsService {
   // Pattern detection: surface prior related incidents (same service and/or the same
   // people) and recent signals for the people involved, so the recorder sees at a
@@ -98,26 +128,42 @@ export class IncidentsService {
     });
 
     let related_signals: any[] = [];
+    let patterns_unavailable = false;
     if (names.length || serviceUserIds.length) {
-      const sigRes = await query(
-        `SELECT id, governance_domain, signal_label, severity, entry_date, related_person, service_user_id
-           FROM governance_pulses
-          WHERE company_id = $1
-            AND entry_date <= $4::date
-            AND entry_date >= ($4::date - INTERVAL '180 days')
-            AND (
-              service_user_id = ANY($2::uuid[])
-              OR (service_user_id IS NULL AND related_person = ANY($3::text[]))
-            )
-          ORDER BY entry_date DESC LIMIT 30`,
-        [company_id, serviceUserIds, names, cutoff.toISOString()]
-      );
-      related_signals = sigRes.rows;
+      try {
+        const sigRes = await query(
+          `SELECT id, governance_domain, signal_label, severity, entry_date, related_person, service_user_id
+             FROM governance_pulses
+            WHERE company_id = $1
+              AND entry_date <= $4::date
+              AND entry_date >= ($4::date - INTERVAL '180 days')
+              AND (
+                service_user_id = ANY($2::uuid[])
+                OR (service_user_id IS NULL AND related_person = ANY($3::text[]))
+              )
+            ORDER BY entry_date DESC LIMIT 30`,
+          [company_id, serviceUserIds, names, cutoff.toISOString()]
+        );
+        related_signals = sigRes.rows;
+      } catch (e: any) {
+        // Case Management Review directive, defect #4: a failed lookup must be declared unknown,
+        // never silently read back as "zero signals, so no pattern" -- that is a false negative,
+        // not evidence of absence.
+        logger.error(`detectPatterns: related_signals query failed: ${e?.message || e}`);
+        patterns_unavailable = true;
+      }
     }
+    // Defect #4 (false pattern/recurrence claims): "recurring" previously fired on ANY 3 signals
+    // for the whole service in the window, regardless of whose they were -- a volume heuristic,
+    // not an actual recurrence. It now requires an actual person-matched prior incident, or at
+    // least 3 of the person-matched signals specifically (service_user_id in serviceUserIds, i.e.
+    // matched on a stable id, not just service-wide noise).
+    const personMatchedSignalCount = related_signals.filter((s: any) => s.service_user_id && serviceUserIds.includes(s.service_user_id)).length;
     return {
       similar_incidents,
       related_signals,
-      recurring: similar_incidents.some((s: any) => s.person_match) || related_signals.length >= 3,
+      recurring: !patterns_unavailable && (similar_incidents.some((s: any) => s.person_match) || personMatchedSignalCount >= 3),
+      patterns_unavailable,
       recommended_actions: recommendedActionsFor(params.type, params.severity),
     };
   }
@@ -347,6 +393,11 @@ export class IncidentsService {
     return incident;
   }
 
+  async getResolutionEligibility(id: string, company_id: string) {
+    await this.findById(id, company_id);
+    return resolutionEligibility(id, company_id);
+  }
+
   async update(id: string, company_id: string, data: Record<string, unknown>) {
     const incident = await incidentsRepo.findById(id, company_id);
     if (!incident) throw new Error('Incident not found');
@@ -363,6 +414,16 @@ export class IncidentsService {
     // date (it must not drift on a later, unrelated edit the way incidents.updated_at would).
     if (data.status === 'In Progress' && !incident.investigation_started_at) {
       data = { ...data, investigation_started_at: new Date() };
+    }
+
+    // Case Management Review directive, defect #2: a case may only be terminated through the
+    // dedicated resolve endpoint (resolveIncident(), which runs the eligibility gate below) --
+    // never through this generic PATCH. "Closed" is only reachable from an already-Resolved case.
+    if (data.status === 'Resolved') {
+      throw new Error('Use the case review\'s Decision step to resolve a case -- resolution requires a signed review.');
+    }
+    if (data.status === 'Closed' && String(incident.status || '').toLowerCase() !== 'resolved') {
+      throw new Error('A case can only be closed and archived once it has been resolved.');
     }
 
     // Incident reconstruction brief (27 Nov 2026), finding 02: the commentary was captured but
@@ -494,6 +555,14 @@ export class IncidentsService {
     // [GOVERNANCE] Locked Means Locked
     if (isLockedStatus(incident.status)) {
       throw new Error('This incident is already resolved/closed (Governance Integrity Rule Section 7.2)');
+    }
+
+    // Case Management Review directive, defect #2/#3 resolution gate: only an authorised
+    // resolution with a signed, evidence-assessed review and no open blocking actions may
+    // terminate a case -- "a completed review is not a closed case" on its own.
+    const eligibility = await resolutionEligibility(incident_id, company_id);
+    if (!eligibility.eligible) {
+      throw new Error(`This case is not ready for resolution: ${eligibility.blockers.join(' ')}`);
     }
 
     const updated = await incidentsRepo.resolveIncident(incident_id, company_id, resolution_notes);
