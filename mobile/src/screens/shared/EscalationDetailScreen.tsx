@@ -154,7 +154,10 @@ export function EscalationDetailScreen() {
     </Card>}
     {isFrontline && <Banner tone="ok" icon="eye" title="Your operational role">Add progress and evidence above, and complete actions assigned to you. Escalation ownership, monitoring decisions and closure remain the Registered Manager's.</Banner>}
     {isDirector && <Banner tone="warn" icon="shield" title="Director assurance view">Review and challenge through weekly or strategic governance. Operational ownership remains with the Registered Manager.</Banner>}
-    {activeRole === 'RESPONSIBLE_INDIVIDUAL' && <Banner tone="warn" icon="shield" title="Independent assurance view">This record is read-only in the RI role. Record conclusions through Provider Sign-off.</Banner>}
+    {/* Corrective plan (18 Dec 2026): RI can now add factual progress/oversight updates (the
+        card above), matching the server's can_add_update grant — only governance decisions,
+        action creation, escalate-further and closure stay out of scope for RI. */}
+    {activeRole === 'RESPONSIBLE_INDIVIDUAL' && <Banner tone="warn" icon="shield" title="Independent assurance view">You can add factual oversight updates here. Governance decisions, actions and closure remain the Registered Manager's. Record conclusions through Provider Sign-off.</Banner>}
     {canDecide && !closed && <Card>
       <Label>Continue monitoring · keep open</Label>
       <Text size={11} muted>Time-bound and accountable: a named owner watches this until the next review date.</Text>
