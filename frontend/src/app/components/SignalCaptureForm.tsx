@@ -73,6 +73,12 @@ export function SignalCaptureForm() {
   // record through the app at all (confirmed: 0 exist in production). This toggle is the real
   // fix for that gap, on the actually-routed form.
   const [isPositive, setIsPositive] = useState(false);
+  // V3R corrective plan (18 Dec 2026): "completion and concern appear together" — work
+  // confirmation (closing out an already-allocated task) is now its own mode, distinct from
+  // recording a new concern/positive observation, and routes to the existing task/action route
+  // instead of a second concern form growing inside this one.
+  const [mode, setMode] = useState<'concern' | 'positive' | 'completion'>('concern');
+  useEffect(() => { setIsPositive(mode === 'positive'); }, [mode]);
 
   const set = (field: string, value: any) => setForm(prev => ({ ...prev, [field]: value }));
 
@@ -245,23 +251,30 @@ export function SignalCaptureForm() {
         </div>
 
         <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-6 mt-6">
-          {/* Positive-progress brief §3: record recovery/positive progress without forcing it
-              through the adverse-signal severity/library model. */}
-          <div className="rounded-lg border border-pink-300 bg-pink-50 p-3 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-foreground">Area of progress</p>
-                <p className="text-xs text-muted-foreground">Recording positive progress, not a concern — no severity needed.</p>
+          {/* V3R corrective plan (18 Dec 2026): "what are you recording?" is now a single
+              three-way choice at the top — concern, positive progress, or a work confirmation
+              against an already-allocated task — instead of completion fields growing inside the
+              concern form. Work confirmation never renders a second form here; it hands off to
+              the existing task route. */}
+          <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-4">
+            <div>
+              <p className="text-sm font-medium text-foreground mb-2">What are you recording?</p>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { value: 'concern', label: 'Concern / observation' },
+                  { value: 'positive', label: 'Positive progress' },
+                  { value: 'completion', label: 'Work confirmation' },
+                ] as const).map(opt => (
+                  <button key={opt.value} type="button" data-active={mode === opt.value}
+                    onClick={() => { setSearch(''); setForm(prev => ({ ...prev, signal_label: '', suggested_signal_label: '', severity: '' })); setMode(opt.value); }}
+                    className="px-3 py-2.5 rounded-lg border text-sm transition-all data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:border-transparent bg-card border-border hover:border-primary/50">
+                    {opt.label}
+                  </button>
+                ))}
               </div>
-              <button type="button" onClick={() => {
-                setSearch("");
-                setForm(prev=>({...prev,signal_label:"",suggested_signal_label:"",severity:""}));
-                setIsPositive(p=>!p);
-              }}
-                data-active={isPositive}
-                className="w-11 h-6 rounded-full border border-border bg-muted data-[active=true]:bg-emerald-600 relative transition-colors shrink-0">
-                <span className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white transition-transform ${isPositive ? 'translate-x-5' : ''}`} />
-              </button>
+              {mode === 'completion' && (
+                <p className="text-xs text-muted-foreground mt-2">Work confirmation opens your existing allocated tasks — it is not a second concern form. Genuine safety or delivery concerns should still be recorded separately via Concern / observation.</p>
+              )}
             </div>
 
             {/* Service */}
@@ -271,7 +284,7 @@ export function SignalCaptureForm() {
                 value={form.service_id}
                 onChange={e => {
                   const service_id=e.target.value;
-                  setDomains([]);setSearch("");setIsPositive(false);
+                  setDomains([]);setSearch("");
                   setForm(prev=>({...prev,service_id,governance_domain:"",signal_label:"",suggested_signal_label:"",
                     description:"",related_person:"",service_user_id:"",immediate_action:"",severity:""}));
                 }}
@@ -281,95 +294,148 @@ export function SignalCaptureForm() {
                 {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
-          </div>
 
-          {form.service_id && !isPositive && <div className="space-y-2">
-            <label className="block text-sm font-medium">Find a signal in this service
-              <input type="search" value={search} onChange={e=>setSearch(e.target.value)}
-                placeholder="Try late, second carer, medication or supervision"
-                className="mt-1 p-3 rounded-lg border w-full"/>
-            </label>
-            {search.trim() && <div className="max-h-52 overflow-auto">
-              {suggestions.map(hit=><button key={JSON.stringify([hit.theme,hit.label])}
-                type="button" className="block text-left w-full p-2 border-b hover:bg-muted"
-                onClick={()=>{
-                  setForm(prev=>({...prev,governance_domain:hit.theme,signal_label:hit.label,suggested_signal_label:"",severity:""}));
-                  setSearch("");
-                }}>{hit.shown} · {hit.title}</button>)}
-              {!suggestions.length && <p>No active match. Use the theme picker for another concern.</p>}
-            </div>}
-            {/paint|decorat|appliance|washer|washing machine|furniture|repair/i.test(search) &&
-              <p>Safe routine repair? Update the maintenance job. Record a concern if support or safety is affected. Follow the urgent procedure immediately for danger.</p>}
-            {/audit|folder|meeting|supervision/i.test(search) &&
-              <p>Completing allocated work? Update the original action. Record any unresolved concern separately.</p>}
-            {lookup(form.governance_domain,form.signal_label)?.[3]==="E" &&
-              <p>Progress only? Use the positive progress switch above. Keep concerns on their usual route.</p>}
-          </div>}
-          {/* Governance Theme (grouped by the six governance pillars) */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Governance Theme</label>
-            <select
-              value={form.governance_domain}
-              onChange={e => setForm(prev => ({ ...prev, governance_domain: e.target.value, signal_label: '', suggested_signal_label: '' }))}
-              className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="" disabled>Select a theme…</option>
-              {pillarGroups.map(pillar => (
-                <optgroup key={pillar} label={pillar}>
-                  {groupedByPillar[pillar].map(d => (
-                    <option key={d.name} value={d.name}>{d.display_theme || d.name}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            {(selectedDomain?.help_text || selectedDomain?.description) && (
-              <p className="text-xs text-muted-foreground mt-1">{selectedDomain?.help_text || selectedDomain?.description}</p>
+            {mode === 'completion' && (
+              <button type="button"
+                onClick={() => navigate(`/my-actions${form.service_id ? `?house_id=${form.service_id}` : ''}`)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all">
+                <FileText size={16} /> Go to my allocated tasks
+              </button>
             )}
           </div>
 
-          {/* Specific signal within the chosen theme — not applicable to a positive observation
-              (the library is adverse-signal specific; §3 does not require picking one). */}
-          {!isPositive && selectedDomain && selectedDomain.signals.length > 0 && (
+          {/* V3R corrective plan (18 Dec 2026): one selector, not two. Previously the search box
+              and the theme/signal dropdowns were both independently editable at once — a search
+              hit and the dropdowns could disagree, and the chosen signal's theme was still a
+              freely-editable separate field (the actual root cause of "severity inconsistent
+              after selection": changing theme/signal via either route left the old severity
+              picked for a different signal in place). Once a signal is chosen (by either route),
+              it's shown read-only with its canonical theme; "Change" clears the selection (and
+              any stale severity) to search/browse again. */}
+          {mode !== 'completion' && <>
+          {form.service_id && !isPositive && (
+            form.signal_label ? (
+              <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{selectedSignalMeta?.display_signal || form.signal_label}</p>
+                    <p className="text-xs text-muted-foreground">Theme: {selectedDomain?.display_theme || form.governance_domain} (read-only)</p>
+                  </div>
+                  <button type="button" className="text-xs font-medium text-primary hover:underline shrink-0"
+                    onClick={() => setForm(prev => ({ ...prev, signal_label: '', suggested_signal_label: '', severity: '' }))}>
+                    Change
+                  </button>
+                </div>
+                {selectedSignalMeta?.escalation === 'IMMEDIATE' && (
+                  <div className="mt-2 flex items-start gap-2 text-xs rounded-lg p-2.5 bg-red-500/10 text-red-700 border border-red-500/30">
+                    <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                    <span>This signal is escalated to the Registered Manager <b>immediately</b> on saving — it does not wait for a pattern to form.</span>
+                  </div>
+                )}
+                {selectedSignalMeta?.escalation === 'CONDITIONAL' && (
+                  <div className="mt-2 flex items-start gap-2 text-xs rounded-lg p-2.5 bg-amber-500/10 text-amber-700 border border-amber-500/30">
+                    <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                    <span>If you mark this <b>High</b> or <b>Critical</b>, it is escalated to the Registered Manager immediately.</span>
+                  </div>
+                )}
+                {isOtherSignal && (
+                  <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                    <label className="block text-sm font-medium text-foreground mb-1">What short option would have fitted?</label>
+                    <input
+                      value={form.suggested_signal_label}
+                      onChange={e => set('suggested_signal_label', e.target.value)}
+                      maxLength={120}
+                      placeholder="Example: Repeated late night visitors"
+                      className="w-full bg-input-background border border-border rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">This does not create a new signal today. It goes to the periodic library review queue while this record is processed under the selected theme.</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium">Find or browse a signal
+                  <input type="search" value={search} onChange={e=>setSearch(e.target.value)}
+                    placeholder="Search by signal or theme — e.g. late, second carer, medication or supervision"
+                    className="mt-1 p-3 rounded-lg border w-full"/>
+                </label>
+                {search.trim() ? <div className="max-h-52 overflow-auto">
+                  {suggestions.map(hit=><button key={JSON.stringify([hit.theme,hit.label])}
+                    type="button" className="block text-left w-full p-2 border-b hover:bg-muted"
+                    onClick={()=>{
+                      setForm(prev=>({...prev,governance_domain:hit.theme,signal_label:hit.label,suggested_signal_label:"",severity:""}));
+                      setSearch("");
+                    }}>{hit.shown} · {hit.title}</button>)}
+                  {!suggestions.length && <p>No active match. Browse by theme below for another concern.</p>}
+                </div> : (
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Or browse by theme</label>
+                    <select
+                      value={form.governance_domain}
+                      onChange={e => setForm(prev => ({ ...prev, governance_domain: e.target.value, signal_label: '', suggested_signal_label: '', severity: '' }))}
+                      className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                      <option value="" disabled>Select a theme…</option>
+                      {pillarGroups.map(pillar => (
+                        <optgroup key={pillar} label={pillar}>
+                          {groupedByPillar[pillar].map(d => (
+                            <option key={d.name} value={d.name}>{d.display_theme || d.name}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    {(selectedDomain?.help_text || selectedDomain?.description) && (
+                      <p className="text-xs text-muted-foreground mt-1">{selectedDomain?.help_text || selectedDomain?.description}</p>
+                    )}
+                    {selectedDomain && selectedDomain.signals.length > 0 && (
+                      <div className="mt-3">
+                        <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><FileText size={16} /> Signal</label>
+                        <select
+                          value={form.signal_label}
+                          onChange={e => setForm(prev => ({ ...prev, signal_label: e.target.value, suggested_signal_label: '', severity: '' }))}
+                          className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
+                        >
+                          <option value="">Select a signal…</option>
+                          {(selectedDomain.signalsMeta && selectedDomain.signalsMeta.length > 0
+                            ? selectedDomain.signalsMeta.map(s => ({ value: s.label, label: s.display_signal || s.label }))
+                            : selectedDomain.signals.map(s => ({ value: s, label: s }))).map(s => (
+                            <option key={s.value} value={s.value}>{s.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {/paint|decorat|appliance|washer|washing machine|furniture|repair/i.test(search) &&
+                  <p>Safe routine repair? Update the maintenance job. Record a concern if support or safety is affected. Follow the urgent procedure immediately for danger.</p>}
+                {/audit|folder|meeting|supervision/i.test(search) &&
+                  <p>Completing allocated work? Use Work confirmation above to update the original action. Record any unresolved concern separately.</p>}
+                {lookup(form.governance_domain,form.signal_label)?.[3]==="E" &&
+                  <p>Progress only? Use the positive progress switch above. Keep concerns on their usual route.</p>}
+              </div>
+            )
+          )}
+          {/* Positive observation: still needs a theme, but has no adverse-signal library to pick
+              from — theme selection stays a plain dropdown for that mode only. */}
+          {isPositive && (
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><FileText size={16} /> Signal</label>
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><Layers size={16} /> Governance Theme</label>
               <select
-                value={form.signal_label}
-                onChange={e => setForm(prev => ({ ...prev, signal_label: e.target.value, suggested_signal_label: '' }))}
+                value={form.governance_domain}
+                onChange={e => setForm(prev => ({ ...prev, governance_domain: e.target.value, signal_label: '', suggested_signal_label: '' }))}
                 className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select a signal…</option>
-                {(selectedDomain.signalsMeta && selectedDomain.signalsMeta.length > 0
-                  ? selectedDomain.signalsMeta.map(s => ({ value: s.label, label: s.display_signal || s.label }))
-                  : selectedDomain.signals.map(s => ({ value: s, label: s }))).map(s => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
+                <option value="" disabled>Select a theme…</option>
+                {pillarGroups.map(pillar => (
+                  <optgroup key={pillar} label={pillar}>
+                    {groupedByPillar[pillar].map(d => (
+                      <option key={d.name} value={d.name}>{d.display_theme || d.name}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
-
-              {/* Per-signal escalation notice so the recorder knows what happens on save. */}
-              {selectedSignalMeta?.escalation === 'IMMEDIATE' && (
-                <div className="mt-2 flex items-start gap-2 text-xs rounded-lg p-2.5 bg-red-500/10 text-red-700 border border-red-500/30">
-                  <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                  <span>This signal is escalated to the Registered Manager <b>immediately</b> on saving — it does not wait for a pattern to form.</span>
-                </div>
-              )}
-              {selectedSignalMeta?.escalation === 'CONDITIONAL' && (
-                <div className="mt-2 flex items-start gap-2 text-xs rounded-lg p-2.5 bg-amber-500/10 text-amber-700 border border-amber-500/30">
-                  <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                  <span>If you mark this <b>High</b> or <b>Critical</b>, it is escalated to the Registered Manager immediately.</span>
-                </div>
-              )}
-              {isOtherSignal && (
-                <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
-                  <label className="block text-sm font-medium text-foreground mb-1">What short option would have fitted?</label>
-                  <input
-                    value={form.suggested_signal_label}
-                    onChange={e => set('suggested_signal_label', e.target.value)}
-                    maxLength={120}
-                    placeholder="Example: Repeated late night visitors"
-                    className="w-full bg-input-background border border-border rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-primary"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">This does not create a new signal today. It goes to the periodic library review queue while this record is processed under the selected theme.</p>
-                </div>
+              {(selectedDomain?.help_text || selectedDomain?.description) && (
+                <p className="text-xs text-muted-foreground mt-1">{selectedDomain?.help_text || selectedDomain?.description}</p>
               )}
             </div>
           )}
@@ -466,9 +532,10 @@ export function SignalCaptureForm() {
               className="flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-all"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save size={18} />}
-              {isSubmitting ? 'Recording…' : 'Record Signal'}
+              {isSubmitting ? 'Recording…' : (isPositive ? 'Record Progress' : 'Record Signal')}
             </button>
           </div>
+          </>}
         </div>
       </div>
     </div>
