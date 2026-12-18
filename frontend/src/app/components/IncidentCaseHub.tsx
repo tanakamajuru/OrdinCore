@@ -143,6 +143,11 @@ export function IncidentCaseHub() {
   function userIdSafe() { try { return JSON.parse(localStorage.getItem('user') || '{}').id || 'anon'; } catch { return 'anon'; } }
   const [draftRestored, setDraftRestored] = useState(false);
   const [narrativeBusy, setNarrativeBusy] = useState(false);
+  // 18 Dec 2026 field report: the AI draft used to overwrite the reporter's own notes in
+  // Case Description directly — losing the original jotting and conflating "what I typed" with
+  // "what the AI expanded it into". It now lands in its own field; the reporter copies it across
+  // (or edits it in place) rather than it silently replacing their notes.
+  const [narrativeDraft, setNarrativeDraft] = useState('');
   const [patterns, setPatterns] = useState<any>(null);
   const [detecting, setDetecting] = useState(false);
   // 22 Nov 2026 brief: distinguishes "the lookup failed" from "the lookup succeeded and found
@@ -616,7 +621,7 @@ export function IncidentCaseHub() {
         },
       });
       const narrative = (res.data as any)?.data?.narrative ?? (res.data as any)?.narrative;
-      if (narrative) { setIncidentForm((f: any) => ({ ...f, description: narrative })); toast.success('Narrative drafted from your notes'); }
+      if (narrative) { setNarrativeDraft(narrative); toast.success('Narrative drafted'); }
       else toast.error('No narrative returned');
     } catch { toast.error("Couldn't generate a narrative"); }
     finally { setNarrativeBusy(false); }
@@ -1531,22 +1536,40 @@ export function IncidentCaseHub() {
                     <div className="space-y-4">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label htmlFor="incident-description" className="block text-sm text-foreground">Case Description *</label>
+                          <label className="block text-sm text-foreground">AI Draft Narrative</label>
                           <button
                             type="button"
                             onClick={generateNarrative}
                             disabled={narrativeBusy}
                             className="text-xs text-primary font-medium hover:underline disabled:opacity-50"
                           >
-                            {narrativeBusy ? 'Drafting…' : '✨ Draft narrative from notes'}
+                            {narrativeBusy ? 'Drafting…' : '✨ Draft narrative for selected links'}
                           </button>
                         </div>
+                        <textarea
+                          value={narrativeDraft}
+                          onChange={(e) => setNarrativeDraft(e.target.value)}
+                          className="w-full border border-border rounded p-2 h-24 resize-none bg-muted/30"
+                          placeholder="Generated from your case details, people and evidence selected above — review and edit here, then copy across to Case Description below."
+                        />
+                        {!!narrativeDraft.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => setIncidentForm((f: any) => ({ ...f, description: narrativeDraft }))}
+                            className="mt-1 text-xs text-primary font-medium hover:underline"
+                          >
+                            Use this in Case Description →
+                          </button>
+                        )}
+                      </div>
+                      <div>
+                        <label htmlFor="incident-description" className="block text-sm text-foreground mb-1">Case Description *</label>
                         <textarea
                           id="incident-description"
                           value={incidentForm.description}
                           onChange={(e) => setIncidentForm({ ...incidentForm, description: e.target.value })}
                           className="w-full border border-border rounded p-2 h-24 resize-none"
-                          placeholder="Jot the key points, then use “Draft narrative from notes” to expand into a formal account — or write it yourself."
+                          placeholder="Jot the key points, then use “Draft narrative for selected links” above to expand into a formal account — or write it yourself."
                         />
                       </div>
                       <div>
