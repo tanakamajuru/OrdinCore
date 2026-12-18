@@ -85,7 +85,7 @@ router.get('/:id', requireAuth, requireTenant, escalationsController.findById.bi
 router.post('/:id/actions', requireAuth, requireTenant, requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), escalationsController.addAction.bind(escalationsController));
 // Append-only progress/evidence — permitted for delivery roles (Team Leader/Support Worker) too.
 // This is NOT a governance decision (Escalation Doctrine): it never changes status or creates actions.
-router.post('/:id/progress', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'), escalationsController.addProgress.bind(escalationsController));
+router.post('/:id/progress', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), escalationsController.addProgress.bind(escalationsController));
 // Clears the "needs acknowledgement" flag a progress update set on the other side (7 Dec 2026).
 router.post('/:id/acknowledge-update', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), escalationsController.acknowledgeUpdate.bind(escalationsController));
 router.post('/:id/actions/:actionId/correct', requireAuth, requireTenant, requireRole('TEAM_LEADER', 'SUPPORT_WORKER', 'REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'), escalationsController.correctProgress.bind(escalationsController));

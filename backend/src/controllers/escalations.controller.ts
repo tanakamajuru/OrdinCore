@@ -7,16 +7,22 @@ import { emitToCompany } from '../websocket/socket.server';
 // Both roles read the same evidence; the active role decides which mutations are permitted. The Team
 // Leader contributes evidence and completes assigned work; the RM owns the governance decision.
 const OVERSIGHT_ROLES = ['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'];
+// RI is senior leadership, but the corrective plan (18 Dec 2026) draws a hard line: RI may
+// contribute factual monitoring updates like the other oversight roles, but must NOT gain
+// governance-decision, action-creation, escalate-further or closure authority through this
+// grant -- those remain decided by the RM/Director lifecycle as before.
+const RI_ROLES = ['RESPONSIBLE_INDIVIDUAL', 'RI'];
 export function escalationCapabilities(roleRaw: string) {
   const role = String(roleRaw || '').toUpperCase().replace(/-/g, '_');
   const isOversight = OVERSIGHT_ROLES.includes(role);
   const isDelivery = ['TEAM_LEADER', 'SUPPORT_WORKER'].includes(role);
+  const isRi = RI_ROLES.includes(role);
   return {
     active_role: role,
     can_view: true,
-    can_add_update: isDelivery || isOversight,          // factual progress / evidence
+    can_add_update: isDelivery || isOversight || isRi,  // factual progress / evidence
     can_complete_assigned_action: isDelivery || isOversight,
-    can_flag_urgent: isDelivery || isOversight,          // TL: urgent-flag only
+    can_flag_urgent: isDelivery || isOversight || isRi,  // TL/RI: urgent-flag only
     can_make_governance_decision: isOversight,           // continue monitoring / allocate action
     can_create_action: isOversight,
     can_escalate_further: isOversight,
@@ -136,7 +142,8 @@ export class EscalationsController {
     try {
       const company_id = req.user!.company_id!;
       const role = String(req.user!.role || '').toUpperCase().replace(/-/g, '_');
-      const result = await escalationsService.acknowledgeUpdate(req.params.id, company_id, req.user!.user_id, role);
+      const ackIds = Array.isArray(req.body?.ackIds) ? req.body.ackIds.filter((v: unknown) => typeof v === 'string') : undefined;
+      const result = await escalationsService.acknowledgeUpdate(req.params.id, company_id, req.user!.user_id, role, ackIds);
       emitToCompany(company_id, 'governance.case.updated', { reason: 'escalation_update_acknowledged', escalation_id: req.params.id });
       return res.json({ success: true, data: result, meta: {} });
     } catch (err: unknown) {

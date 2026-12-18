@@ -34,11 +34,28 @@ let slaCache: Record<string, number> = { ...ESCALATION_DUE_HOURS };
 // broadcast: TL update -> the house's RM; RM update at operational tier -> the house's TL(s); RM
 // update once the escalation has moved to senior-leadership tier -> Director + RI (not TL);
 // Director update -> RM + RI; RI update -> RM + Director. The author is always excluded.
-async function resolveUpdateRecipients(companyId: string, houseId: string | null, authorId: string, authorRole: string, currentOwnerRole: string | null): Promise<string[]> {
+// Corrective plan (18 Dec 2026, item 3): resolve the escalation's OWN participants first
+// (its escalated_by/escalated_to pathway, and who actually raised the progress history), not
+// an arbitrary company-wide LIMIT 1 pick or every active house TL. A company-wide fallback is
+// used only when no specific participant can be identified, and that fallback is logged as a
+// visible routing exception on the escalation rather than silently guessed.
+async function resolveUpdateRecipients(
+  companyId: string,
+  escalationId: string,
+  houseId: string | null,
+  authorId: string,
+  authorRole: string,
+  escalatedBy: string | null,
+  escalatedByRole: string | null,
+  currentOwnerId: string | null,
+  currentOwnerRole: string | null
+): Promise<string[]> {
   const role = String(authorRole || '').toUpperCase();
   const ownerRole = String(currentOwnerRole || '').toUpperCase();
+  const byRole = String(escalatedByRole || '').toUpperCase();
   const seniorTier = ['DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'RI'].includes(ownerRole);
   const ids: string[] = [];
+  const exceptions: string[] = [];
 
   const houseManager = async (): Promise<string | null> => {
     if (!houseId) return null;
@@ -53,36 +70,63 @@ async function resolveUpdateRecipients(companyId: string, houseId: string | null
     );
     return r.rows.map((x: any) => x.user_id);
   };
-  const singleActiveByRole = async (roles: string[]): Promise<string | null> => {
+  // Durable pathway first: is the escalation's own escalated_to (current owner) or escalated_by
+  // (original escalator) actually the role we need? If so, that's the authorised participant --
+  // not an arbitrary company-wide pick. Only fall back to LIMIT 1 (and record an exception) when
+  // neither the owner nor the originator holds the role.
+  const participantByRole = (roles: string[]): string | null => {
+    if (currentOwnerId && roles.includes(ownerRole)) return currentOwnerId;
+    if (escalatedBy && roles.includes(byRole)) return escalatedBy;
+    return null;
+  };
+  const fallbackSingleByRole = async (roles: string[], label: string): Promise<string | null> => {
     const r = await query(
-      `SELECT id FROM users WHERE company_id = $1 AND role = ANY($2::text[]) AND status = 'active' LIMIT 1`,
+      `SELECT id FROM users WHERE company_id = $1 AND role = ANY($2::text[]) AND status = 'active' ORDER BY created_at ASC LIMIT 1`,
       [companyId, roles]
     );
-    return r.rows[0]?.id || null;
+    const picked = r.rows[0]?.id || null;
+    if (picked) exceptions.push(`No named ${label} on this escalation's pathway — routed to the longest-standing active ${label} as a fallback; please confirm.`);
+    return picked;
   };
 
   if (['TEAM_LEADER', 'SUPPORT_WORKER'].includes(role)) {
     const rm = await houseManager();
     if (rm) ids.push(rm);
+    else exceptions.push('No Registered Manager is assigned to this service — routing exception, needs an accountable owner.');
   } else if (role === 'REGISTERED_MANAGER' || role === 'RM') {
     if (seniorTier) {
-      const director = await singleActiveByRole(['DIRECTOR']);
-      const ri = await singleActiveByRole(['RESPONSIBLE_INDIVIDUAL', 'RI']);
+      const director = participantByRole(['DIRECTOR']) || await fallbackSingleByRole(['DIRECTOR'], 'Director');
+      const ri = participantByRole(['RESPONSIBLE_INDIVIDUAL', 'RI']) || await fallbackSingleByRole(['RESPONSIBLE_INDIVIDUAL', 'RI'], 'Responsible Individual');
       if (director) ids.push(director);
       if (ri) ids.push(ri);
     } else {
-      ids.push(...await houseTeamLeaders());
+      // Operational tier: the specific TL involved (the one who raised/is named on this
+      // escalation), not every active TL in the house.
+      const namedTl = (escalatedBy && byRole === 'TEAM_LEADER') ? escalatedBy : (currentOwnerId && ownerRole === 'TEAM_LEADER' ? currentOwnerId : null);
+      if (namedTl) ids.push(namedTl);
+      else ids.push(...await houseTeamLeaders());
     }
   } else if (role === 'DIRECTOR') {
     const rm = await houseManager();
-    const ri = await singleActiveByRole(['RESPONSIBLE_INDIVIDUAL', 'RI']);
-    if (rm) ids.push(rm);
+    const ri = participantByRole(['RESPONSIBLE_INDIVIDUAL', 'RI']) || await fallbackSingleByRole(['RESPONSIBLE_INDIVIDUAL', 'RI'], 'Responsible Individual');
+    if (rm) ids.push(rm); else exceptions.push('No Registered Manager is assigned to this service — routing exception, needs an accountable owner.');
     if (ri) ids.push(ri);
   } else if (role === 'RESPONSIBLE_INDIVIDUAL' || role === 'RI') {
     const rm = await houseManager();
-    const director = await singleActiveByRole(['DIRECTOR']);
-    if (rm) ids.push(rm);
+    const director = participantByRole(['DIRECTOR']) || await fallbackSingleByRole(['DIRECTOR'], 'Director');
+    if (rm) ids.push(rm); else exceptions.push('No Registered Manager is assigned to this service — routing exception, needs an accountable owner.');
     if (director) ids.push(director);
+  }
+
+  if (exceptions.length) {
+    try {
+      await query(
+        `UPDATE escalations SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object(
+           'routing_exception', true, 'routing_exception_at', NOW()::text, 'routing_exception_detail', $2::text
+         ), updated_at = NOW() WHERE id = $1`,
+        [escalationId, exceptions.join(' ')]
+      );
+    } catch { /* visibility flag is best-effort; the recipients resolved above still stand */ }
   }
   return Array.from(new Set(ids)).filter(uid => uid && uid !== authorId);
 }
@@ -345,6 +389,10 @@ export class EscalationsService {
         u2.first_name || ' ' || u2.last_name AS escalated_to_name,
         EXISTS(SELECT 1 FROM escalation_update_acknowledgements a WHERE a.escalation_id = e.id AND a.recipient_id = $3::uuid AND a.acknowledged_at IS NULL) AS pending_ack_for_me,
         (SELECT COUNT(*) FROM escalation_update_acknowledgements a WHERE a.escalation_id = e.id AND a.recipient_id = $3::uuid AND a.acknowledged_at IS NULL) AS pending_ack_count,
+        -- Corrective plan (18 Dec 2026, item 7): the exact pending ack row IDs for this
+        -- recipient, so the client can request acknowledgement of only what it actually showed
+        -- them, never a blanket "clear everything pending" that risks dropping a concurrent update.
+        (SELECT COALESCE(ARRAY_AGG(a.id), ARRAY[]::uuid[]) FROM escalation_update_acknowledgements a WHERE a.escalation_id = e.id AND a.recipient_id = $3::uuid AND a.acknowledged_at IS NULL) AS pending_ack_ids,
         r.title AS risk_title,
         i.title AS incident_title,
         h.name AS house_name,
@@ -688,11 +736,13 @@ export class EscalationsService {
   // records that RM attention is required and best-effort notifies the oversight team.
   async addProgress(id: string, company_id: string, user_id: string, role: string, data: { note?: string; description?: string; urgent?: boolean; urgent_reason?: string; linked_action_id?: string }) {
     const escalation = await query(
-      `SELECT e.*, COALESCE(e.house_id, r.house_id, i.house_id) AS resolved_house_id, u.role AS escalated_to_role
+      `SELECT e.*, COALESCE(e.house_id, r.house_id, i.house_id) AS resolved_house_id,
+              u.role AS escalated_to_role, ub.role AS escalated_by_role
          FROM escalations e
          LEFT JOIN risks r ON r.id = e.risk_id
          LEFT JOIN incidents i ON i.id = e.incident_id
          LEFT JOIN users u ON u.id = e.escalated_to
+         LEFT JOIN users ub ON ub.id = e.escalated_by
         WHERE e.id = $1 AND e.company_id = $2`,
       [id, company_id]
     );
@@ -704,16 +754,47 @@ export class EscalationsService {
     if (!text) throw new Error('A progress update needs a brief factual note.');
     const urgent = !!data.urgent;
     const description = urgent ? `[URGENT — RM attention required] ${data.urgent_reason ? `(${String(data.urgent_reason).trim()}) ` : ''}${text}` : text;
-    const result = await query(
-      `INSERT INTO escalation_actions (id, escalation_id, company_id, action_type, description, taken_by, acted_as_role)
-       VALUES ($1,$2,$3,'progress',$4,$5,$6) RETURNING *`,
-      [uuidv4(), id, company_id, description, user_id, role]
-    );
     // User-reported (7 Dec 2026): "any escalation from RI should indicate that its from RI" --
-    // moved up so the urgent flag below can carry who raised it and their role, not just the fact
-    // that it's urgent.
+    // resolved up-front so the urgent flag below can carry who raised it and their role.
     const flaggerRow = (await query('SELECT first_name, last_name FROM users WHERE id = $1', [user_id])).rows[0];
     const flaggerName = flaggerRow ? `${flaggerRow.first_name} ${flaggerRow.last_name}`.trim() : 'A team member';
+
+    // Corrective plan (18 Dec 2026, item 4): the progress row and its recipient acknowledgement
+    // rows must be persisted together. Previously the progress insert committed on its own and
+    // the acknowledgement/notification work ran afterwards inside a catch-all that could swallow
+    // failures, silently leaving required recipients without a pending acknowledgement. Recipient
+    // resolution happens first (read-only, outside the transaction); the write of the progress
+    // row + every ack row now happens in one transaction so it all lands or none of it does.
+    const houseId = escalation.rows[0].resolved_house_id;
+    const recipients = await resolveUpdateRecipients(
+      company_id, id, houseId, user_id, role,
+      escalation.rows[0].escalated_by, escalation.rows[0].escalated_by_role,
+      escalation.rows[0].escalated_to, escalation.rows[0].escalated_to_role
+    );
+    const client = await getClient();
+    let result: { rows: any[] };
+    try {
+      await client.query('BEGIN');
+      result = await client.query(
+        `INSERT INTO escalation_actions (id, escalation_id, company_id, action_type, description, taken_by, acted_as_role)
+         VALUES ($1,$2,$3,'progress',$4,$5,$6) RETURNING *`,
+        [uuidv4(), id, company_id, description, user_id, role]
+      );
+      for (const recipientId of recipients) {
+        await client.query(
+          `INSERT INTO escalation_update_acknowledgements (id, company_id, escalation_id, action_id, recipient_id, author_id)
+           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
+           ON CONFLICT (action_id, recipient_id) DO NOTHING`,
+          [company_id, id, result.rows[0].id, recipientId, user_id]
+        );
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
     if (urgent) {
       // Record the attention flag on the escalation and best-effort notify the oversight team so an
       // RM sees it on the exact escalation.
@@ -739,25 +820,15 @@ export class EscalationsService {
     }
 
     // 7 Dec 2026 request: every update (not just urgent ones) should put the ball visibly in the
-    // other side's court — a Team Leader's update needs the Registered Manager to acknowledge it,
-    // and an RM's update needs the Team Leader who's been handling it to know it's been addressed.
-    // This never gates or blocks anything (Escalation Doctrine): it is a visible "seen it" flag plus
-    // a best-effort message, not a new governance decision.
+    // other side's court. The acknowledgement rows themselves are now persisted atomically with
+    // the progress row above (corrective plan item 4); the notification is still best-effort and
+    // must never block or undo the already-committed progress update.
     try {
-      const actorName = flaggerName;
-      const houseId = escalation.rows[0].resolved_house_id;
-      const recipients = await resolveUpdateRecipients(company_id, houseId, user_id, role, escalation.rows[0].escalated_to_role);
       for (const recipientId of recipients) {
-        await query(
-          `INSERT INTO escalation_update_acknowledgements (id, company_id, escalation_id, action_id, recipient_id, author_id)
-           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
-           ON CONFLICT (action_id, recipient_id) DO NOTHING`,
-          [company_id, id, result.rows[0].id, recipientId, user_id]
-        );
         await query(
           `INSERT INTO notifications (id, company_id, user_id, type, title, body, link, data, created_at)
            VALUES (gen_random_uuid(), $1, $2, 'escalation_update', 'Escalation update — needs your acknowledgement', $3, '/escalation-log', jsonb_build_object('escalation_id', $4), NOW())`,
-          [company_id, recipientId, `${actorName} added an update: ${text.slice(0, 120)}`, id]
+          [company_id, recipientId, `${flaggerName} added an update: ${text.slice(0, 120)}`, id]
         );
       }
     } catch { /* best-effort: never block the progress update itself */ }
@@ -798,26 +869,38 @@ export class EscalationsService {
    * side can only acknowledge the update that was addressed to them — a Team Leader can't silently
    * dismiss something flagged for the RM, and vice versa.
    */
-  async acknowledgeUpdate(id: string, company_id: string, user_id: string, role: string) {
+  // Corrective plan (18 Dec 2026, item 7): acknowledging must clear only the specific pending
+  // update(s) the user was actually shown, never every pending row on the escalation -- a
+  // concurrent new update must stay pending through a repeat/retried acknowledge call. When the
+  // client passes explicit ackIds, only those rows (still owned by this recipient, still
+  // unacknowledged) are cleared; omitting ackIds preserves the old "clear everything currently
+  // pending for me" behaviour for any caller that hasn't been updated to pass them yet.
+  async acknowledgeUpdate(id: string, company_id: string, user_id: string, role: string, ackIds?: string[]) {
     const escalation = (await query('SELECT id FROM escalations WHERE id = $1 AND company_id = $2', [id, company_id])).rows[0];
     if (!escalation) throw new Error('Escalation not found');
-    // Clears every one of THIS recipient's own outstanding updates on this escalation (brief:
-    // acknowledgement is per-recipient, not a shared flag) -- it never touches another
-    // recipient's still-pending row, and can be acknowledged only by the user it was addressed to.
-    const cleared = await query(
-      `UPDATE escalation_update_acknowledgements
-          SET acknowledged_at = NOW(), acknowledged_by = $3
-        WHERE escalation_id = $1 AND company_id = $2 AND recipient_id = $3 AND acknowledged_at IS NULL
-        RETURNING id`,
-      [id, company_id, user_id]
-    );
+    const cleared = ackIds && ackIds.length
+      ? await query(
+          `UPDATE escalation_update_acknowledgements
+              SET acknowledged_at = NOW(), acknowledged_by = $4
+            WHERE escalation_id = $1 AND company_id = $2 AND recipient_id = $4
+              AND id = ANY($3::uuid[]) AND acknowledged_at IS NULL
+            RETURNING id`,
+          [id, company_id, ackIds, user_id]
+        )
+      : await query(
+          `UPDATE escalation_update_acknowledgements
+              SET acknowledged_at = NOW(), acknowledged_by = $3
+            WHERE escalation_id = $1 AND company_id = $2 AND recipient_id = $3 AND acknowledged_at IS NULL
+            RETURNING id`,
+          [id, company_id, user_id]
+        );
     if (cleared.rows.length === 0) throw new Error('There is no update waiting on your acknowledgement.');
     await query(
-      `INSERT INTO escalation_actions (id, escalation_id, company_id, action_type, description, taken_by, acted_as_role)
-       VALUES ($1,$2,$3,'update_acknowledged','Update acknowledged',$4,$5)`,
-      [uuidv4(), id, company_id, user_id, role]
+      `INSERT INTO escalation_actions (id, escalation_id, company_id, action_type, description, taken_by, acted_as_role, metadata)
+       VALUES ($1,$2,$3,'update_acknowledged','Update acknowledged',$4,$5,$6)`,
+      [uuidv4(), id, company_id, user_id, role, JSON.stringify({ acknowledged_ids: cleared.rows.map((r: any) => r.id), acknowledged_by: user_id, acknowledged_at: new Date().toISOString() })]
     );
-    return { message: 'Update acknowledged' };
+    return { message: 'Update acknowledged', acknowledged_ids: cleared.rows.map((r: any) => r.id) };
   }
 
   async getActions(id: string, company_id: string) {

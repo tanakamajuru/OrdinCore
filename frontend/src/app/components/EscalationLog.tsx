@@ -179,7 +179,11 @@ export function EscalationLog() {
     if (!selectedEscalation) return;
     setAckBusy(true);
     try {
-      await apiClient.post(`/escalations/${selectedEscalation.id}/acknowledge-update`, {});
+      // Corrective plan (18 Dec 2026, item 7): send the exact pending ack IDs this screen is
+      // actually showing, so a concurrent new update (added after this screen loaded) cannot be
+      // silently cleared alongside it — only what was shown gets acknowledged.
+      const ackIds = (selectedEscalation as any)?.pending_ack_ids || undefined;
+      await apiClient.post(`/escalations/${selectedEscalation.id}/acknowledge-update`, { ackIds });
       toast.success("Update acknowledged.");
       loadEscalations();
     } catch (err: any) {
@@ -585,11 +589,20 @@ export function EscalationLog() {
   useEffect(() => {
     if (focusedRef.current) return;
     const fid = searchParams.get('focus') || searchParams.get('escalationId');
-    if (!fid || escalations.length === 0) return;
+    if (!fid || isLoading) return;
     const target = escalations.find((e: any) => String(e.id) === String(fid));
-    if (target) { focusedRef.current = true; handleSelectEscalation(target); }
+    if (target) { focusedRef.current = true; handleSelectEscalation(target); return; }
+    // Corrective plan (18 Dec 2026, item 8): the list view only ever loads the first 100
+    // escalations (GET /escalations?limit=100), so an older deep-linked update whose escalation
+    // fell outside that page silently failed to open — the focus param was only ever matched
+    // against what happened to already be loaded. The authorised escalation is fetched directly
+    // by its ID instead of depending on it being present in the loaded list.
+    if (escalations.length > 0) {
+      focusedRef.current = true;
+      handleSelectEscalation({ id: fid } as Escalation);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [escalations, searchParams]);
+  }, [escalations, searchParams, isLoading]);
 
   if (isLoading) {
     return (

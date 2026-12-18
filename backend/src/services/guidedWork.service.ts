@@ -614,9 +614,14 @@ export const guidedWorkService = {
         // (EscalationLog.tsx's update_pending_ack, 7 Dec 2026) only ever surfaced if the RM happened
         // to browse into Escalation Log directly — a monitored/delegated escalation sat in Waiting
         // here (the branches below `continue` before the dueNow calculation runs at all), so the
-        // risk of missing an important update to acknowledge was real. This role only ever runs for
-        // the RM side, so a pending ack addressed to 'RM' always means THIS user.
-        const pendingAckForMe = e.metadata?.update_pending_ack === 'RM';
+        // risk of missing an important update to acknowledge was real.
+        // Corrective plan (18 Dec 2026, item 5): the legacy binary metadata.update_pending_ack flag
+        // is retired here — it could only ever mean "the RM", never named a specific recipient, and
+        // could go stale once a new, correctly-routed acknowledgement row existed for the same
+        // escalation. ackedEscalations (built above from escalation_update_acknowledgements, the
+        // canonical migration-232 table) is the single source of truth for "does THIS user have a
+        // pending update on this escalation" — reused here instead of re-deriving it.
+        const pendingAckForMe = ackedEscalations.has(e.id);
         const delegatedDueFuture = !!e.delegated_due_date && new Date(e.delegated_due_date).getTime() > Date.now();
         const rmAttentionFlag = e.metadata?.rm_attention === true || e.metadata?.rm_attention === 'true';
         if (delegatedDueFuture && !rmAttentionFlag && !pendingAckForMe) {
@@ -1108,8 +1113,17 @@ route:`/weekly-review/${w.id}?guided=1&gw=director_weekly:${w.id}`,actionLabel:'
     // or a risk carrying several due obligations, previously surfaced as duplicate rows — the
     // root cause of the reported "duplication"). Obligation-backed items win, because they
     // clear deterministically when the obligation completes; among equals, higher priority wins.
+    // Corrective plan (18 Dec 2026, item 6): an acknowledgement item (e.g. ESCALATION_UPDATE_ACK)
+    // shares its canonicalEntityType/Id with that same escalation's governance-decision item
+    // (ESCALATION_REVIEW) -- without a distinguishing key, dedupeConcerns treated them as "the
+    // same concern" and a competing decision item could silently replace the acknowledgement
+    // requirement (or vice versa), hiding genuinely separate pending work. Acknowledgement task
+    // types get their own namespaced key so they are only ever deduped against another
+    // acknowledgement on the exact same entity, never against decision/review/effectiveness work.
+    const ACK_TASK_TYPES = new Set(['ESCALATION_UPDATE_ACK', 'WEEKLY_ACK']);
     const concernKey = (it: GuidedWorkItem) =>
-      it.concernRiskId ? `risk:${it.concernRiskId}` : `${it.canonicalEntityType}:${it.canonicalEntityId}`;
+      ACK_TASK_TYPES.has(it.taskType) ? `ack:${it.taskType}:${it.canonicalEntityType}:${it.canonicalEntityId}`
+      : it.concernRiskId ? `risk:${it.concernRiskId}` : `${it.canonicalEntityType}:${it.canonicalEntityId}`;
     const dedupeConcerns = (items: GuidedWorkItem[]) => {
       const best = new Map<string, GuidedWorkItem>();
       for (const it of items) {
