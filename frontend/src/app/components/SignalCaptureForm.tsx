@@ -265,9 +265,14 @@ export function SignalCaptureForm() {
                   { value: 'positive', label: 'Positive progress' },
                   { value: 'completion', label: 'Work confirmation' },
                 ] as const).map(opt => (
-                  <button key={opt.value} type="button" data-active={mode === opt.value}
+                  <button key={opt.value} type="button"
                     onClick={() => { setSearch(''); setForm(prev => ({ ...prev, signal_label: '', suggested_signal_label: '', severity: '' })); setMode(opt.value); }}
-                    className="px-3 py-2.5 rounded-lg border text-sm transition-all data-[active=true]:bg-emerald-600 data-[active=true]:text-white data-[active=true]:border-transparent bg-card border-emerald-200 hover:border-emerald-400 text-foreground">
+                    // Inline style, not a Tailwind data-variant class: this codebase's premium-skin.css
+                    // force-overrides every bg-emerald-*/text-green-* utility class with !important,
+                    // which silently ate the active-state background (18 Dec 2026 field report — the
+                    // active tab rendered with no visible fill or label). Inline style can't be hijacked.
+                    style={mode === opt.value ? { backgroundColor: 'var(--oc-success-solid)', color: '#fff', borderColor: 'transparent' } : undefined}
+                    className="px-3 py-2.5 rounded-lg border text-sm transition-all bg-card border-emerald-200 hover:border-emerald-400 text-foreground">
                     {opt.label}
                   </button>
                 ))}
