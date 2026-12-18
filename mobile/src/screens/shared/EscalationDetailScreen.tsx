@@ -137,6 +137,13 @@ export function EscalationDetailScreen() {
     {actions.length === 0 ? <Banner tone="warn" icon="alert-circle" title="No linked action evidence">Closure remains blocked until a control/action is linked and completed.</Banner>
       : actions.map((a: any) => <Card key={a.id}><Text size={13} weight="600">{a.title || a.description || a.action_type}</Text><Text size={11} muted>{a.status || 'Recorded'}{reviewed(a) ? ` · effectiveness: ${a.effectiveness_outcome || a.effectiveness}` : done(a.status) ? ' · effectiveness pending' : ''}</Text></Card>)}
     {!e.acknowledged_at && !closed && (isFrontline || canManage) && <Button title={isFrontline ? 'Acknowledge management instruction' : 'Acknowledge escalation'} tone="ghost" onPress={() => post(`/escalations/${id}/acknowledge`, {}, 'Acknowledgement recorded')} loading={busy} />}
+    {/* 18 Dec 2026: per-recipient update acknowledgement (escalation_update_acknowledgements) —
+        this user has a named, unacknowledged update on this escalation. Without this button the
+        item never leaves My Work, since the update view (Guided Work) has no acknowledge action. */}
+    {e.pending_ack_for_me && <Card>
+      <Banner tone="warn" icon="bell" title="Update needs your acknowledgement">An update on this escalation needs your acknowledgement — see the history below.</Banner>
+      <Button title="Acknowledge update" onPress={() => post(`/escalations/${id}/acknowledge-update`, { ackIds: e.pending_ack_ids }, 'Update acknowledged.')} loading={busy} />
+    </Card>}
     {/* Team Leader / delivery: add a factual progress update or evidence. This is EVIDENCE for the RM,
         not a governance decision — the escalation stays open with no action-count change. */}
     {canAddUpdate && !canDecide && !closed && <Card>
