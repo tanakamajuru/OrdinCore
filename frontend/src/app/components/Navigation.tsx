@@ -33,7 +33,7 @@ export function Navigation() {
     { path: "/weekly-review", label: "Weekly Review", icon: FileText },
     { path: "/risk-register", label: "Oversight Register", icon: AlertTriangle },
     { path: "/escalation-log", label: "Escalation Log", icon: Users },
-    { path: "/incidents", label: "Incidents", icon: Shield },
+    { path: "/incidents", label: "Governance Case Management", icon: Shield },
     { path: "/trends", label: "Trends", icon: TrendingUp },
 
     { path: "/reports", label: "Reports", icon: FileDown },

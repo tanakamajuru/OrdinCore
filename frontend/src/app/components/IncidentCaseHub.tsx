@@ -633,8 +633,13 @@ export function IncidentCaseHub() {
   // no person_id column to join on), so when scope is "Person" and at least one person is
   // selected, narrow each list to records whose text mentions one of the selected people before
   // applying the user's own search term on top.
+  // Field report (18 Dec 2026): picking a name from the directory dropdown sets personDraftName
+  // but doesn't add them to incidentPersons until "Add person" is clicked — so the evidence
+  // pickers below stayed unfiltered (showing every other client's escalations/signals) the moment
+  // someone picked a name and scrolled down, before clicking "Add person". Draft names now filter
+  // too, matching what the user actually sees as "I picked this person".
   const selectedPersonNames = incidentForm.case_scope === 'Person'
-    ? incidentPersons.map((p) => p.name.toLowerCase()).filter(Boolean)
+    ? [...incidentPersons.map((p) => p.name), personDraftName].map((n) => n.toLowerCase().trim()).filter(Boolean)
     : [];
   const matchesSelectedPerson = (text: string) =>
     selectedPersonNames.length === 0 || selectedPersonNames.some((name) => text.toLowerCase().includes(name));
