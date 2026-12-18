@@ -256,7 +256,7 @@ export function SignalCaptureForm() {
               against an already-allocated task — instead of completion fields growing inside the
               concern form. Work confirmation never renders a second form here; it hands off to
               the existing task route. */}
-          <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-4">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-4">
             <div>
               <p className="text-sm font-medium text-foreground mb-2">What are you recording?</p>
               <div className="grid grid-cols-3 gap-2">
@@ -267,7 +267,7 @@ export function SignalCaptureForm() {
                 ] as const).map(opt => (
                   <button key={opt.value} type="button" data-active={mode === opt.value}
                     onClick={() => { setSearch(''); setForm(prev => ({ ...prev, signal_label: '', suggested_signal_label: '', severity: '' })); setMode(opt.value); }}
-                    className="px-3 py-2.5 rounded-lg border text-sm transition-all data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:border-transparent bg-card border-border hover:border-primary/50">
+                    className="px-3 py-2.5 rounded-lg border text-sm transition-all data-[active=true]:bg-emerald-600 data-[active=true]:text-white data-[active=true]:border-transparent bg-card border-emerald-200 hover:border-emerald-400 text-foreground">
                     {opt.label}
                   </button>
                 ))}
