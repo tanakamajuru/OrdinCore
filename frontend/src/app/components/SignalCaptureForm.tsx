@@ -267,12 +267,17 @@ export function SignalCaptureForm() {
                 ] as const).map(opt => (
                   <button key={opt.value} type="button"
                     onClick={() => { setSearch(''); setForm(prev => ({ ...prev, signal_label: '', suggested_signal_label: '', severity: '' })); setMode(opt.value); }}
-                    // Inline style, not a Tailwind data-variant class: this codebase's premium-skin.css
-                    // force-overrides every bg-emerald-*/text-green-* utility class with !important,
-                    // which silently ate the active-state background (18 Dec 2026 field report — the
-                    // active tab rendered with no visible fill or label). Inline style can't be hijacked.
-                    style={mode === opt.value ? { backgroundColor: 'var(--oc-success-solid)', color: '#fff', borderColor: 'transparent' } : undefined}
-                    className="px-3 py-2.5 rounded-lg border text-sm transition-all bg-card border-emerald-200 hover:border-emerald-400 text-foreground">
+                    // Inline style, not Tailwind classes: this codebase's premium-skin.css
+                    // force-overrides .bg-card and bg-emerald-*/text-green-* utilities with
+                    // !important, which beats a plain inline style on the SAME element whenever
+                    // the element also carries the overridden class — .bg-card alone was enough
+                    // to blank out the active tab's background (18 Dec 2026 field report: active
+                    // tab had no visible fill or label). Dropping bg-card and driving both states
+                    // entirely by inline style avoids the class-based override altogether.
+                    style={mode === opt.value
+                      ? { backgroundColor: 'var(--oc-success-solid)', color: '#fff', borderColor: 'transparent' }
+                      : { backgroundColor: 'var(--card)', color: 'var(--foreground)' }}
+                    className="px-3 py-2.5 rounded-lg border text-sm transition-all border-emerald-200 hover:border-emerald-400">
                     {opt.label}
                   </button>
                 ))}
