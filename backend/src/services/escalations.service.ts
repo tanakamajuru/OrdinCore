@@ -209,6 +209,39 @@ export class EscalationsService {
     }
     const where = conditions.join(' AND ');
 
+    // Count query never references the ack-user placeholder ($2), so it must get its own
+    // param list/placeholder numbering -- passing an unreferenced bound parameter makes
+    // Postgres reject the whole query ("bind message supplies N parameters, but prepared
+    // statement requires N-1"), which is what broke GET /escalations on live (18 Dec 2026).
+    const countConditions = ['e.company_id = $1'];
+    const countParams: unknown[] = [company_id];
+    let countIdx = 2;
+    if (filters.status) { const raw=String(filters.status).toLowerCase(); const canonical=['closed','resolved'].includes(raw)?'CLOSED':raw==='under review'?'UNDER_REVIEW':['acknowledged','in progress'].includes(raw)?'IN_PROGRESS':'OPEN'; countConditions.push(`e.canonical_status = $${countIdx}`); countParams.push(canonical); countIdx++; }
+    if (filters.risk_id) {
+      countConditions.push(`(e.risk_id = $${countIdx}
+        OR e.source_cluster_id = (SELECT rr.source_cluster_id FROM risks rr WHERE rr.id = $${countIdx} AND rr.company_id = e.company_id)
+        OR e.source_pulse_id IN (
+          SELECT rsl.pulse_entry_id FROM risk_signal_links rsl
+           WHERE rsl.risk_id = $${countIdx}
+              OR rsl.cluster_id = (SELECT rr.source_cluster_id FROM risks rr WHERE rr.id = $${countIdx} AND rr.company_id = e.company_id)
+        ))`);
+      countParams.push(filters.risk_id); countIdx++;
+    }
+    if (filters.house_id) {
+      const houseIds = Array.isArray(filters.house_id) ? filters.house_id : String(filters.house_id).split(',').filter(Boolean);
+      countConditions.push(`COALESCE(e.house_id,
+        (SELECT rr.house_id FROM risks rr WHERE rr.id = e.risk_id),
+        (SELECT ii.house_id FROM incidents ii WHERE ii.id = e.incident_id)) = ANY($${countIdx}::uuid[])`);
+      countParams.push(houseIds); countIdx++;
+    }
+    if (filters.startDate) { countConditions.push(`e.created_at >= $${countIdx}::timestamptz`); countParams.push(filters.startDate); countIdx++; }
+    if (filters.endDate) { countConditions.push(`e.created_at < ($${countIdx}::date + INTERVAL '1 day')`); countParams.push(filters.endDate); countIdx++; }
+    if (filters.client) {
+      countConditions.push(`EXISTS (SELECT 1 FROM governance_pulses gpf WHERE gpf.id = e.source_pulse_id AND gpf.related_person ILIKE $${countIdx})`);
+      countParams.push(`%${filters.client}%`); countIdx++;
+    }
+    const countWhere = countConditions.join(' AND ');
+
     const [esc, countResult] = await Promise.all([
       query(
         `SELECT e.*,
@@ -299,7 +332,7 @@ export class EscalationsService {
          LIMIT ${limit} OFFSET ${offset}`,
         params
       ),
-      query(`SELECT COUNT(*) FROM canonical_escalation_state_v e WHERE ${where}`, params),
+      query(`SELECT COUNT(*) FROM canonical_escalation_state_v e WHERE ${countWhere}`, countParams),
     ]);
 
     return { escalations: esc.rows, total: parseInt(countResult.rows[0].count), page, limit, pages: Math.ceil(parseInt(countResult.rows[0].count) / limit) };
