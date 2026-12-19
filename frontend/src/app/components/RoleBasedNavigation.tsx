@@ -290,9 +290,15 @@ export function RoleBasedNavigation() {
     navigate("/login");
   };
 
+  // Paused 19 Dec 2026 (user request): the logout feedback prompt was becoming intrusive ("you
+  // skipped this once already" blocking a quick logout). Flip back to true to re-enable -- the
+  // rest of the flow (skip-tracking, submit) is untouched.
+  const FEEDBACK_PROMPT_ENABLED = false;
+
   const handleLogout = async () => {
     const ok = await confirm({ message: "Are you sure you want to logout? Any unsaved changes may be lost.", confirmLabel: "Logout" });
     if (ok === null) return;
+    if (!FEEDBACK_PROMPT_ENABLED) { finishLogout(); return; }
     try {
       const res = await apiClient.get("/feedback/status");
       const status = (res.data as any).data || (res.data as any);
