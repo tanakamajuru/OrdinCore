@@ -17,6 +17,12 @@ export interface OrganisationQuote {
   // Proposed Revision, 8 Dec 2026: which discounts were actually applied, for display on the
   // Billing & Subscription screen -- never silently folded into `total` with no explanation.
   discounts: { combinedService?: number; pilot?: number; foundingCustomer?: number };
+  // Billing developer handoff v1, 16 Dec 2026: VAT shown as its own invoice line, added after all
+  // discounts -- never folded into `total` above, which stays the pre-VAT figure every other
+  // caller (Checkout, refresh-pricing) already prices from.
+  vat: number;
+  totalWithVat: number;
+  nextInvoiceDate: string;
 }
 
 export const billingEntitlementService = {
@@ -93,10 +99,53 @@ export const billingEntitlementService = {
       total = reduced;
     }
 
+    const vatRatePct = terms?.vatRatePct ?? 20;
+    const vat = Math.round(total * (vatRatePct / 100) * 100) / 100;
+    const totalWithVat = Math.round((total + vat) * 100) / 100;
+
+    // Invoices are issued on the 10th of each month (billing developer handoff v1, §2). The next
+    // one is the coming 10th, or the 10th of next month if today is already past it.
+    const now = new Date();
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 10));
+    if (now.getUTCDate() >= 10) next.setUTCMonth(next.getUTCMonth() + 1);
+
     return {
       priceVersion: version,
       supportedLiving: { ...supportedLiving, total: supportedLivingCharge },
       homecare, total, hasQuote, discounts,
+      vat, totalWithVat, nextInvoiceDate: next.toISOString().slice(0, 10),
     };
+  },
+
+  // Preview-only: the monthly difference a proposed supported-living address capacity would make,
+  // without saving anything (billing developer handoff v1, §5 "POST /billing/preview-change").
+  // `excludeHouseId` lets editing an existing address price itself against the other sites only.
+  async previewSupportedLivingChange(companyId: string, proposedCapacity: number, excludeHouseId?: string): Promise<{
+    oldBand: string | null; newBand: string; monthlyEffectPence: number; needsApproval: boolean;
+  }> {
+    const { config } = await billingPricingService.getActiveConfig();
+    const rows = (await query(
+      `SELECT id, capacity FROM houses
+        WHERE company_id = $1 AND status = 'active' AND sector IN ('SUPPORTED_LIVING', 'MIXED')
+        ORDER BY created_at ASC, id ASC`,
+      [companyId]
+    )).rows;
+    const before = rows
+      .filter((r: any) => !excludeHouseId || r.id !== excludeHouseId)
+      .map((r: any) => Math.max(1, Number(r.capacity) || 1));
+    const existing = excludeHouseId ? rows.find((r: any) => r.id === excludeHouseId) : null;
+    const oldCapacity = existing ? Math.max(1, Number(existing.capacity) || 1) : null;
+
+    const beforeQuote = billingPricingService.supportedLivingQuote(config, before);
+    const afterQuote = billingPricingService.supportedLivingQuote(config, [...before, proposedCapacity]);
+
+    const monthlyEffectPence = Math.round((afterQuote.total - beforeQuote.total) * 100);
+    const oldBand = oldCapacity !== null ? billingPricingService.siteBandLabel(config, oldCapacity) : null;
+    const newBand = billingPricingService.siteBandLabel(config, proposedCapacity);
+    // Lowering capacity below what the current band already reflects needs OrdinCore sign-off
+    // (§3 "Capacity decrease"); a same-or-higher capacity change never does.
+    const needsApproval = oldCapacity !== null && proposedCapacity < oldCapacity;
+
+    return { oldBand, newBand, monthlyEffectPence, needsApproval };
   },
 };

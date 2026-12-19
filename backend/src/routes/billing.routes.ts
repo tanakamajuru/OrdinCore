@@ -25,6 +25,37 @@ router.get('/quote', ...admin, async (req: Request, res: Response) => {
   catch (e: any) { return res.status(400).json({ success: false, message: e?.message || 'Failed to calculate quote' }); }
 });
 
+// Billing developer handoff v1, 16 Dec 2026, §5: full breakdown (bands, discounts, VAT, next
+// invoice date) for the Plan and billing screen -- same calculation as /quote, richer shape.
+router.get('/estimate', ...admin, async (req: Request, res: Response) => {
+  try { return res.json({ success: true, data: await billingEntitlementService.getOrganisationQuote(req.user!.company_id!) }); }
+  catch (e: any) { return res.status(400).json({ success: false, message: e?.message || 'Failed to calculate estimate' }); }
+});
+
+// Price notice for the add/edit-address form -- saves nothing, just the monthly difference the
+// proposed capacity would make (§5).
+router.post('/preview-change', ...admin, async (req: Request, res: Response) => {
+  try {
+    const capacity = Number(req.body?.capacity);
+    if (!Number.isFinite(capacity) || capacity < 1) return res.status(400).json({ success: false, message: 'capacity must be a whole number of 1 or more' });
+    const excludeHouseId = req.body?.house_id ? String(req.body.house_id) : undefined;
+    return res.json({ success: true, data: await billingEntitlementService.previewSupportedLivingChange(req.user!.company_id!, Math.floor(capacity), excludeHouseId) });
+  } catch (e: any) { return res.status(400).json({ success: false, message: e?.message || 'Failed to preview change' }); }
+});
+
+// "Changes that affected your price" table (§5/§6) -- newest first.
+router.get('/changes', ...admin, async (req: Request, res: Response) => {
+  try {
+    const rows = (await query(
+      `SELECT id, entity_type, field, old_value, new_value, old_band, new_band,
+              monthly_effect_pence, status, requested_at, effective_from
+         FROM billing_change_log WHERE company_id = $1 ORDER BY requested_at DESC LIMIT 50`,
+      [req.user!.company_id!]
+    )).rows;
+    return res.json({ success: true, data: rows });
+  } catch (e: any) { return res.status(400).json({ success: false, message: e?.message || 'Failed to load changes' }); }
+});
+
 // Current billing status for the Company Admin panel (safe when Stripe is unconfigured).
 router.get('/status', ...admin, async (req: Request, res: Response) => {
   try { return res.json({ success: true, data: await billingService.status(req.user!.company_id!) }); }

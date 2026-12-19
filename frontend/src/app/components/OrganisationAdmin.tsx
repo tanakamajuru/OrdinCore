@@ -1394,12 +1394,15 @@ function BillingSection() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingChange, setPendingChange] = useState<any>(null);
+  const [changes, setChanges] = useState<any[]>([]);
 
   const load = async () => {
     setLoading(true);
     try { const r = await apiClient.get("/billing/status"); setStatus(r.data?.data || null); }
     catch (e: any) { toast.error(e?.response?.data?.message || "Failed to load billing status."); }
     finally { setLoading(false); }
+    try { const r = await apiClient.get("/billing/changes"); setChanges(r.data?.data || []); }
+    catch { /* non-fatal — changes table is supplementary */ }
   };
   useEffect(() => { load(); }, []);
 
@@ -1472,6 +1475,7 @@ function BillingSection() {
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 mt-4">
           <div className="text-xs uppercase tracking-wide text-muted-foreground">Total monthly charge</div>
           <div className="text-xl font-bold text-foreground mt-1">{quote.hasQuote ? "Includes quotation item(s)" : gbp(quote.total) + "/mo"}</div>
+          {!quote.hasQuote && <div className="text-xs text-muted-foreground mt-1">Excludes VAT, added on invoice</div>}
           {!!(quote.discounts?.combinedService || quote.discounts?.pilot || quote.discounts?.foundingCustomer) && (
             <ul className="text-xs text-muted-foreground mt-2 space-y-1">
               {!!quote.discounts.combinedService && <li>Combined-service discount applied: −{gbp(quote.discounts.combinedService)}/mo</li>}
@@ -1479,6 +1483,14 @@ function BillingSection() {
               {!!quote.discounts.foundingCustomer && <li>Founding-customer rate applied (15% off): −{gbp(quote.discounts.foundingCustomer)}/mo</li>}
             </ul>
           )}
+          {!quote.hasQuote && quote.vat != null && (
+            <div className="mt-3 pt-3 border-t border-primary/20 text-sm space-y-1">
+              <div className="flex justify-between text-muted-foreground"><span>Total before VAT</span><span>{gbp(quote.total)}</span></div>
+              <div className="flex justify-between text-muted-foreground"><span>VAT at 20%</span><span>{gbp(quote.vat)}</span></div>
+              <div className="flex justify-between font-semibold text-foreground"><span>Total due</span><span>{gbp(quote.totalWithVat)}</span></div>
+            </div>
+          )}
+          {quote.nextInvoiceDate && <div className="text-xs text-muted-foreground mt-3">Next invoice: {new Date(quote.nextInvoiceDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div>}
         </div>
         <label className="flex items-center gap-2 mt-4 text-sm text-foreground">
           <input type="checkbox" checked={status.billing_interval === "year"} disabled={busy !== null}
@@ -1516,6 +1528,70 @@ function BillingSection() {
           <div className="flex gap-3">
             <button onClick={confirmPricing} disabled={busy !== null} className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold disabled:opacity-60">{busy === "confirm-pricing" ? "Applying…" : "Confirm new price"}</button>
             <button onClick={() => setPendingChange(null)} disabled={busy !== null} className="px-4 py-2 rounded-lg border border-border text-sm font-medium">Dismiss</button>
+          </div>
+        </Panel>
+      )}
+
+      {!quote.hasQuote && (quote.homecare?.tiers?.length || quote.supportedLiving.lines.length > 0) && (
+        <Panel title="How your charge is built">
+          {!!quote.homecare?.tiers?.length && (
+            <div className="mb-5">
+              <div className="text-sm font-semibold text-foreground mb-2">Homecare</div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className={thRow}><th className="py-2 pr-3">Band</th><th className="py-2 pr-3">Calculation</th><th className="py-2 text-right">Amount</th></tr></thead>
+                  <tbody>
+                    {quote.homecare.tiers.map((t: any) => (
+                      <tr key={t.band} className={rowCls}><td className="py-2 pr-3 text-foreground">Band {t.band} · {t.label} clients</td><td className="py-2 pr-3 text-muted-foreground">{t.rate}</td><td className="py-2 text-right text-foreground">{gbp(t.amount)}</td></tr>
+                    ))}
+                    {quote.homecare.branchFee > 0 && (
+                      <tr className={rowCls}><td className="py-2 pr-3 text-foreground">Extra branches</td><td className="py-2 pr-3 text-muted-foreground">{quote.homecare.branchCount - 1} × £25.00</td><td className="py-2 text-right text-foreground">{gbp(quote.homecare.branchFee)}</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {quote.supportedLiving.lines.length > 0 && (
+            <div>
+              <div className="text-sm font-semibold text-foreground mb-1">Supported living — priced per address</div>
+              <div className="text-xs text-muted-foreground mb-2">Band set by agreed capacity · empty rooms don't change it</div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className={thRow}><th className="py-2 pr-3">Address</th><th className="py-2 pr-3">Agreed capacity</th><th className="py-2 pr-3">Band</th><th className="py-2 text-right">Monthly</th></tr></thead>
+                  <tbody>
+                    {quote.supportedLiving.lines.map((l: any) => (
+                      <tr key={l.position} className={rowCls}>
+                        <td className="py-2 pr-3 text-foreground">Site {l.position}</td>
+                        <td className="py-2 pr-3 text-muted-foreground">{l.capacity} people</td>
+                        <td className="py-2 pr-3 text-muted-foreground">{l.quote ? "F · Quote" : `${l.band} · ${gbp(l.standard)}`}</td>
+                        <td className="py-2 text-right text-foreground">{l.quote ? "Quote" : gbp(l.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {changes.length > 0 && (
+        <Panel title="Changes that affected your price">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className={thRow}><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Change</th><th className="py-2 pr-3">Status</th><th className="py-2 text-right">Monthly effect</th></tr></thead>
+              <tbody>
+                {changes.map((c: any) => (
+                  <tr key={c.id} className={rowCls}>
+                    <td className="py-2 pr-3 text-muted-foreground">{new Date(c.requested_at).toLocaleDateString("en-GB")}</td>
+                    <td className="py-2 pr-3 text-foreground">{c.field}{c.old_band && c.new_band ? `: ${c.old_band} → ${c.new_band}` : ""}</td>
+                    <td className="py-2 pr-3 text-muted-foreground capitalize">{c.status}</td>
+                    <td className="py-2 text-right text-foreground">{c.monthly_effect_pence >= 0 ? "+" : "−"}{gbp(Math.abs(c.monthly_effect_pence) / 100)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </Panel>
       )}

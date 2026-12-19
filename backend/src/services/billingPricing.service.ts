@@ -26,16 +26,18 @@ export interface PricingConfig {
     foundingCustomerDiscount: number;
     foundingCustomerMonths: number;
     annualPrepaymentMonths: number;
+    vatRatePct?: number;
   };
 }
 
 export interface SiteLine {
-  position: number; capacity: number;
+  position: number; capacity: number; band?: string;
   standard?: number; discount?: number; amount?: number;
   quote?: boolean;
 }
 export interface SupportedLivingQuote { lines: SiteLine[]; total: number; hasQuote: boolean }
-export interface HomecareQuote { clientCharge?: number; branchFee?: number; total?: number; quote?: boolean }
+export interface HomecareTierLine { band: number; label: string; clients: number; rate: string; amount: number }
+export interface HomecareQuote { clientCharge?: number; branchFee?: number; total?: number; quote?: boolean; tiers?: HomecareTierLine[] }
 
 function round2(n: number): number { return Math.round((n + Number.EPSILON) * 100) / 100; }
 
@@ -57,6 +59,17 @@ export const billingPricingService = {
     return null;
   },
 
+  // capacity -> band letter (A, B, C, ...) matching the published price list, or 'F' (quote) past
+  // the last band. Purely a display label; price lookup above never depends on it.
+  siteBandLabel(config: PricingConfig, capacity: number): string {
+    const letters = 'ABCDEFGHIJ';
+    const bands = config.supportedLiving.capacityBands;
+    for (let i = 0; i < bands.length; i++) {
+      if (capacity <= bands[i].maxCapacity) return letters[i] || '?';
+    }
+    return letters[bands.length] || '?';
+  },
+
   // 1-based activation position -> discount fraction, or null (individual quotation beyond 10 sites).
   siteDiscount(config: PricingConfig, position: number): number | null {
     for (const tier of config.supportedLiving.siteDiscountTiers) {
@@ -73,10 +86,11 @@ export const billingPricingService = {
       const position = i + 1;
       const standard = this.siteStandardPrice(config, capacity);
       const discount = this.siteDiscount(config, position);
-      if (standard === null || discount === null) { hasQuote = true; return { position, capacity, quote: true }; }
+      const band = this.siteBandLabel(config, capacity);
+      if (standard === null || discount === null) { hasQuote = true; return { position, capacity, band, quote: true }; }
       const amount = round2(standard * (1 - discount));
       total = round2(total + amount);
-      return { position, capacity, standard, discount, amount };
+      return { position, capacity, band, standard, discount, amount };
     });
     return { lines, total, hasQuote };
   },
@@ -87,14 +101,23 @@ export const billingPricingService = {
   homecareQuote(config: PricingConfig, C: number, branches: number): HomecareQuote {
     const hc = config.homecare;
     if (C > hc.quotationAboveClients) return { quote: true };
+    const tiers: HomecareTierLine[] = [{
+      band: 1, label: `1–${hc.firstBandLimit}`, clients: Math.min(C, hc.firstBandLimit),
+      rate: 'Flat fee', amount: hc.minimumCharge,
+    }];
     let marginal = 0;
-    for (const band of hc.marginalRates) {
+    hc.marginalRates.forEach((band, i) => {
       const bandSize = band.toClient - band.fromClient + 1;
       const withinBand = Math.min(Math.max(C - (band.fromClient - 1), 0), bandSize);
-      marginal += withinBand * band.rate;
-    }
+      const amount = round2(withinBand * band.rate);
+      marginal += amount;
+      if (withinBand > 0) tiers.push({
+        band: i + 2, label: `${band.fromClient}–${band.toClient}`, clients: withinBand,
+        rate: `${withinBand} × £${band.rate.toFixed(2)}`, amount,
+      });
+    });
     const clientCharge = round2(hc.minimumCharge + marginal);
     const branchFee = hc.additionalBranchFee * Math.max((branches || 1) - 1, 0);
-    return { clientCharge, branchFee, total: round2(clientCharge + branchFee) };
+    return { clientCharge, branchFee, total: round2(clientCharge + branchFee), tiers };
   },
 };
