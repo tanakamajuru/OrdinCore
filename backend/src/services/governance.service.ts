@@ -64,10 +64,12 @@ export class GovernanceService {
     const r = await query(
       `SELECT gp.id, gp.entry_date, gp.entry_time, gp.severity, gp.signal_type, gp.signal_label, gp.risk_domain,
               gp.related_person, gp.description, gp.pattern_concern, gp.created_at,
-              h.name AS house_name
+              h.name AS house_name,
+              NULLIF(TRIM(COALESCE(cu.first_name,'') || ' ' || COALESCE(cu.last_name,'')),'') AS raised_by_name
          FROM risk_signal_links rsl
          JOIN governance_pulses gp ON gp.id = rsl.pulse_entry_id
          LEFT JOIN houses h ON h.id = gp.house_id
+         LEFT JOIN users cu ON cu.id = gp.created_by
         WHERE rsl.cluster_id = $1 AND gp.company_id = $2
         ORDER BY gp.entry_date DESC, gp.entry_time DESC`,
       [clusterId, company_id]
@@ -159,10 +161,12 @@ export class GovernanceService {
        )
        SELECT gp.id, gp.entry_date, gp.entry_time, gp.severity, gp.signal_type, gp.signal_label, gp.risk_domain,
               gp.related_person, gp.description, gp.pattern_concern, gp.created_at,
-              h.name AS house_name
+              h.name AS house_name,
+              NULLIF(TRIM(COALESCE(cu.first_name,'') || ' ' || COALESCE(cu.last_name,'')),'') AS raised_by_name
          FROM ids
          JOIN governance_pulses gp ON gp.id = ids.pulse_id
          LEFT JOIN houses h ON h.id = gp.house_id
+         LEFT JOIN users cu ON cu.id = gp.created_by
         WHERE gp.company_id = $2
         ORDER BY gp.entry_date DESC, gp.entry_time DESC`,
       [candidateId, company_id]
