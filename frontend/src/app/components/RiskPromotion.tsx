@@ -270,7 +270,8 @@ export function RiskPromotion() {
                           <span>
                             {s.entry_date ? new Date(s.entry_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
                             {s.entry_time ? ` ${String(s.entry_time).slice(0, 5)}` : ''}
-                            {s.related_person ? ` · ${s.related_person}` : ''}
+                            {s.related_person ? ` · About ${s.related_person}` : ''}
+                            {s.raised_by_name ? ` · Raised by ${s.raised_by_name}` : ''}
                           </span>
                           <span className={`uppercase font-semibold ${s.severity === 'Critical' ? 'text-red-600' : s.severity === 'High' ? 'text-amber-600' : ''}`}>{s.severity}</span>
                         </div>

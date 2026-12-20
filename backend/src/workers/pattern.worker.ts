@@ -73,11 +73,21 @@ export const startPatternWorker = () => {
             const domains = Array.isArray(risk_domain) ? risk_domain : [risk_domain];
             for (const domain of domains) {
                 if (!domain) continue;
-                // Every signal strengthens its service theme. A person-linked signal also
-                // strengthens a separate person lens using the immutable service_user_id.
-                await evaluateRules(company_id, house_id, domain, pulse_id, job.data.related_person, service_user_id || null, 'service');
+                // Bug fix, 20 Dec 2026 (user-reported: a house-wide theme pooled Tomasz's
+                // bereavement, Luke's and Matt's unrelated care-plan signals into one "Moderate"
+                // candidate because each is person-linked yet all still fed the same house/domain
+                // 'service' cluster). A signal with an identified individual now ONLY strengthens
+                // that person's own lens, never the shared house theme — house-wide clustering is
+                // reserved for signals that are genuinely not about one resident (service_user_id
+                // IS NULL), e.g. a shared environment/staffing concern. Cross-service/cross-house
+                // detection (evaluateCrossServiceRisk, scope='service' only) is unaffected.
+                // Fast-path safeguarding detection always runs, independent of which clustering
+                // lens below applies to this signal.
+                await runImmediateDetection(company_id, house_id, domain, pulse_id, job.data.related_person);
                 if (service_user_id) {
                     await evaluateRules(company_id, house_id, domain, pulse_id, job.data.related_person, service_user_id, 'person');
+                } else {
+                    await evaluateRules(company_id, house_id, domain, pulse_id, job.data.related_person, null, 'service');
                 }
             }
             await query(
@@ -149,11 +159,6 @@ export const startPatternWorker = () => {
 };
 
 async function evaluateRules(company_id: string, house_id: string, domain: string, pulse_id: string, related_person: string | null = null, service_user_id: string | null = null, scope: 'service' | 'person' = 'service') {
-    // [FAST PATH] Evaluate this pulse for immediate escalation (safeguarding 1/1,
-    // single High/Critical — all config-driven) BEFORE any clustering. Harm-now
-    // signals must never be diluted by the slow cumulative-pattern machinery.
-    if (scope === 'service') await runImmediateDetection(company_id, house_id, domain, pulse_id, related_person);
-
     // [ORDI CORE DOCTRINE] The primary "Pattern Emerging" threshold is data-driven:
     // it reads threshold_rules for THIS service's sector + domain, so admins can tune
     // it per sector without code changes. Falls back to the historical ≥3-in-7-days.
@@ -497,8 +502,11 @@ async function evaluateRules(company_id: string, house_id: string, domain: strin
         }
     } catch (e) { logger.error('Linked-risk trajectory refresh failed', e); }
 
-    // FR3.5 / FR8.2 — Cross-service (System-Level) Risk, evaluated live in the sweep.
-    if (scope === 'service') await evaluateCrossServiceRisk(company_id, house_id, domain, pulse_id, cluster_id);
+    // FR3.5 / FR8.2 — Cross-service (System-Level) Risk, evaluated live in the sweep. Runs for
+    // both lenses: its own queries are company+domain scoped across houses, independent of which
+    // cluster (house-wide or person) triggered this pass — a person-linked signal must still be
+    // able to surface a genuine cross-house recurrence of the same theme.
+    await evaluateCrossServiceRisk(company_id, house_id, domain, pulse_id, cluster_id);
 }
 
 /**
