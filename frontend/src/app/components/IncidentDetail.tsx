@@ -469,15 +469,10 @@ export function IncidentDetail() {
               <p className="text-sm text-muted-foreground ">Update the incident status following investigation</p>
             </div>
             <div className="flex gap-3">
-              {userRole === 'REGISTERED_MANAGER' && incident.status === 'Open' && (
-                <Button 
-                  onClick={() => updateStatus('In Progress')}
-                  disabled={isUpdating}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90  shadow-sm"
-                >
-                  {isUpdating ? 'Updating...' : 'Start Investigation'}
-                </Button>
-              )}
+              {/* Case Management Review directive, item 7: "Start Investigation" was a bare status
+                  PATCH to In Progress with no form behind it -- a second, disconnected entry point
+                  duplicating "Review this case" above, which opens the real workspace. Removed;
+                  the single way into the case lifecycle is now the Case Review & Decision panel. */}
               {/* Case Management Review directive, defect #2: resolution is no longer an
                   independent status button -- it runs the server-side resolution gate
                   (resolutionBlockers, fetched above) and only unlocks once a review has signed
