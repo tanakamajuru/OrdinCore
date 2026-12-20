@@ -56,13 +56,69 @@ interface HouseStats {
 
 // ─── House Form (reused for create/edit) ────────────────────────────────────
 
+// Price notice (billing developer handoff v1, §5 "POST /billing/preview-change"): the monthly
+// difference the proposed capacity would make, saving nothing — matches the mockup's Add address
+// price notice. Shown only for Supported Living, where capacity sets the price band.
+const PricePreview = ({ capacity, houseId }: { capacity: string; houseId?: string }) => {
+  const [preview, setPreview] = useState<{ oldBand: string | null; newBand: string; monthlyEffectPence: number; needsApproval: boolean } | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const n = parseInt(capacity, 10);
+    if (!n || n < 1) { setPreview(null); return; }
+    let cancelled = false;
+    setLoading(true);
+    const t = setTimeout(() => {
+      fetch(`${API}/billing/preview-change`, {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ capacity: n, house_id: houseId }),
+      })
+        .then((r) => r.json())
+        .then((d) => { if (!cancelled) setPreview(d?.success ? d.data : null); })
+        .catch(() => { if (!cancelled) setPreview(null); })
+        .finally(() => { if (!cancelled) setLoading(false); });
+    }, 400);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [capacity, houseId]);
+
+  if (!parseInt(capacity, 10)) return null;
+  const gbp = (pence: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(Math.abs(pence) / 100);
+
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 mt-1 text-sm">
+      <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Price notice</div>
+      {loading ? (
+        <p className="text-xs text-muted-foreground">Checking price…</p>
+      ) : preview ? (
+        <>
+          <p className="text-foreground">
+            Band {preview.oldBand ? `${preview.oldBand} → ${preview.newBand}` : preview.newBand}
+            {" · "}
+            {preview.monthlyEffectPence === 0 ? "No change to your monthly charge" : (
+              <>{preview.monthlyEffectPence > 0 ? "+" : "−"}{gbp(preview.monthlyEffectPence)}/month</>
+            )}
+          </p>
+          {preview.needsApproval && (
+            <p className="text-xs text-warning-ink mt-1">Lowering this address's capacity needs a reason and approval from OrdinCore before it takes effect.</p>
+          )}
+        </>
+      ) : (
+        <p className="text-xs text-muted-foreground">Price unavailable right now.</p>
+      )}
+    </div>
+  );
+};
+
 const HouseForm = ({
   formData,
   managers,
+  houseId,
   onChange,
 }: {
   formData: any;
   managers: any[];
+  houseId?: string;
   onChange: (field: string, value: any) => void;
 }) => (
   <div className="grid gap-4 py-4">
@@ -126,6 +182,7 @@ const HouseForm = ({
           value={formData.capacity}
           onChange={(e) => onChange("capacity", e.target.value)}
         />
+        {formData.sector === "SUPPORTED_LIVING" && <PricePreview capacity={formData.capacity} houseId={houseId} />}
       </div>
     </div>
     <div className="grid gap-2">
@@ -822,7 +879,7 @@ const AdminHouseManagement: React.FC = () => {
               Edit the details for this governance service. All changes are saved immediately.
             </DialogDescription>
           </DialogHeader>
-          <HouseForm formData={formData} managers={managers} onChange={(f, v) => setFormData((p) => ({ ...p, [f]: v }))} />
+          <HouseForm formData={formData} managers={managers} houseId={selectedHouse?.id} onChange={(f, v) => setFormData((p) => ({ ...p, [f]: v }))} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleUpdateHouse} disabled={isSubmitting}>

@@ -1,8 +1,35 @@
+import { query } from '../config/database';
 import { housesRepo } from '../repositories/houses.repo';
+import { billingEntitlementService } from './billingEntitlement.service';
+
+const BILLABLE_SECTORS = new Set(['SUPPORTED_LIVING', 'MIXED']);
+
+// Billing developer handoff v1, 16 Dec 2026, §4/§6: every price-affecting write gets an
+// append-only audit row, computed server-side from the same engine the price notice previewed --
+// never trusting a client-supplied band/amount. Best-effort: a logging failure must never block
+// the address change itself.
+async function logCapacityChange(
+  company_id: string, house_id: string, sector: string | undefined,
+  oldCapacity: number | null, newCapacity: number, requestedBy?: string,
+) {
+  if (!sector || !BILLABLE_SECTORS.has(sector) || oldCapacity === newCapacity) return;
+  try {
+    const preview = await billingEntitlementService.previewSupportedLivingChange(company_id, newCapacity, oldCapacity !== null ? house_id : undefined);
+    const needsApproval = oldCapacity !== null && newCapacity < oldCapacity;
+    await query(
+      `INSERT INTO billing_change_log (company_id, entity_type, entity_id, field, old_value, new_value, old_band, new_band, monthly_effect_pence, status, requested_by, effective_from)
+       VALUES ($1, 'address', $2, 'capacity', $3, $4, $5, $6, $7, $8, $9, (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::date)`,
+      [company_id, house_id, oldCapacity !== null ? String(oldCapacity) : null, String(newCapacity),
+       preview.oldBand, preview.newBand, preview.monthlyEffectPence, needsApproval ? 'pending' : 'applied', requestedBy || null]
+    );
+  } catch { /* evidence-only: never blocks the write it describes */ }
+}
 
 export class HousesService {
-  async create(company_id: string, data: { name: string; address?: string; postcode?: string; city?: string; capacity?: number; manager_id?: string }) {
-    return housesRepo.create({ company_id, ...data });
+  async create(company_id: string, data: { name: string; address?: string; postcode?: string; city?: string; capacity?: number; manager_id?: string; sector?: string }, requestedBy?: string) {
+    const house = await housesRepo.create({ company_id, ...data });
+    await logCapacityChange(company_id, house.id, data.sector, null, Math.max(1, Number(data.capacity) || 1), requestedBy);
+    return house;
   }
 
   async findAll(company_id: string, filters: Record<string, unknown> = {}, page = 1, limit = 50) {
@@ -21,10 +48,17 @@ export class HousesService {
     return { ...house, users };
   }
 
-  async update(id: string, company_id: string, data: object) {
+  async update(id: string, company_id: string, data: any, requestedBy?: string) {
     const house = await housesRepo.findById(id, company_id);
     if (!house) throw new Error('House not found');
-    return housesRepo.update(id, company_id, data);
+    const updated = await housesRepo.update(id, company_id, data);
+    if (data && data.capacity !== undefined) {
+      const sector = data.sector || house.sector;
+      const oldCapacity = Math.max(1, Number(house.capacity) || 1);
+      const newCapacity = Math.max(1, Number(data.capacity) || 1);
+      await logCapacityChange(company_id, id, sector, oldCapacity, newCapacity, requestedBy);
+    }
+    return updated;
   }
 
   async delete(id: string, company_id: string) {

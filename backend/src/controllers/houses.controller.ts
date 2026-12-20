@@ -5,7 +5,7 @@ export class HousesController {
   async create(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;
-      const house = await housesService.create(company_id, req.body);
+      const house = await housesService.create(company_id, req.body, req.user!.user_id);
       return res.status(201).json({ success: true, data: house, meta: {} });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to create house';
@@ -52,7 +52,7 @@ export class HousesController {
   async update(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;
-      const house = await housesService.update(req.params.id, company_id, req.body);
+      const house = await housesService.update(req.params.id, company_id, req.body, req.user!.user_id);
       return res.json({ success: true, data: house, meta: {} });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to update house';
