@@ -1564,7 +1564,7 @@ function BillingSection() {
                       <tr key={l.position} className={rowCls}>
                         <td className="py-2 pr-3 text-foreground">Site {l.position}</td>
                         <td className="py-2 pr-3 text-muted-foreground">{l.capacity} people</td>
-                        <td className="py-2 pr-3 text-muted-foreground">{l.quote ? "F · Quote" : `${l.band} · ${gbp(l.standard)}`}</td>
+                        <td className="py-2 pr-3 text-muted-foreground">{l.quote ? `F · ${l.bandRange || "16+"} · Quote` : `${l.band} · ${l.bandRange} people · ${gbp(l.standard)}`}</td>
                         <td className="py-2 text-right text-foreground">{l.quote ? "Quote" : gbp(l.amount)}</td>
                       </tr>
                     ))}

@@ -121,7 +121,7 @@ export const billingEntitlementService = {
   // without saving anything (billing developer handoff v1, §5 "POST /billing/preview-change").
   // `excludeHouseId` lets editing an existing address price itself against the other sites only.
   async previewSupportedLivingChange(companyId: string, proposedCapacity: number, excludeHouseId?: string): Promise<{
-    oldBand: string | null; newBand: string; monthlyEffectPence: number; needsApproval: boolean;
+    oldBand: string | null; newBand: string; newBandRange: string; monthlyEffectPence: number; needsApproval: boolean;
   }> {
     const { config } = await billingPricingService.getActiveConfig();
     const rows = (await query(
@@ -142,10 +142,11 @@ export const billingEntitlementService = {
     const monthlyEffectPence = Math.round((afterQuote.total - beforeQuote.total) * 100);
     const oldBand = oldCapacity !== null ? billingPricingService.siteBandLabel(config, oldCapacity) : null;
     const newBand = billingPricingService.siteBandLabel(config, proposedCapacity);
+    const newBandRange = billingPricingService.siteBandRange(config, proposedCapacity);
     // Lowering capacity below what the current band already reflects needs OrdinCore sign-off
     // (§3 "Capacity decrease"); a same-or-higher capacity change never does.
     const needsApproval = oldCapacity !== null && proposedCapacity < oldCapacity;
 
-    return { oldBand, newBand, monthlyEffectPence, needsApproval };
+    return { oldBand, newBand, newBandRange, monthlyEffectPence, needsApproval };
   },
 };

@@ -658,6 +658,7 @@ export function GovernanceDecisions({
                   }}
                     className={`w-full text-left px-3 py-2.5 hover:bg-muted ${isSel ? "bg-primary/5" : ""}`}>
                     <div className="text-[11px] text-muted-foreground mb-1.5">{monitoringDue ? "Monitoring review due · " : ""}{when}{s.related_person ? ` · ${s.related_person}` : ""} · {kind} · {names[groupOf(s)]}</div>
+                    <div className="text-[11px] text-muted-foreground mb-1.5">Logged by {s.created_by_name || "Unknown"}</div>
                     {/* 9 Dec 2026 field report: the description and the immediate action ran
                         together as one paragraph, making it hard to tell a TL's recorded
                         response apart from what was actually observed. Each now stands out as
@@ -726,6 +727,7 @@ export function GovernanceDecisions({
 
           {selectedSignal && (<>
             <div className="text-xs font-semibold uppercase tracking-wide text-primary">{names[reviewGroup]} · {selectedSignal.related_person || selectedSignal.governance_domain} · {fmtWhen(selectedSignal.created_at)}</div>
+            <div className="text-[11px] text-muted-foreground">Logged by {selectedSignal.created_by_name || "Unknown"}</div>
 
             {/* Monitoring-return factual update — required for every decision branch on a
                 returning review. Not shown on an initial review: the original signal and any

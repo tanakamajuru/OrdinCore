@@ -60,7 +60,7 @@ interface HouseStats {
 // difference the proposed capacity would make, saving nothing — matches the mockup's Add address
 // price notice. Shown only for Supported Living, where capacity sets the price band.
 const PricePreview = ({ capacity, houseId }: { capacity: string; houseId?: string }) => {
-  const [preview, setPreview] = useState<{ oldBand: string | null; newBand: string; monthlyEffectPence: number; needsApproval: boolean } | null>(null);
+  const [preview, setPreview] = useState<{ oldBand: string | null; newBand: string; newBandRange: string; monthlyEffectPence: number; needsApproval: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -93,7 +93,7 @@ const PricePreview = ({ capacity, houseId }: { capacity: string; houseId?: strin
       ) : preview ? (
         <>
           <p className="text-foreground">
-            Band {preview.oldBand ? `${preview.oldBand} → ${preview.newBand}` : preview.newBand}
+            Band {preview.oldBand ? `${preview.oldBand} → ${preview.newBand}` : preview.newBand} ({preview.newBandRange} people)
             {" · "}
             {preview.monthlyEffectPence === 0 ? "No change to your monthly charge" : (
               <>{preview.monthlyEffectPence > 0 ? "+" : "−"}{gbp(preview.monthlyEffectPence)}/month</>

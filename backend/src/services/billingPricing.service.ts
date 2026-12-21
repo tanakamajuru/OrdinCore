@@ -31,7 +31,7 @@ export interface PricingConfig {
 }
 
 export interface SiteLine {
-  position: number; capacity: number; band?: string;
+  position: number; capacity: number; band?: string; bandRange?: string;
   standard?: number; discount?: number; amount?: number;
   quote?: boolean;
 }
@@ -70,6 +70,19 @@ export const billingPricingService = {
     return letters[bands.length] || '?';
   },
 
+  // The people-range a band covers (e.g. "3-4"), for display alongside the price so it reads the
+  // same as the published Supported living price list -- never just a letter the provider has to
+  // cross-reference elsewhere to understand what they're being charged for.
+  siteBandRange(config: PricingConfig, capacity: number): string {
+    const bands = config.supportedLiving.capacityBands;
+    let from = 1;
+    for (const band of bands) {
+      if (capacity <= band.maxCapacity) return from === band.maxCapacity ? `${from}` : `${from}–${band.maxCapacity}`;
+      from = band.maxCapacity + 1;
+    }
+    return `${from}+`;
+  },
+
   // 1-based activation position -> discount fraction, or null (individual quotation beyond 10 sites).
   siteDiscount(config: PricingConfig, position: number): number | null {
     for (const tier of config.supportedLiving.siteDiscountTiers) {
@@ -87,10 +100,11 @@ export const billingPricingService = {
       const standard = this.siteStandardPrice(config, capacity);
       const discount = this.siteDiscount(config, position);
       const band = this.siteBandLabel(config, capacity);
-      if (standard === null || discount === null) { hasQuote = true; return { position, capacity, band, quote: true }; }
+      const bandRange = this.siteBandRange(config, capacity);
+      if (standard === null || discount === null) { hasQuote = true; return { position, capacity, band, bandRange, quote: true }; }
       const amount = round2(standard * (1 - discount));
       total = round2(total + amount);
-      return { position, capacity, band, standard, discount, amount };
+      return { position, capacity, band, bandRange, standard, discount, amount };
     });
     return { lines, total, hasQuote };
   },
