@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, MouseEvent, ReactNode } from "react";
 import "./redesign.css";
 import { PilotStructureSection, PricingTableSection } from "./PricingSection";
@@ -169,8 +169,42 @@ export default function App() {
 
   const [heroTab, setHeroTab] = useState(0);
   const [step, setStep] = useState(0);
-  const [autoplay, setAutoplay] = useState(true);
+  // Autoplay reads each step one at a time; on a phone the differing text heights make the page
+  // jump mid-read, so it starts paused at the 820px breakpoint. The Play button still works.
+  const [autoplay, setAutoplay] = useState(() => !(typeof window !== "undefined" && window.matchMedia?.("(max-width: 820px)").matches));
   const [openFaq, setOpenFaq] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const heroStackRef = useRef<HTMLDivElement>(null);
+  const stepStackRef = useRef<HTMLDivElement>(null);
+
+  // Mobile header menu: close it if the window grows past the breakpoint, and on Escape
+  // (returning focus to the button that opened it).
+  useEffect(() => {
+    const onResize = () => { if (window.innerWidth > 960) setMenuOpen(false); };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setMenuOpen(false); menuBtnRef.current?.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  // Screenshot swipe strips (mobile): start scrolled past the app's left sidebar (~18% of the
+  // image) so the main content shows first, and reset to that position when the tab/step changes.
+  // A no-op on desktop, where the strip isn't wide enough to scroll.
+  useEffect(() => {
+    const el = heroStackRef.current;
+    if (el) el.scrollLeft = el.scrollWidth * 0.18;
+  }, [heroTab]);
+  useEffect(() => {
+    const el = stepStackRef.current;
+    if (el) el.scrollLeft = el.scrollWidth * 0.18;
+  }, [step]);
 
   // Pilot application form (inline — no modal, no email redirect)
   const [form, setForm] = useState<PilotForm>(EMPTY_FORM);
@@ -254,10 +288,25 @@ export default function App() {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
               )}
             </button>
-            <a className="navlink px-2 py-2.5 text-[15px] font-medium" href={LOGIN_URL}>Login</a>
+            <a className="navlink login-link px-2 py-2.5 text-[15px] font-medium" href={LOGIN_URL}>Login</a>
             <a className="btn-p btn-sm" href="#apply">Book a Pilot</a>
+            <button type="button" ref={menuBtnRef} className="menu-btn" aria-expanded={menuOpen} aria-controls="oc-mobile-menu"
+              aria-label={menuOpen ? "Close menu" : "Open menu"} onClick={() => setMenuOpen((o) => !o)}>
+              {menuOpen
+                ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>}
+            </button>
           </div>
         </div>
+        {menuOpen && (
+          <div id="oc-mobile-menu" className="mobile-menu">
+            {NAV_LINKS.map((l) => <a key={l.href} className="mobile-link" href={l.href} onClick={() => setMenuOpen(false)}>{l.label}</a>)}
+            <a className="mobile-link" href={LOGIN_URL} onClick={() => setMenuOpen(false)}>Login</a>
+            <button type="button" className="mobile-link" onClick={() => { setTheme(isDark ? "light" : "dark"); setMenuOpen(false); }}>
+              <span>Theme</span><span>{isDark ? "Dark" : "Light"}</span>
+            </button>
+          </div>
+        )}
       </header>
 
       <main>
@@ -269,13 +318,13 @@ export default function App() {
               <h1 className="h1">Governance, Oversight and Assurance for Care Providers</h1>
               <p className="text-[19px] leading-relaxed text-[color:var(--text-2)] max-w-[560px]">Built for supported living, home care and community mental health services.</p>
             </div>
-            <div className="flex flex-col gap-[22px]">
+            <div className="hero-actions flex flex-col gap-[22px]">
               <ul className="hero-points flex flex-col gap-3.5">
                 <li><span className="chip ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></span>{HERO_POINTS[0]}</li>
                 <li><span className="chip ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M14 7h7v7" /></svg></span>{HERO_POINTS[1]}</li>
                 <li><span className="chip ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /><path d="M9 12l2 2 4-4" /></svg></span>{HERO_POINTS[2]}</li>
               </ul>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="hero-ctas flex flex-wrap items-center gap-3">
                 <a className="btn-p btn-lg" href="#apply">Book a Pilot</a>
                 <a className="btn-s btn-lg" href="#workflow">View Governance Workflow</a>
                 <a href="#apply" className="px-1 py-2.5 text-[15px] font-semibold no-underline">Join Pilot Programme <span className="nudge">→</span></a>
@@ -294,13 +343,13 @@ export default function App() {
               <div className="glow" aria-hidden="true" />
               <figure className="frame tilt" style={{ transformOrigin: "center top" }}>
                 <div className="frame-bar">
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <div className="dots" aria-hidden="true"><span /><span /><span /></div>
-                    <span className="text-[13px] font-semibold text-[color:var(--text-2)]">Role View: {HERO_TABS[heroTab].key}</span>
+                    <span className="truncate min-w-0 text-[13px] font-semibold text-[color:var(--text-2)]">Role View: {HERO_TABS[heroTab].key}</span>
                   </div>
-                  <span className="chip flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"><span className="h-1.5 w-1.5 rounded-full bg-current" />Live Session</span>
+                  <span className="chip flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"><span className="h-1.5 w-1.5 rounded-full bg-current" />Live Session</span>
                 </div>
-                <div className="stack">
+                <div className="stack" ref={heroStackRef} tabIndex={0} aria-label="Role view screenshot — swipe or scroll to see more">
                   {HERO_TABS.map((t, i) => <img key={t.key} className={`shot ${i === heroTab ? "on" : ""}`} src={t.image} alt={t.alt} />)}
                 </div>
                 <figcaption className="flex flex-wrap justify-between gap-4 border-t border-[color:var(--line)] px-[18px] py-3.5 text-sm">
@@ -318,13 +367,13 @@ export default function App() {
 
         {/* ── AT A GLANCE (count-up stats) ── */}
         <section aria-label="Ordin Core at a glance" className="wrap pt-[88px]">
-          <div className="stg grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+          <div className="stats-grid stg grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
             {STATS.map((s) => (
               <div key={s.label} className="spot card p-6" onMouseMove={spot}>
                 <div className="stat-num">
-                  {s.prefix && <span className="text-[30px]" aria-hidden="true">{s.prefix}</span>}
+                  {s.prefix && <span className="stat-prefix text-[30px]" aria-hidden="true">{s.prefix}</span>}
                   <span className="count" style={{ "--to": s.to } as CSSProperties} aria-hidden="true" />
-                  {s.suffix && <span className="text-2xl" aria-hidden="true">{s.suffix}</span>}
+                  {s.suffix && <span className="stat-suffix text-2xl" aria-hidden="true">{s.suffix}</span>}
                   <span className="sr">{s.sr}</span>
                 </div>
                 <div className="mt-2.5 text-[15px] text-[color:var(--text-2)]">{s.label}</div>
@@ -423,7 +472,7 @@ export default function App() {
                     <span className="text-sm font-semibold">{current.output}</span>
                     <span className="text-xs text-[color:var(--muted)]">{step + 1} / {WORKFLOW_STEPS.length}</span>
                   </div>
-                  <div className="stack">
+                  <div className="stack" ref={stepStackRef} tabIndex={0} aria-label="Workflow step screenshot — swipe or scroll to see more">
                     {WORKFLOW_STEPS.map((s, i) => <img key={s.output} className={`shot ${i === step ? "on" : ""}`} src={s.image} alt={s.output} />)}
                   </div>
                 </div>
@@ -618,7 +667,7 @@ export default function App() {
       {/* ── FOOTER ── */}
       <footer className="band">
         <div className="wrap flex flex-col gap-12 pb-9 pt-[72px]">
-          <div className="grid gap-8 text-[15px] [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
+          <div className="footer-grid grid gap-8 text-[15px] [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
             <div className="col-span-2 flex flex-col gap-3.5">
               <img src={logoDarkImg} alt="Ordin Core" className="h-9 w-auto self-start" />
               <p className="max-w-[340px] leading-relaxed text-[color:var(--band-text-2)]">Structured operational governance and assurance loops for supported living, community, and care services.</p>

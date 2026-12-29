@@ -194,3 +194,86 @@ html { scroll-behavior: smooth; }
 }
 @keyframes oc-navin { from { padding-top: 20px; padding-bottom: 20px; } to { padding-top: 10px; padding-bottom: 10px; } }
 @keyframes oc-logo { from { height: 44px; } to { height: 36px; } }
+
+/* ── Responsive (29 Dec 2026 mobile-responsiveness brief) ───────────────────
+   Appended last so these rules win over the scroll-driven animations above. */
+
+/* Anchor links must not land under the sticky header, at any width. */
+html { scroll-padding-top: 76px; }
+
+/* Header menu button + panel: hidden on desktop, shown only at <=960px. */
+.oc .menu-btn { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.oc .mobile-menu { display: none; }
+
+@media (max-width: 960px) {
+  /* One row, fixed ~60px: .navin's own scroll-shrink animation is turned off so the header
+     doesn't change height while the menu is open. */
+  .oc .navin { flex-wrap: nowrap; padding-top: 10px; padding-bottom: 10px; animation: none !important; }
+  .oc .logo { height: 36px; animation: none !important; }
+  .oc .nav, .oc .icon-btn, .oc .login-link { display: none; }
+  .oc .menu-btn { display: flex; }
+
+  .oc .mobile-menu { display: flex; flex-direction: column; position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100vh - 60px); overflow-y: auto; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 16px 32px -20px rgba(0, 0, 0, .3); }
+  .oc .mobile-menu .mobile-link { display: flex; align-items: center; justify-content: space-between; min-height: 48px; width: 100%; padding: 0 24px; font: inherit; font-size: 16px; font-weight: 500; color: var(--text); text-decoration: none; background: transparent; border: none; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; }
+  .oc .mobile-menu .mobile-link:last-child { border-bottom: none; }
+}
+
+@media (max-width: 820px) {
+  /* Stats: the scroll-driven count-up never finishes on a short mobile viewport, so the final
+     numbers are shown immediately instead. 2x2 grid with smaller type so "<2 weeks" fits on one
+     line down to 320px. */
+  .oc .count { animation: none !important; }
+  .oc .stats-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px; }
+  .oc .stats-grid .card { padding: 14px; }
+  .oc .stats-grid .stat-num { font-size: 34px; white-space: nowrap; }
+  .oc .stats-grid .stat-prefix { font-size: 20px; }
+  .oc .stats-grid .stat-suffix { font-size: 15px; }
+
+  /* Role tabs: 2x2 grid instead of a 4-wide pill — the sliding .pill only ever translates on one
+     row, so it's hidden and the selected background moves to button.on instead. */
+  .oc .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 14px; max-width: none; }
+  .oc .seg .pill { display: none; }
+  .oc .seg button { font-size: 13px; padding: 10px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oc .seg button.on { background: var(--brand); }
+  .dark .oc .seg button.on { background: var(--cta); }
+
+  /* Screenshots: full-size dashboard images (2560x1600) are unreadable scaled to card width, so
+     each one becomes a horizontally-scrollable strip at native-ish size instead. Only the active
+     (.on) image is shown — the others are removed from layout rather than just hidden, since the
+     desktop crossfade stacking (grid-area: 1/1) no longer applies once the stack scrolls. */
+  .oc .stack { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+  .oc .stack > *:not(.on) { display: none; }
+  .oc .shot { width: 820px; max-width: none; }
+  .oc .tilt { animation: none !important; transform: none !important; }
+
+  /* Hero: tighter spacing, smaller display size, and the call-to-action buttons moved above the
+     bullet points (both visually and in the DOM, via flex order on their shared parent) so the
+     primary action is reachable before scrolling. */
+  .oc .hero { padding-top: 32px; }
+  .oc .hero-grid { gap: 24px; }
+  .oc .h1 { font-size: clamp(32px, 9.5vw, 40px); }
+  .oc .hero-actions { display: flex; flex-direction: column; }
+  .oc .hero-points { order: 2; }
+  .oc .hero-ctas { order: 1; }
+  .oc .hero-ctas .btn-lg { width: 100%; }
+
+  /* How Ordin Core Works: once the columns stack (existing flex-wrap), the screenshot no longer
+     needs to stick while scrolling past it. */
+  .oc .sticky-fig { position: static; top: auto; }
+
+  /* Section/form/band spacing, scaled down in the same ~57% proportion as .sec (112px -> 64px). */
+  .oc .sec { padding-top: 64px; padding-bottom: 64px; }
+  .oc .pt-28 { padding-top: 64px; }
+  .oc .pb-28 { padding-bottom: 64px; }
+  .oc .pt-\[88px\] { padding-top: 50px; }
+  .oc #apply { position: static; top: auto; }
+  .oc #apply.p-8, .oc .band.p-8 { padding: 20px; }
+
+  /* iOS Safari zooms the page on focus if a field's font-size is under 16px. */
+  .oc .fld input:not([type="checkbox"]), .oc .fld select, .oc .fld textarea { font-size: 16px; }
+
+  /* Footer: force exactly 2 columns so the logo block's existing col-span-2 reliably spans the
+     full width, instead of auto-fit sometimes giving 3 columns at this width. */
+  .oc .footer-grid { grid-template-columns: repeat(2, 1fr); }
+  .oc .flink { display: inline-flex; align-items: center; min-height: 40px; }
+}
