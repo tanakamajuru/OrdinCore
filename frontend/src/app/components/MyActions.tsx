@@ -21,6 +21,7 @@ interface AssignedAction {
   status: string;
   risk_title: string;
   assigned_by_name: string;
+  assigned_to?: string;
   assigned_to_name?: string;
   house_name?: string;
   risk_id: string;
@@ -49,7 +50,14 @@ export function MyActions() {
   // The Canonical Evidence "Open actions" count is an all-service population, so a deep-link may ask
   // for the "All service" view explicitly (?view=all / ?scope=all), as well as implicitly via ?focus.
   const wantAllView = ['all', 'oversight'].includes((searchParams.get('view') || searchParams.get('scope') || '').toLowerCase());
-  const [view, setView] = useState<"mine" | "all">(((searchParams.get('focus') || wantAllView) && isOversight) ? "all" : "mine");
+  const explicitMineView = (searchParams.get('view') || searchParams.get('scope') || '').toLowerCase() === 'mine';
+  // 29 Dec 2026 corrective plan ("RM allocated actions: workflow defect"): a bare ?focus= used to
+  // force oversight roles straight into "All service actions", where Complete Action is hidden --
+  // so an RM's own allocated action, opened from Daily Oversight or My Work, could never be
+  // completed from that link. ?focus alone no longer overrides an explicit "mine" view; it only
+  // falls back to "All service actions" if the focused action turns out not to be the user's own
+  // (see the fallback effect below), so another owner's action is still reachable to view/remind.
+  const [view, setView] = useState<"mine" | "all">(explicitMineView ? "mine" : (wantAllView && isOversight) ? "all" : "mine");
   const [actions, setActions] = useState<AssignedAction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAction, setSelectedAction] = useState<AssignedAction | null>(null);
@@ -124,14 +132,24 @@ export function MyActions() {
   }, [view]);
 
   useEffect(() => {
-    if (focusedRef.current || !actions.length) return;
+    if (focusedRef.current) return;
     const id = searchParams.get('focus');
-    const index = id ? filteredActions.findIndex((action) => String(action.id) === id) : -1;
+    if (!id) return;
+    // If a deep-linked action isn't in "mine" (it belongs to someone else) and this role is allowed
+    // to see "All service actions", fall back there so the link still resolves to something, instead
+    // of silently showing "No active actions assigned to you." Only once the list has actually
+    // loaded, so an action that IS the user's own (just not loaded yet) isn't bounced prematurely.
+    if (!isLoading && view === "mine" && isOversight && !actions.some((a) => String(a.id) === id)) {
+      setView("all");
+      return;
+    }
+    if (!actions.length) return;
+    const index = filteredActions.findIndex((action) => String(action.id) === id);
     if (index < 0) return;
     focusedRef.current = true;
     setPage(Math.floor(index / PAGE_SIZE) + 1);
     setTimeout(() => document.getElementById(`action-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
-  }, [actions, filteredActions, searchParams]);
+  }, [actions, filteredActions, searchParams, isLoading, view, isOversight]);
 
   const fetchActions = async () => {
     try {
@@ -315,10 +333,13 @@ export function MyActions() {
                     </div>
 
                     <div className="flex flex-col justify-center gap-3">
-                      {/* A Team Leader completes their own open actions; everyone can open the
-                          action's related risk or signal. The button only shows when there is a real
-                          risk or signal to open — no more dead-end /risk-register/null links. */}
-                      {(!isOversight || view === "mine") && action.status !== 'Completed' && (
+                      {/* Complete Action shows for the action's true owner, regardless of which tab
+                          surfaced it (29 Dec 2026 corrective plan) — not merely because the "mine" tab
+                          is active, since a deep-link can land an oversight role on "All service
+                          actions" to find an action that is still their own. Everyone can still open
+                          the action's related risk or signal; the button only shows when there is a
+                          real one — no more dead-end /risk-register/null links. */}
+                      {(!isOversight || view === "mine" || String(action.assigned_to) === String(user?.id)) && action.status !== 'Completed' && (
                         <Button
                           onClick={() => handleCompleteClick(action)}
                           className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-6 text-lg tracking-tighter"

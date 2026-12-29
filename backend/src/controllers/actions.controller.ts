@@ -44,10 +44,12 @@ export class ActionsController {
            (typeof completion_note!=='string' || !completion_note.trim())))
           return res.status(400).json({success:false,message:'Describe the completed work and any follow-up.'});
       }
-      // Support Workers may complete ONLY work explicitly assigned to them. Team Leader /
-      // Registered Manager behaviour is unchanged.
-      const activeRole = String((req as any).user?.role || '').toUpperCase().replace(/-/g, '_');
-      if (activeRole === 'SUPPORT_WORKER' && action.rows[0].assigned_to !== user_id) {
+      // Only the assigned owner may complete their own action. Oversight roles (RM/Director/Admin)
+      // can view and remind another owner's action from "All service actions", but completion is
+      // the named owner's own responsibility (29 Dec 2026 corrective plan: "RM allocated actions:
+      // workflow defect" — the completion controller previously only expressly restricted Support
+      // Workers, leaving every other role able to complete someone else's action).
+      if (action.rows[0].assigned_to !== user_id) {
         return res.status(403).json({ success: false, message: 'You can only complete actions assigned to you.' });
       }
 

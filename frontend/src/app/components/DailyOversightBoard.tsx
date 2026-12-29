@@ -563,15 +563,21 @@ export function DailyOversightBoard() {
                     {[...actions].sort((a, b) => (new Date(a.due_date || 0).getTime()) - (new Date(b.due_date || 0).getTime())).slice(0, 8).map((a: any, i) => {
                       const b = prioBadge(a.priority || a.severity);
                       const due = dueLabel(a);
-                      // Navigate straight to the source (same as the pipeline): the linked risk,
-                      // else the originating signal. No modal — keep the system's drill-through flow.
-                      const go = () => a.risk_id
+                      // View Source: the linked risk, else the originating signal — unchanged.
+                      const viewSource = () => a.risk_id
                         ? navigate(`/risk-register/${a.risk_id}`)
                         : (a.source_pulse_id || a.pulse_entry_id)
                         ? navigate(`/signals/${a.source_pulse_id || a.pulse_entry_id}`)
                         : navigate("/risk-register");
+                      // 29 Dec 2026 corrective plan ("RM allocated actions: workflow defect"): the
+                      // source signal/risk is already reviewed — reopening it gave no way to complete
+                      // the allocated action itself. A personally-assigned open action now routes by
+                      // its own action ID to the owner-facing My Work view; the source stays a
+                      // separate, explicit link. Someone else's action keeps the old source-only click.
+                      const isMine = a.assigned_to && currentUserId && String(a.assigned_to) === String(currentUserId);
+                      const completeAction = () => navigate(`/my-actions?view=mine&focus=${a.id}`);
                       return (
-                        <div key={a.id || i} onClick={go}
+                        <div key={a.id || i} onClick={isMine ? completeAction : viewSource}
                           className="p-3 rounded-lg border border-border hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer">
                           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                             <span className={`text-xs font-bold px-2 py-1 rounded ${b.cls}`}>{b.label}</span>
@@ -584,6 +590,14 @@ export function DailyOversightBoard() {
                           </div>
                           <div className="text-sm font-medium text-foreground">{a.title || a.action || "Action"}</div>
                           <div className="text-xs mt-1">{a.assigned_to_name ? <span className="text-muted-foreground">Owner: {a.assigned_to_name}</span> : <span className="text-danger font-medium">Unassigned</span>}</div>
+                          {isMine && (
+                            <div className="flex items-center gap-3 mt-2">
+                              <button type="button" onClick={(e) => { e.stopPropagation(); completeAction(); }}
+                                className="text-xs font-semibold text-white bg-primary rounded-full px-3 py-1.5 hover:bg-primary/90 whitespace-nowrap">Complete Action</button>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); viewSource(); }}
+                                className="text-xs font-medium text-muted-foreground underline whitespace-nowrap">View Source Signal</button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}

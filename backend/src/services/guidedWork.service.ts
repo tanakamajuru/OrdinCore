@@ -247,7 +247,7 @@ export const guidedWorkService = {
           dueAt:a.due_date, serviceName:a.service_name,
           canonicalEntityType:'action', canonicalEntityId:a.id, requiredAction:'COMPLETE_ASSIGNED_ACTION',
           completionCondition:'The assigned action is completed through the canonical completion service with factual completion evidence.',
-          route:`/my-actions?focus=${a.id}&guided=1&gw=action:${a.id}`,
+          route:`/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
           actionLabel:'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
         };
         needsYou.push(item);
@@ -363,6 +363,32 @@ export const guidedWorkService = {
         canonicalEntityType:'signal', canonicalEntityId:s.id, requiredAction:'RM_SIGNAL_DECISION', completionCondition:'A canonical RM Daily Governance decision is persisted for this signal.', route:`/governance-dashboard?guided=1&gw=signal:${s.id}&pulseId=${s.id}&houseId=${s.house_id}`,
         actionLabel:'Review Signal', whyAmISeeingThis:'This signal has not yet received an RM governance decision.'
       });
+
+      // RM's own allocated governance actions (29 Dec 2026 corrective plan: "RM allocated actions:
+      // workflow defect") -- these were queried for Team Leader and Director above but never for the
+      // RM branch, so an action personally assigned to the RM (including a direct signal-linked
+      // action with no risk_id) never surfaced here. Mirrors the Team Leader/Director blocks exactly.
+      const rmActions = await safeRows(`
+        SELECT ra.id, ra.title, ra.due_date, ra.source_pulse_id, h.name AS service_name
+          FROM canonical_action_state_v ra
+          LEFT JOIN risks r ON r.id=ra.risk_id AND r.company_id=ra.company_id
+          LEFT JOIN houses h ON h.id=COALESCE(ra.house_id, r.house_id)
+         WHERE ra.company_id=$1 AND ra.assigned_to=$2
+           AND ra.is_open
+         ORDER BY ra.due_date NULLS LAST, ra.created_at`, [companyId, userId]);
+      for (const a of rmActions) {
+        const dueNow = isDueByToday(a.due_date);
+        needsYou.push({
+          id:`action:${a.id}`, role, state:'NEEDS_YOU', priority:priorityFor(a.due_date), taskType:'ASSIGNED_ACTION',
+          title:a.title || 'Complete assigned action', summary:'Complete the assigned governance action and record factual completion evidence.',
+          reason: dueNow ? 'This governance action is personally assigned to you.' : `Upcoming — due ${dueDateLabel(a.due_date)}. You can start now.`,
+          dueAt:a.due_date, serviceName:a.service_name,
+          canonicalEntityType:'action', canonicalEntityId:a.id, requiredAction:'COMPLETE_ASSIGNED_ACTION',
+          completionCondition:'The assigned action is completed through the canonical completion service with factual completion evidence.',
+          route:`/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
+          actionLabel:'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
+        });
+      }
 
       // Candidate risks awaiting their first promote/dismiss decision (Nov 2026 brief:
       // "Governance Overview: prompts in Decisions Due"). Previously these only ever appeared on
@@ -1021,7 +1047,7 @@ export const guidedWorkService = {
           dueAt:a.due_date, serviceName:a.service_name,
           canonicalEntityType:'action', canonicalEntityId:a.id, requiredAction:'COMPLETE_ASSIGNED_ACTION',
           completionCondition:'The assigned action is completed through the canonical completion service with factual completion evidence.',
-          route:`/my-actions?focus=${a.id}&guided=1&gw=action:${a.id}`,
+          route:`/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
           actionLabel:'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
         };
         needsYou.push(item);
