@@ -68,7 +68,11 @@ export const governanceRhythmService = {
       const nextPeriod = lastPeriod
         ? new Date(base.getTime() + s.frequency_days * 86400000)
         : base;
-      if (nextPeriod.getTime() > Date.now() + s.frequency_days * 86400000) continue; // not due yet
+      // Generate up to a short lead time ahead of the due date (so staff can plan), never a whole
+      // extra period ahead — a bug here previously let a second sweep call generate the period
+      // AFTER the one just created, immediately, defeating "one occurrence per period".
+      const leadDays = Math.min(7, s.frequency_days);
+      if (nextPeriod.getTime() > Date.now() + leadDays * 86400000) continue; // not due yet
       const period = nextPeriod.toISOString().slice(0, 10);
       const dueDate = period;
       const idempotencyKey = `gov-rhythm:${s.id}:${period}`;
