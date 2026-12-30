@@ -33,8 +33,8 @@ async function main() {
   const rmOwner = pair ? { id: pair.rm_id } : null;
   const rmOther = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' AND id<>$2 LIMIT 1`, [companyId, rmOwner?.id || null])).rows[0];
   assert(house && director && rmOwner && rmOther, 'found a house, a director, an RM eligible for that house (Robert) and another RM (Robert + another owner)');
-  const ownerUser = { company_id: companyId, user_id: rmOwner.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house.id] };
-  const otherUser = { company_id: companyId, user_id: rmOther.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house.id] };
+  const ownerUser = { company_id: companyId, user_id: rmOwner!.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house!.id] };
+  const otherUser = { company_id: companyId, user_id: rmOther.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house!.id] };
 
   // Clean up any leftovers from a previous failed/partial run.
   const WEEK = '2099-01-04';
@@ -56,8 +56,8 @@ async function main() {
     const dueDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
     await createFindings(
       client, companyId, director.id, sign,
-      [{ house_id: house.id, house: house.name, review_id: null }],
-      { items: [{ kind: 'Request', house_id: house.id, director_id: director.id, owner_id: rmOwner.id, question: 'TEST verify-outstanding-assurance concern', expected: 'TEST evidence', due: dueDate }] },
+      [{ house_id: house!.id, house: house!.name, review_id: null }],
+      { items: [{ kind: 'Request', house_id: house!.id, director_id: director.id, owner_id: rmOwner!.id, question: 'TEST verify-outstanding-assurance concern', expected: 'TEST evidence', due: dueDate }] },
       'Assured',
       'DIRECTOR',
     );
@@ -89,7 +89,7 @@ async function main() {
   // --- Event-linked notifications: exact-record navigation, type reflects overdue vs update ---
   const notif = (await query(
     `SELECT * FROM notifications WHERE user_id=$1 AND data->>'finding_id'=$2 ORDER BY created_at DESC LIMIT 1`,
-    [rmOwner.id, finding.id],
+    [rmOwner!.id, finding.id],
   )).rows[0];
   assert(notif?.link === `/my-work?assuranceFocus=${finding.id}`, 'the notification links to the exact record, not a generic inbox');
   assert(notif.type === 'ri_assurance_update', 'a non-overdue creation notifies as a routine update, not an overdue alert');
@@ -103,7 +103,7 @@ async function main() {
   assert(row.stage === 'Director review', 'Submit moved the finding to Director review');
   assert(row.history.length >= 2, 'history retains both the Created and Submit events');
   const historyStr = JSON.stringify(row.history);
-  assert(!new RegExp(director.id).test(historyStr) && !new RegExp(rmOwner.id).test(historyStr), 'history contains no raw user IDs');
+  assert(!new RegExp(director.id).test(historyStr) && !new RegExp(rmOwner!.id).test(historyStr), 'history contains no raw user IDs');
   assert(row.history.every((e: any) => typeof e.director === 'string' && e.director.trim().length > 0), 'every history entry resolves a real director name instead of a raw ID');
 
   // Cleanup
