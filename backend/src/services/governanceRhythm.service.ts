@@ -54,7 +54,7 @@ export const governanceRhythmService = {
   // Walks active schedules and creates the next unfilled occurrence for each. Idempotent: relies
   // on risk_actions' (company_id, schedule_id, occurrence_period) unique index plus the existing
   // idempotency_key uniqueness, so a duplicate call (cron re-run, retry) creates nothing new.
-  async generateOccurrences(companyId: string, systemUserId: string) {
+  async generateOccurrences(companyId: string) {
     const schedules = (await query(
       `SELECT * FROM governance_schedules WHERE company_id=$1 AND active=true`, [companyId]
     )).rows;
@@ -73,7 +73,7 @@ export const governanceRhythmService = {
       const dueDate = period;
       const idempotencyKey = `gov-rhythm:${s.id}:${period}`;
       const action = await canonicalGovernanceActionService.create({
-        companyId, createdBy: systemUserId,
+        companyId, createdBy: s.created_by,
         title: s.title, assignedTo: s.owner_user_id, dueDate, houseId: s.house_id,
         reviewRequirement: 'COMPLETION_ONLY', idempotencyKey,
       } as any);

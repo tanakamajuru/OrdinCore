@@ -24,6 +24,7 @@ import { startActionAdvanceReminderWorker } from './workers/actionAdvanceReminde
 import { startActionPatternWorker } from './workers/actionPattern.worker';
 import { startTrajectoryRefreshWorker } from './workers/trajectoryRefresh.worker';
 import { startSignalReconciliationWorker } from './workers/signalReconciliation.worker';
+import { startGovernanceRhythmWorker } from './workers/governanceRhythm.worker';
 import { Queue } from 'bullmq';
 import { redisConnection } from './config/redis';
 import { eventBus, EVENTS } from './events/eventBus';
@@ -68,6 +69,7 @@ const escalationOverdueWorker = startSafeWorker('EscalationOverdue', startEscala
 const actionOverdueWorker = startSafeWorker('ActionOverdue', startActionOverdueWorker);
 const actionAdvanceReminderWorker = startSafeWorker('ActionAdvanceReminder', startActionAdvanceReminderWorker);
 const actionPatternWorker = startSafeWorker('ActionPattern', startActionPatternWorker);
+const governanceRhythmWorker = startSafeWorker('GovernanceRhythm', startGovernanceRhythmWorker);
 const trajectoryRefreshWorker = startSafeWorker('TrajectoryRefresh', startTrajectoryRefreshWorker);
 const signalReconciliationWorker = startSafeWorker('SignalReconciliation', startSignalReconciliationWorker);
 
@@ -129,6 +131,7 @@ const shutdown = async (signal: string) => {
       await actionOverdueWorker.close();
       await actionAdvanceReminderWorker.close();
       await actionPatternWorker.close();
+      await governanceRhythmWorker.close();
       await trajectoryRefreshWorker.close();
       await getPool().end();
 
