@@ -2,6 +2,7 @@
 // Run with: npx ts-node scripts/verify-governance-rhythm.ts
 // Creates its own throwaway schedule/occurrences against an existing company/house/user and
 // cleans them up at the end — does not touch any pre-existing data.
+import '../src/config/env';
 import { query } from '../src/config/database';
 import { governanceRhythmService } from '../src/services/governanceRhythm.service';
 import { effectivenessOutcomesForRisk } from '../src/services/trajectory.service';
