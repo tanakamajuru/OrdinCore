@@ -22,10 +22,17 @@ async function main() {
 
   const marker = `TEST verify-org-signal ${Date.now()}`;
 
+  const label = (await query(
+    `SELECT sl.signal_label, sl.domain_name FROM signal_library sl
+      WHERE sl.sector=$1 AND sl.is_active=true AND sl.domain_name ILIKE '%Safeguard%' LIMIT 1`,
+    [house.sector]
+  )).rows[0];
+  assert(label?.signal_label, 'found a real signal-library entry to use for the test signal');
+
   // --- scope=ORGANISATION: no house, exactly one record, domain resolved without a specific house ---
   const orgPulse = await pulseService.createPulse(companyId, rm.id, {
-    scope: 'ORGANISATION', description: marker, governance_domain: 'Safeguarding & Protection',
-    signal_type: 'Safeguarding', severity: 'Low',
+    scope: 'ORGANISATION', description: marker, governance_domain: label.domain_name,
+    signal_label: label.signal_label, signal_type: 'Safeguarding', severity: 'Low',
   } as any);
   assert(orgPulse?.id, 'organisation-wide signal created');
   assert(!orgPulse.house_id, 'organisation-wide signal has no house_id');
@@ -41,7 +48,8 @@ async function main() {
   let serviceRequiresHouse = false;
   try {
     await pulseService.createPulse(companyId, rm.id, {
-      scope: 'SERVICE', description: `${marker} (should fail)`, governance_domain: 'Safeguarding & Protection',
+      scope: 'SERVICE', description: `${marker} (should fail)`, governance_domain: label.domain_name,
+      signal_label: label.signal_label,
     } as any);
   } catch (e: any) {
     serviceRequiresHouse = /service is required/i.test(e.message || '');
