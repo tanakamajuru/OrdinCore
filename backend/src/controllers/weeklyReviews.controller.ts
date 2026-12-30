@@ -509,13 +509,36 @@ export class WeeklyReviewsController {
     }
   }
 
+  // Brief (30 Dec 2026, P2): "period preview" -- let the user see which weeks are signed vs
+  // missing, and how many carried-forward matters will be included, before committing to a
+  // download. Same service call the PDF itself uses, so the preview can never disagree with it.
+  async previewConsolidatedSignoffs(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const week_ending = String(req.query.week_ending || '');
+      const weeks = Number(req.query.weeks || 1);
+      if (!week_ending) return res.status(400).json({ success: false, message: 'week_ending is required' });
+      const { weeks: results, carried_forward, carried_forward_as_of } = await weeklyReviewsService.getConsolidatedSignoffs(company_id, week_ending, weeks);
+      return res.json({
+        success: true,
+        data: {
+          weeks: results.map((w: any) => ({ week_ending: w.week_ending, signed: !!w.signed, position: w.position || null })),
+          carried_forward_count: (carried_forward || []).length,
+          carried_forward_as_of,
+        },
+      });
+    } catch (err: unknown) {
+      return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to preview this period' });
+    }
+  }
+
   async downloadConsolidatedSignoffsPdf(req: Request, res: Response) {
     try {
       const company_id = req.user!.company_id!;
       const week_ending = String(req.query.week_ending || '');
       const weeks = Number(req.query.weeks || 1);
       if (!week_ending) return res.status(400).json({ success: false, message: 'week_ending is required' });
-      const results = await weeklyReviewsService.getConsolidatedSignoffs(company_id, week_ending, weeks);
+      const { weeks: results, carried_forward: priorMatters } = await weeklyReviewsService.getConsolidatedSignoffs(company_id, week_ending, weeks);
       const company = (await query('SELECT name FROM companies WHERE id = $1', [company_id])).rows[0] || {};
       const safe = `consolidated-weekly-assurance-${week_ending}-${weeks}w`.replace(/[^a-z0-9-_]/gi, '').slice(0, 80);
 
@@ -530,7 +553,10 @@ export class WeeklyReviewsController {
 
       // Chronology, oldest to newest (brief §6: "Show oldest to newest. No new aggregated
       // assurance rating; highlight gaps and material exceptions.")
+      // Seed with matters carried forward from BEFORE this period's earliest week, so a still-open
+      // matter is never invisible just because it originated outside the requested range.
       const unresolvedByMatter = new Map<string, any>();
+      for (const m of priorMatters || []) unresolvedByMatter.set(m.id, { ...m, week_ending: `before period (raised ${m.origin_week_ending})` });
       for (const wk of results) {
         doc.moveDown(0.6);
         if (!wk.signed) {

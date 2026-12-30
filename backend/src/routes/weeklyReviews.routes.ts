@@ -69,6 +69,7 @@ router.post('/rollup/sign', requireAuth, requireTenant, requireRole('RESPONSIBLE
 // consolidated export -- same leadership roles as the rollup/sign endpoints above.
 router.get('/signoff-history', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.signoffHistory.bind(weeklyReviewsController));
 router.get('/signoff-history/pdf', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.downloadConsolidatedSignoffsPdf.bind(weeklyReviewsController));
+router.get('/signoff-history/preview', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.previewConsolidatedSignoffs.bind(weeklyReviewsController));
 router.get('/signoff/:id', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.getSignoff.bind(weeklyReviewsController));
 router.get('/signoff/:id/pdf', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.downloadSignoffPdf.bind(weeklyReviewsController));
 router.get('/house/:houseId', requireAuth, requireTenant, weeklyReviewsController.findByHouse);

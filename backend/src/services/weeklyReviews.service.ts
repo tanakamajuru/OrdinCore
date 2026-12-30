@@ -1460,7 +1460,25 @@ export class WeeklyReviewsService {
         related_matters: matters,
       });
     }
-    return results;
+    // Brief (30 Dec 2026, P2): a matter raised before this export's earliest week but still
+    // open throughout it was previously invisible to the consolidated export entirely -- its
+    // signoff_id belongs to a week outside the requested range, so no per-week query above ever
+    // reaches it. Carry it forward once, deduplicated by its own stable id, labelled with the
+    // week it actually originated in (not the export's period) and an as-of generation date --
+    // never recomputed, never given a fabricated "as of this period" status.
+    const earliestWeek = weekDates[0];
+    const carriedForward = (await query(
+      `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house,
+              s.week_ending::text AS origin_week_ending
+         FROM ri_findings f
+         JOIN provider_review_signoffs s ON s.id = f.signoff_id AND s.company_id = f.company_id
+         LEFT JOIN houses h ON h.id = f.house_id
+        WHERE f.company_id = $1 AND s.week_ending < $2
+          AND f.stage NOT IN ('Accepted', 'Published', 'Withheld')
+        ORDER BY s.week_ending`,
+      [company_id, earliestWeek]
+    )).rows;
+    return { weeks: results, carried_forward: carriedForward, carried_forward_as_of: new Date().toISOString() };
   }
 
   // Service-level roll-up (Director/RI, read-only): aggregate the week's per-house

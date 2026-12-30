@@ -16,18 +16,46 @@ export function WeeklyAssuranceHistory() {
   const focusId = params.get("signoff");
   const [history, setHistory] = useState<any>(null);
   const [conclusion, setConclusion] = useState(params.get("conclusion") || "");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<any>(null);
   const [exportWeeks, setExportWeeks] = useState(1);
   const [exportEnding, setExportEnding] = useState("");
+  const [preview, setPreview] = useState<any>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const limit = 20;
 
   useEffect(() => {
     apiClient
-      .get(`/weekly-reviews/signoff-history`, { params: { limit: String(limit), offset: String(page * limit), ...(conclusion ? { conclusion } : {}) } })
+      .get(`/weekly-reviews/signoff-history`, {
+        params: {
+          limit: String(limit), offset: String(page * limit),
+          ...(conclusion ? { conclusion } : {}),
+          ...(from ? { from } : {}),
+          ...(to ? { to } : {}),
+        },
+      })
       .then((r) => setHistory(unwrap(r)))
       .catch(() => setHistory({ failed: true }));
-  }, [page, conclusion]);
+  }, [page, conclusion, from, to]);
+
+  async function previewPeriod() {
+    if (!exportEnding) return toast.error("Choose an end week first.");
+    setPreviewLoading(true);
+    try {
+      const r = await apiClient.get(`/weekly-reviews/signoff-history/preview`, { params: { week_ending: exportEnding, weeks: String(exportWeeks) } });
+      setPreview(unwrap(r));
+    } catch {
+      toast.error("Unable to preview this period.");
+      setPreview(null);
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+  // Re-preview automatically whenever the export selection changes, so the preview can never
+  // silently go stale against what Download will actually produce.
+  useEffect(() => { setPreview(null); }, [exportEnding, exportWeeks]);
 
   useEffect(() => {
     if (!focusId) { setDetail(null); return; }
@@ -107,19 +135,50 @@ export function WeeklyAssuranceHistory() {
                 {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
+            <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={previewPeriod} disabled={previewLoading}>
+              {previewLoading ? "Checking…" : "Preview period"}
+            </button>
             <button className="rounded-lg bg-primary text-primary-foreground px-3 py-2 text-sm" onClick={downloadConsolidated}>
               Download Consolidated Assurance PDF
             </button>
           </div>
+          {preview && (
+            <div className="text-sm border-t pt-3 mt-1">
+              <p className="font-medium mb-1">This export will include:</p>
+              {preview.weeks.map((w: any) => (
+                <p key={w.week_ending} className={w.signed ? "text-success-ink" : "text-warning-ink"}>
+                  Week ending {w.week_ending} — {w.signed ? `Signed (${w.position})` : "Missing / unsigned"}
+                </p>
+              ))}
+              <p className="text-muted-foreground mt-1">
+                {preview.carried_forward_count > 0
+                  ? `Plus ${preview.carried_forward_count} matter${preview.carried_forward_count === 1 ? "" : "s"} carried forward from before this period, as of ${new Date(preview.carried_forward_as_of).toLocaleDateString("en-GB")}.`
+                  : "No matters carried forward from before this period."}
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="bg-card border rounded-xl p-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 className="font-semibold">Signed history {history?.total ? `(${history.total})` : ""}</h2>
-            <select className="border rounded-lg p-2 text-sm" value={conclusion} onChange={(e) => { setConclusion(e.target.value); setPage(0); }}>
-              <option value="">All conclusions</option>
-              {CONCLUSIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <div className="flex flex-wrap gap-2 items-end">
+              <label className="text-xs font-medium">
+                From
+                <input type="date" className="block border rounded-lg p-2 text-sm" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} />
+              </label>
+              <label className="text-xs font-medium">
+                To
+                <input type="date" className="block border rounded-lg p-2 text-sm" value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} />
+              </label>
+              {(from || to) && (
+                <button type="button" className="text-xs underline mb-2" onClick={() => { setFrom(""); setTo(""); }}>Clear dates</button>
+              )}
+              <select className="border rounded-lg p-2 text-sm" value={conclusion} onChange={(e) => { setConclusion(e.target.value); setPage(0); }}>
+                <option value="">All conclusions</option>
+                {CONCLUSIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
           </div>
           {!history ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
