@@ -191,6 +191,10 @@ export async function createFindings(
   }
   for (const id of recipients) await notify(db, co, id);
 }
+// Assurance workflow corrective plan V2 (29 Dec 2026): interim communication (progress updates,
+// reminders, leadership commentary, extension requests) must be available to the actors who are
+// currently waiting, as actions distinct from the formal Submit/Validate/Accept stage transitions
+// ("Acknowledge confirms receipt only; a progress note does not advance a stage").
 function choices(u: Actor, f: any) {
   const director = u.role === D && u.user_id === f.director_id;
   const rm =
@@ -199,17 +203,49 @@ function choices(u: Actor, f: any) {
     u.assigned_house_ids?.includes(f.house_id);
   const ri = u.role === RI;
   const a: string[] = [];
-  if (f.stage === "Response" && (rm || director)) a.push("Submit");
+  // No silent bypass: Director's direct-to-RI "Submit" is only offered when no RM is assigned, or
+  // the Director has formally taken ownership of the response (owner_id === the Director's own
+  // id) -- otherwise the RM holds the response and the Director must wait for the RM's own Submit.
+  const directorMaySubmit = director && (!f.owner_id || f.owner_id === u.user_id);
+  if (f.stage === "Response" && (rm || directorMaySubmit)) {
+    a.push("Submit");
+  }
+  if (f.stage === "Response" && (rm || director)) {
+    a.push("Record Progress Update", "Request Deadline Extension");
+  }
+  if (f.stage === "Response" && director && f.owner_id) {
+    // Director has delegated to an RM: Director can chase, acknowledge the RM's updates, approve
+    // or decline the RM's extension request, or formally take the response back over.
+    a.push(
+      "Request Progress Update",
+      "Remind RM",
+      "Acknowledge Update",
+      "Approve Extension",
+      "Decline Extension",
+      "Take Ownership",
+    );
+  }
   if (f.stage === "Director review" && director) a.push("Validate", "Return");
   if (f.stage === "RI review" && ri)
     a.push("Accept", "Request evidence", "Return for action", "Escalate");
+  if (["Response", "Director review", "Brief review"].includes(f.stage) && ri) {
+    // RI oversight before its own formal review stage: request/chase the Director, record
+    // commentary, or escalate a live concern -- but never accept/close before a validated response.
+    a.push(
+      "Request Progress Update",
+      "Remind Director",
+      "Acknowledge Update",
+      "Escalate",
+    );
+  }
+  if ((director || ri) && f.stage !== "Accepted") a.push("Record Leadership Commentary");
   if (["Response", "Brief review"].includes(f.stage) && director && f.house_id)
     a.push("Delegate");
   if (["Response", "Director review", "Brief review"].includes(f.stage) && ri)
     a.push("Change Director");
   if (f.stage === "Brief review" && rm) a.push("Publish", "Withhold");
   if (rm && !f.learning_id && f.review_id) a.push("Link learning");
-  return a;
+  return Array.from(new Set(a));
 }
 export async function listFindings(db: DB, u: Actor) {
   const co = u.company_id;
@@ -325,6 +361,37 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
       break;
     case "Withhold":
       f.stage = "Withheld";
+      break;
+    // Interim communication -- never advances or returns a stage, only logs the event and
+    // notifies the relevant recipient ("Acknowledge confirms receipt only; a progress note does
+    // not advance a stage").
+    case "Record Progress Update":
+      who = u.role === RM ? f.director_id : f.owner_id || f.signer;
+      break;
+    case "Request Progress Update":
+    case "Remind RM":
+      who = u.role === RI ? f.director_id : f.owner_id || f.director_id;
+      break;
+    case "Remind Director":
+      who = f.director_id;
+      break;
+    case "Acknowledge Update":
+    case "Record Leadership Commentary":
+      who = null as any;
+      break;
+    case "Request Deadline Extension":
+      who = f.director_id;
+      break;
+    case "Approve Extension":
+      f.due = await date(db, b.due);
+      who = f.owner_id || f.director_id;
+      break;
+    case "Decline Extension":
+      who = f.owner_id || f.director_id;
+      break;
+    case "Take Ownership":
+      f.owner_id = u.user_id;
+      who = f.signer;
       break;
     case "Link learning":
       check(

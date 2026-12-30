@@ -340,6 +340,28 @@ function Item({ f, data, reload }: any) {
               />
             </label>
           )}
+          {decision === "Request Deadline Extension" && (
+            <label>
+              Requested deadline
+              <input
+                type="date"
+                className={field}
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
+            </label>
+          )}
+          {decision === "Approve Extension" && (
+            <label>
+              Approved deadline
+              <input
+                type="date"
+                className={field}
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
+            </label>
+          )}
           {decision === "Link learning" && (
             <>
               <LearningCapture
