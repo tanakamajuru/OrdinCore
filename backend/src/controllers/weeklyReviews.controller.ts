@@ -463,6 +463,128 @@ export class WeeklyReviewsController {
       return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to list reviews awaiting validation' });
     }
   }
+
+  // Weekly assurance history (29 Dec 2026 brief) -- direct, paginated retrieval of every signed
+  // provider position, no fixed navigation limit.
+  async signoffHistory(req: Request, res: Response) {
+    try {
+      const data = await weeklyReviewsService.signoffHistory(req.user!.company_id!, {
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
+        offset: req.query.offset ? Number(req.query.offset) : undefined,
+        conclusion: req.query.conclusion ? String(req.query.conclusion) : undefined,
+        from: req.query.from ? String(req.query.from) : undefined,
+        to: req.query.to ? String(req.query.to) : undefined,
+      });
+      return res.json({ success: true, data });
+    } catch (err: unknown) {
+      return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to load assurance history' });
+    }
+  }
+
+  async getSignoff(req: Request, res: Response) {
+    try {
+      const data = await weeklyReviewsService.getSignoff(req.user!.company_id!, req.params.id);
+      return res.json({ success: true, data });
+    } catch (err: unknown) {
+      return res.status(404).json({ success: false, message: err instanceof Error ? err.message : 'Signed assurance record not found' });
+    }
+  }
+
+  async downloadSignoffPdf(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const signoff = await weeklyReviewsService.getSignoff(company_id, req.params.id);
+      const company = (await query('SELECT name FROM companies WHERE id = $1', [company_id])).rows[0] || {};
+      const safe = `weekly-assurance-${signoff.week_ending}`.replace(/[^a-z0-9-_]/gi, '').slice(0, 70);
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safe}.pdf"`);
+      const doc = new PDFDocument({ margin: 51, size: 'A4', bufferPages: true });
+      doc.pipe(res);
+      drawReportHeader(doc as any, 'Signed Provider Weekly Assurance');
+      this.renderSignoffSection(doc, company.name, signoff);
+      doc.end();
+    } catch (err: unknown) {
+      if (!res.headersSent) return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to render PDF' });
+    }
+  }
+
+  async downloadConsolidatedSignoffsPdf(req: Request, res: Response) {
+    try {
+      const company_id = req.user!.company_id!;
+      const week_ending = String(req.query.week_ending || '');
+      const weeks = Number(req.query.weeks || 1);
+      if (!week_ending) return res.status(400).json({ success: false, message: 'week_ending is required' });
+      const results = await weeklyReviewsService.getConsolidatedSignoffs(company_id, week_ending, weeks);
+      const company = (await query('SELECT name FROM companies WHERE id = $1', [company_id])).rows[0] || {};
+      const safe = `consolidated-weekly-assurance-${week_ending}-${weeks}w`.replace(/[^a-z0-9-_]/gi, '').slice(0, 80);
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safe}.pdf"`);
+      const doc = new PDFDocument({ margin: 51, size: 'A4', bufferPages: true });
+      doc.pipe(res);
+      drawReportHeader(doc as any, 'Consolidated Provider Weekly Assurance');
+      doc.font('Helvetica').fontSize(11).fillColor('#4A5876')
+        .text(`${company.name || ''} · ${results.length} week(s) ending ${week_ending} · generated ${new Date().toLocaleString('en-GB')}`);
+      doc.fillColor('#001038').moveDown(0.5);
+
+      // Chronology, oldest to newest (brief §6: "Show oldest to newest. No new aggregated
+      // assurance rating; highlight gaps and material exceptions.")
+      const unresolvedByMatter = new Map<string, any>();
+      for (const wk of results) {
+        doc.moveDown(0.6);
+        if (!wk.signed) {
+          doc.font('Helvetica-Bold').fontSize(12).fillColor('#B3261E').text(`Week ending ${wk.week_ending} — no signed record`);
+          doc.font('Helvetica').fontSize(10).fillColor('#4A5876').text('Missing or unsigned week. Excluded from signed totals below.');
+          doc.fillColor('#001038');
+          continue;
+        }
+        this.renderSignoffSection(doc, company.name, wk, true);
+        // Count each unique carried-forward matter once across the whole export period, not once
+        // per week it appears in (brief §6 "Continuity": never sum weekly open-stock as unique events).
+        for (const m of wk.related_matters || []) unresolvedByMatter.set(m.id, { ...m, week_ending: wk.week_ending });
+      }
+
+      doc.moveDown(0.8).font('Helvetica-Bold').fontSize(12).fillColor('#005CF8').text('CONTINUITY — UNIQUE CARRIED-FORWARD MATTERS');
+      doc.font('Helvetica').fontSize(10).fillColor('#001038');
+      if (unresolvedByMatter.size) {
+        for (const m of unresolvedByMatter.values()) {
+          doc.text(`• ${m.house || 'Provider-wide'} · ${m.kind} · ${m.stage}${m.due ? ` · due ${m.due}` : ''} (as of ${m.week_ending})`);
+        }
+      } else {
+        doc.text('No continuing matters across this period.');
+      }
+      doc.moveDown(1).font('Helvetica').fontSize(8).fillColor('#4A5876')
+        .text(`Generated ${new Date().toLocaleString('en-GB')} · OrdinCore governance record`);
+      doc.end();
+    } catch (err: unknown) {
+      if (!res.headersSent) return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to render PDF' });
+    }
+  }
+
+  // Shared single-week rendering for both the single-record and consolidated PDFs, so the two
+  // exports can never disagree on what a signed week's figures were (brief §6 export constraints).
+  private renderSignoffSection(doc: any, companyName: string, signoff: any, compact = false) {
+    doc.font('Helvetica-Bold').fontSize(compact ? 12 : 13).fillColor('#005CF8')
+      .text(`Week ending ${signoff.week_ending} — ${signoff.position}`);
+    doc.font('Helvetica').fontSize(10).fillColor('#4A5876')
+      .text(`${companyName || ''} · Signed ${new Date(signoff.acknowledged_at).toLocaleString('en-GB')} by ${signoff.acknowledged_by_name}`);
+    doc.fillColor('#001038').moveDown(0.3).fontSize(11).text(signoff.rationale || '');
+    if (signoff.evidence_is_historical) {
+      const ev = signoff.evidence_totals || {};
+      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#4A5876')
+        .text(`Frozen evidence at sign-off: ${ev.signals ?? 0} signals · ${ev.open_risks ?? 0} open risks · ${ev.open_escalations ?? 0} open escalations · ${ev.overdue_actions ?? 0} overdue actions`);
+    } else {
+      doc.moveDown(0.2).font('Helvetica-Oblique').fontSize(10).fillColor('#B3261E')
+        .text('Historical evidence unavailable for this record (signed before snapshots were captured).');
+    }
+    doc.fillColor('#001038');
+    if ((signoff.related_matters || []).length) {
+      doc.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Associated assurance matters:');
+      doc.font('Helvetica').fontSize(10);
+      signoff.related_matters.forEach((m: any) => doc.text(`  • ${m.house || 'Provider-wide'} · ${m.kind} · ${m.stage}${m.due ? ` · due ${m.due}` : ''}`));
+    }
+  }
 }
 
 

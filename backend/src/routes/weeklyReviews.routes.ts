@@ -64,6 +64,13 @@ router.get('/service-rollup', requireAuth, requireTenant, requireRole('DIRECTOR'
 // Finding O: provider-level roll-up + Director/RI sign-off (defined before '/:id').
 router.get('/rollup', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.providerRollup.bind(weeklyReviewsController));
 router.post('/rollup/sign', requireAuth, requireTenant, requireRole('RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.signProviderRollup.bind(weeklyReviewsController));
+
+// Weekly assurance history (29 Dec 2026 brief): direct retrieval, exact-week open, and 1-4 week
+// consolidated export -- same leadership roles as the rollup/sign endpoints above.
+router.get('/signoff-history', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.signoffHistory.bind(weeklyReviewsController));
+router.get('/signoff-history/pdf', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.downloadConsolidatedSignoffsPdf.bind(weeklyReviewsController));
+router.get('/signoff/:id', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.getSignoff.bind(weeklyReviewsController));
+router.get('/signoff/:id/pdf', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.downloadSignoffPdf.bind(weeklyReviewsController));
 router.get('/house/:houseId', requireAuth, requireTenant, weeklyReviewsController.findByHouse);
 router.get('/:id', requireAuth, requireTenant, weeklyReviewsController.findById);
 

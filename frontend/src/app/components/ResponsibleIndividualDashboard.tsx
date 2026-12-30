@@ -100,7 +100,10 @@ function ProviderWeeklyAssuranceCard() {
                 {" · "}{rollup.evidence_totals?.signals ?? 0} signals · {rollup.evidence_totals?.overdue_actions ?? 0} overdue actions
               </p>
             ) : null}
-            <button onClick={() => navigate(`/service-review-rollup?weekEnding=${weekEnding}`)} className="text-primary text-sm font-medium hover:underline mt-2 inline-block">View Service Review Roll-up →</button>
+            <div className="flex flex-wrap gap-x-4 mt-2">
+              <button onClick={() => navigate(`/service-review-rollup?weekEnding=${weekEnding}`)} className="text-primary text-sm font-medium hover:underline">View Service Review Roll-up →</button>
+              <button onClick={() => navigate(`/weekly-assurance-history`)} className="text-primary text-sm font-medium hover:underline">View Weekly Assurance History →</button>
+            </div>
           </div>
         </div>
       )}

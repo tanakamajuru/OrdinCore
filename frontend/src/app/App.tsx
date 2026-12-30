@@ -9,6 +9,7 @@ import { ResetPassword } from "./components/ResetPassword";
 import { RoleBasedDashboard } from "./components/RoleBasedDashboard";
 import { WeeklyReview } from "./components/WeeklyReview";
 import { ServiceReviewRollup } from "./components/ServiceReviewRollup";
+import { WeeklyAssuranceHistory } from "./components/WeeklyAssuranceHistory";
 import { EvidencePackViewer } from "./components/EvidencePackViewer";
 import { SignalCaptureForm } from "./components/SignalCaptureForm";
 import { DailyOversightBoard } from "./components/DailyOversightBoard";
@@ -309,6 +310,11 @@ export default function App() {
           <Route path="/service-review-rollup" element={
             <ProtectedRoute>
               <ServiceReviewRollup />
+            </ProtectedRoute>
+          } />
+          <Route path="/weekly-assurance-history" element={
+            <ProtectedRoute>
+              <WeeklyAssuranceHistory />
             </ProtectedRoute>
           } />
           <Route path="/ri-governance/houses/:house_id/evidence-pack" element={

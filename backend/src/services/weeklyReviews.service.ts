@@ -1363,6 +1363,106 @@ export class WeeklyReviewsService {
     return res.rows[0];
   }
 
+  // Weekly assurance history corrective brief (29 Dec 2026): the RI dashboard had no direct
+  // history control -- "Include history" belongs to Outstanding Assurance Matters, not to signed
+  // weekly sign-offs, and serviceRollup()'s DISTINCT-week query carries a LIMIT 26 that is a
+  // navigation limitation for THAT read model, not a retrieval limit on signed assurance records.
+  // This queries provider_review_signoffs directly -- no fixed cap, newest-first, with optional
+  // date-range/conclusion filtering and pagination.
+  async signoffHistory(company_id: string, opts: { limit?: number; offset?: number; conclusion?: string; from?: string; to?: string } = {}) {
+    const limit = Math.min(Math.max(Number(opts.limit) || 20, 1), 100);
+    const offset = Math.max(Number(opts.offset) || 0, 0);
+    const conditions: string[] = ['company_id = $1'];
+    const params: unknown[] = [company_id];
+    if (opts.conclusion) { params.push(opts.conclusion); conditions.push(`position = $${params.length}`); }
+    if (opts.from) { params.push(normalizeWeekEndingSafe(opts.from) || opts.from); conditions.push(`week_ending >= $${params.length}`); }
+    if (opts.to) { params.push(normalizeWeekEndingSafe(opts.to) || opts.to); conditions.push(`week_ending <= $${params.length}`); }
+    const where = conditions.join(' AND ');
+    const total = (await query(`SELECT COUNT(*)::int AS n FROM provider_review_signoffs WHERE ${where}`, params)).rows[0]?.n || 0;
+    params.push(limit, offset);
+    const rows = (await query(
+      `SELECT id, week_ending::text AS week_ending, position, acknowledged_by_name, acknowledged_at,
+              (snapshot_taken_at IS NOT NULL) AS has_snapshot
+         FROM provider_review_signoffs WHERE ${where}
+        ORDER BY week_ending DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params
+    )).rows;
+    return { rows, total, limit, offset };
+  }
+
+  // Open the exact signed record -- read-only, frozen evidence only, never a live recalculation.
+  // Related ri_findings matters are listed with their CURRENT status alongside the frozen sign-off
+  // (brief §4 "Related matters": label current status separately from signed evidence).
+  async getSignoff(company_id: string, id: string) {
+    const signoff = (await query(
+      `SELECT id, week_ending::text AS week_ending, position, acknowledged_by_name, acknowledged_at,
+              statement, rationale, included_service_ids, validated_weekly_review_ids,
+              evidence_totals_snapshot, snapshot_taken_at, linked_followup_refs
+         FROM provider_review_signoffs WHERE company_id = $1 AND id = $2`,
+      [company_id, id]
+    )).rows[0];
+    if (!signoff) throw new Error('Signed assurance record not found.');
+    const hasSnapshot = !!signoff.snapshot_taken_at;
+    const serviceNames = (await query(
+      `SELECT id, name FROM houses WHERE company_id = $1 AND id = ANY($2::uuid[])`,
+      [company_id, signoff.included_service_ids || []]
+    )).rows;
+    const matters = (await query(
+      `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house,
+              concat_ws(' ', d.first_name, d.last_name) AS director
+         FROM ri_findings f LEFT JOIN houses h ON h.id = f.house_id
+         JOIN users d ON d.id = f.director_id
+        WHERE f.company_id = $1 AND f.signoff_id = $2
+        ORDER BY f.kind, h.name`,
+      [company_id, id]
+    )).rows;
+    return {
+      ...signoff,
+      evidence_totals: hasSnapshot ? signoff.evidence_totals_snapshot : null,
+      evidence_is_historical: hasSnapshot,
+      historical_evidence_unavailable: !hasSnapshot,
+      included_services: serviceNames,
+      related_matters: matters,
+    };
+  }
+
+  // Consolidated 1-4 week export (brief §5/§6): reuses the SAME signed sources as the single-week
+  // PDF -- no recalculation, no fabricated snapshot for a missing/unsigned week. end_week_ending is
+  // the LATEST week in the range; weeks counts backwards from it in 7-day steps (always
+  // consecutive calendar weeks, never a gap-filled or re-ordered selection).
+  async getConsolidatedSignoffs(company_id: string, end_week_ending: string, weeks: number) {
+    const n = Number(weeks);
+    if (!Number.isInteger(n) || n < 1 || n > 4) throw new Error('Select 1 to 4 consecutive reporting weeks.');
+    const end = normalizeWeekEnding(end_week_ending);
+    const weekDates: string[] = [];
+    for (let i = n - 1; i >= 0; i--) {
+      weekDates.push((await query(`SELECT ($1::date - ($2 * 7))::text AS d`, [end, i])).rows[0].d);
+    }
+    const results = [];
+    for (const wk of weekDates) {
+      const signoff = (await query(
+        `SELECT id, week_ending::text AS week_ending, position, acknowledged_by_name, acknowledged_at,
+                statement, rationale, included_service_ids, evidence_totals_snapshot, snapshot_taken_at
+           FROM provider_review_signoffs WHERE company_id = $1 AND week_ending = $2`,
+        [company_id, wk]
+      )).rows[0];
+      if (!signoff) { results.push({ week_ending: wk, signed: false }); continue; }
+      const matters = (await query(
+        `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house
+           FROM ri_findings f LEFT JOIN houses h ON h.id = f.house_id
+          WHERE f.company_id = $1 AND f.signoff_id = $2`,
+        [company_id, signoff.id]
+      )).rows;
+      results.push({
+        week_ending: wk, signed: true, ...signoff,
+        evidence_totals: signoff.snapshot_taken_at ? signoff.evidence_totals_snapshot : null,
+        evidence_is_historical: !!signoff.snapshot_taken_at,
+        related_matters: matters,
+      });
+    }
+    return results;
+  }
+
   // Service-level roll-up (Director/RI, read-only): aggregate the week's per-house
   // reviews into one organisational picture. Authoring stays at the house; leadership
   // reads the synthesised whole — no separately authored service review.

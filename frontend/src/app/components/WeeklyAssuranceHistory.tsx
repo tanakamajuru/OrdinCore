@@ -1,0 +1,164 @@
+import { useEffect, useState } from "react";
+import { useSearchParams, useNavigate } from "react-router";
+import { apiClient } from "@/services/api";
+import { RoleBasedNavigation } from "./RoleBasedNavigation";
+import { toast } from "sonner";
+
+// Weekly assurance history brief (29 Dec 2026): a direct entry point to every signed provider
+// position, newest-first, no fixed navigation limit -- distinct from Outstanding Assurance
+// Matters' own "Include history" link, and from Service Review Roll-up's week dropdown.
+const CONCLUSIONS = ["Assured", "Assured with actions", "Further evidence required", "Not assured"];
+const unwrap = (res: any): any => res?.data?.data ?? res?.data ?? null;
+
+export function WeeklyAssuranceHistory() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const focusId = params.get("signoff");
+  const [history, setHistory] = useState<any>(null);
+  const [conclusion, setConclusion] = useState(params.get("conclusion") || "");
+  const [page, setPage] = useState(0);
+  const [detail, setDetail] = useState<any>(null);
+  const [exportWeeks, setExportWeeks] = useState(1);
+  const [exportEnding, setExportEnding] = useState("");
+  const limit = 20;
+
+  useEffect(() => {
+    apiClient
+      .get(`/weekly-reviews/signoff-history`, { params: { limit: String(limit), offset: String(page * limit), ...(conclusion ? { conclusion } : {}) } })
+      .then((r) => setHistory(unwrap(r)))
+      .catch(() => setHistory({ failed: true }));
+  }, [page, conclusion]);
+
+  useEffect(() => {
+    if (!focusId) { setDetail(null); return; }
+    apiClient
+      .get(`/weekly-reviews/signoff/${focusId}`)
+      .then((r) => setDetail(unwrap(r)))
+      .catch(() => toast.error("Unable to load that signed record."));
+  }, [focusId]);
+
+  async function downloadConsolidated() {
+    if (!exportEnding) return toast.error("Choose an end week.");
+    try {
+      const res = await apiClient.get(`/weekly-reviews/signoff-history/pdf`, {
+        params: { week_ending: exportEnding, weeks: exportWeeks },
+        responseType: "blob",
+      } as any);
+      const url = window.URL.createObjectURL(new Blob([res.data as any]));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `consolidated-weekly-assurance-${exportEnding}-${exportWeeks}w.pdf`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Unable to download the consolidated export.");
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <RoleBasedNavigation />
+      <main className="max-w-4xl mx-auto p-6 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Weekly Assurance History</h1>
+          <p className="text-sm text-muted-foreground">Every signed Provider Weekly Assurance position for this provider.</p>
+        </div>
+
+        {detail && (
+          <section className="bg-card border rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Week ending {detail.week_ending} — {detail.position}</h2>
+              <div className="flex gap-3">
+                <a className="text-primary text-sm hover:underline" href={`/weekly-reviews/signoff/${detail.id}/pdf`} target="_blank" rel="noreferrer">Download Signed Assurance PDF</a>
+                <button className="text-sm underline" onClick={() => { setParams({}); }}>Close</button>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">Signed {new Date(detail.acknowledged_at).toLocaleString("en-GB")} by {detail.acknowledged_by_name}</p>
+            <p className="text-sm">{detail.rationale || detail.statement}</p>
+            {detail.evidence_is_historical ? (
+              <p className="text-xs text-muted-foreground">
+                Frozen evidence: {detail.evidence_totals?.signals ?? 0} signals · {detail.evidence_totals?.open_risks ?? 0} risks ·{" "}
+                {detail.evidence_totals?.open_escalations ?? 0} escalations · {detail.evidence_totals?.overdue_actions ?? 0} overdue actions
+              </p>
+            ) : (
+              <p className="text-xs text-warning-ink">Historical evidence unavailable for this record (signed before snapshots were captured).</p>
+            )}
+            {!!(detail.related_matters || []).length && (
+              <div className="text-sm">
+                <p className="font-medium">Related assurance matters</p>
+                {detail.related_matters.map((m: any) => (
+                  <p key={m.id} className="text-muted-foreground">• {m.house || "Provider-wide"} · {m.kind} · {m.stage}{m.due ? ` · due ${m.due}` : ""}</p>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="bg-card border rounded-xl p-4 space-y-3">
+          <h2 className="font-semibold">Download consolidated assurance (1-4 weeks)</h2>
+          <div className="flex flex-wrap gap-3 items-end">
+            <label className="text-xs font-medium">
+              Week ending
+              <input type="date" className="block border rounded-lg p-2 text-sm" value={exportEnding} onChange={(e) => setExportEnding(e.target.value)} />
+            </label>
+            <label className="text-xs font-medium">
+              Weeks
+              <select className="block border rounded-lg p-2 text-sm" value={exportWeeks} onChange={(e) => setExportWeeks(Number(e.target.value))}>
+                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <button className="rounded-lg bg-primary text-primary-foreground px-3 py-2 text-sm" onClick={downloadConsolidated}>
+              Download Consolidated Assurance PDF
+            </button>
+          </div>
+        </section>
+
+        <section className="bg-card border rounded-xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-semibold">Signed history {history?.total ? `(${history.total})` : ""}</h2>
+            <select className="border rounded-lg p-2 text-sm" value={conclusion} onChange={(e) => { setConclusion(e.target.value); setPage(0); }}>
+              <option value="">All conclusions</option>
+              {CONCLUSIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          {!history ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : history.failed ? (
+            <p className="text-sm text-destructive">Unable to load history.</p>
+          ) : !history.rows?.length ? (
+            <p className="text-sm text-muted-foreground">No retained signed records match this filter.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted-foreground">
+                  <th className="py-1">Week ending</th>
+                  <th>Recorded conclusion</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.rows.map((r: any) => (
+                  <tr key={r.id} className="border-t">
+                    <td className="py-2">{r.week_ending}</td>
+                    <td className={/^assured\b/i.test(r.position) ? "text-success-ink" : "text-warning-ink"}>{r.position}</td>
+                    <td className="text-right">
+                      <button className="text-primary hover:underline" onClick={() => setParams({ signoff: r.id })}>View record</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {history?.total > limit && (
+            <div className="flex gap-3 mt-3 text-sm">
+              <button disabled={page === 0} className="underline disabled:opacity-40" onClick={() => setPage((p) => p - 1)}>Newer</button>
+              <button disabled={(page + 1) * limit >= history.total} className="underline disabled:opacity-40" onClick={() => setPage((p) => p + 1)}>Older</button>
+            </div>
+          )}
+        </section>
+
+        <button className="text-sm underline" onClick={() => navigate(-1)}>← Back</button>
+      </main>
+    </div>
+  );
+}
