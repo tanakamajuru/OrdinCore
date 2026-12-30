@@ -18,11 +18,21 @@ async function main() {
   const company = (await query(`SELECT id FROM companies WHERE name ILIKE '%gella%' LIMIT 1`)).rows[0]
     || (await query(`SELECT id FROM companies LIMIT 1`)).rows[0];
   const companyId = company.id;
-  const house = (await query(`SELECT id, name FROM houses WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
   const director = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='DIRECTOR' AND status='active' LIMIT 1`, [companyId])).rows[0];
-  const rms = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' LIMIT 2`, [companyId])).rows;
-  assert(house && director && rms.length >= 2, 'found a house, a director and two RMs to test against (Robert + another owner)');
-  const [rmOwner, rmOther] = rms;
+  // riFindings.ts's eligible() requires the RM to actually manage/be assigned to the house
+  // (via user_houses or houses.manager_id) -- pick a real such pairing, not an arbitrary house.
+  const pair = (await query(
+    `SELECT h.id AS house_id, h.name AS house_name, u.id AS rm_id
+       FROM houses h JOIN users u ON u.company_id=h.company_id AND u.role='REGISTERED_MANAGER' AND u.status='active'
+      WHERE h.company_id=$1
+        AND (EXISTS(SELECT 1 FROM user_houses uh WHERE uh.user_id=u.id AND uh.house_id=h.id) OR h.manager_id=u.id OR u.can_view_all_houses)
+      LIMIT 1`,
+    [companyId],
+  )).rows[0];
+  const house = pair ? { id: pair.house_id, name: pair.house_name } : null;
+  const rmOwner = pair ? { id: pair.rm_id } : null;
+  const rmOther = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' AND id<>$2 LIMIT 1`, [companyId, rmOwner?.id || null])).rows[0];
+  assert(house && director && rmOwner && rmOther, 'found a house, a director, an RM eligible for that house (Robert) and another RM (Robert + another owner)');
   const ownerUser = { company_id: companyId, user_id: rmOwner.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house.id] };
   const otherUser = { company_id: companyId, user_id: rmOther.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house.id] };
 
