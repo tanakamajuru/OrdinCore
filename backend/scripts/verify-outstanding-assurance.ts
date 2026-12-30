@@ -67,10 +67,10 @@ async function main() {
 
   // --- Robert's RM visibility: owner sees it in their own list; a different RM in the same
   // service sees it only in the read-only oversight list, never in their own actionable rows ---
-  const ownerView = await listFindings({ query }, ownerUser);
+  const ownerView: any = await listFindings(({ query } as any), ownerUser);
   assert(ownerView.rows.some((r: any) => r.id === finding.id), 'the assigned owner sees the finding in their own actionable list');
 
-  const otherView = await listFindings({ query }, otherUser);
+  const otherView: any = await listFindings(({ query } as any), otherUser);
   assert(!otherView.rows.some((r: any) => r.id === finding.id), 'a different RM in the same service does NOT see it in their own actionable list (not their owner_id)');
   assert(otherView.oversight?.some((o: any) => o.id === finding.id), 'a different RM in the same service DOES see it in the read-only oversight list (no owner-only all-clear)');
   const oversightEntry = otherView.oversight.find((o: any) => o.id === finding.id);
@@ -86,9 +86,9 @@ async function main() {
 
   // --- Submit transition, then verify history has no raw IDs and resolves names ---
   const current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
-  await changeFinding({ query }, ownerUser, finding.id, { decision: 'Submit', note: 'TEST response evidence', version: current.version });
+  await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Submit', note: 'TEST response evidence', version: current.version });
 
-  const after = await listFindings({ query }, ownerUser);
+  const after: any = await listFindings(({ query } as any), ownerUser);
   const row = after.rows.find((r: any) => r.id === finding.id);
   assert(row.stage === 'Director review', 'Submit moved the finding to Director review');
   assert(row.history.length >= 2, 'history retains both the Created and Submit events');
