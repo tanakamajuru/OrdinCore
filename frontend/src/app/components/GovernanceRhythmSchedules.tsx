@@ -42,6 +42,28 @@ export function GovernanceRhythmSchedules() {
   const [ownerUserId, setOwnerUserId] = useState("");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
 
+  const monthStart = new Date(); monthStart.setDate(1);
+  const [reportHouseId, setReportHouseId] = useState("");
+  const [periodStart, setPeriodStart] = useState(monthStart.toISOString().slice(0, 10));
+  const [periodEnd, setPeriodEnd] = useState(new Date().toISOString().slice(0, 10));
+  const [report, setReport] = useState<any>(null);
+  const [reportLoading, setReportLoading] = useState(false);
+
+  const runReport = async () => {
+    if (!periodStart || !periodEnd) return toast.error("Choose a start and end date.");
+    setReportLoading(true);
+    try {
+      const params: Record<string, string> = { period_start: periodStart, period_end: periodEnd };
+      if (reportHouseId) params.house_id = reportHouseId;
+      const res: any = await apiClient.get("/governance-rhythm/reporting", { params });
+      setReport(res?.data ?? res);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || "Unable to load the report for this period.");
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
   const load = async () => {
     setLoading(true);
     try {
@@ -144,6 +166,59 @@ export function GovernanceRhythmSchedules() {
               className="p-3 bg-muted border border-input rounded" />
           </div>
           <Button onClick={createSchedule} disabled={creating}>{creating ? "Creating…" : <><Plus size={16} className="mr-1" /> Create schedule</>}</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-5 space-y-3">
+          <p className="text-sm font-bold">Completion-rate reporting</p>
+          <div className="grid grid-cols-3 gap-3">
+            <select value={reportHouseId} onChange={e => setReportHouseId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All services</option>
+              {houses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+            <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className="p-3 bg-muted border border-input rounded" />
+            <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className="p-3 bg-muted border border-input rounded" />
+          </div>
+          <Button onClick={runReport} disabled={reportLoading}>{reportLoading ? "Loading…" : "Run report"}</Button>
+
+          {report && (
+            <div className="space-y-3 pt-2">
+              <div className="grid grid-cols-4 gap-3 text-center">
+                <div className="p-3 bg-muted rounded">
+                  <p className="text-2xl font-bold">{report.eligible_due_occurrences}</p>
+                  <p className="text-xs text-muted-foreground">Due</p>
+                </div>
+                <div className="p-3 bg-muted rounded">
+                  <p className="text-2xl font-bold">{report.completed_due_occurrences}</p>
+                  <p className="text-xs text-muted-foreground">Completed</p>
+                </div>
+                <div className="p-3 bg-muted rounded">
+                  <p className="text-2xl font-bold">{report.completion_rate == null ? "—" : `${Math.round(report.completion_rate * 100)}%`}</p>
+                  <p className="text-xs text-muted-foreground">Completion rate</p>
+                </div>
+                <div className="p-3 bg-muted rounded">
+                  <p className="text-2xl font-bold">{report.outstanding}</p>
+                  <p className="text-xs text-muted-foreground">Outstanding</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {report.completed_on_time} completed on time · {report.completed_late} completed late
+              </p>
+              {report.occurrences?.length > 0 && (
+                <div className="border border-input rounded divide-y">
+                  {report.occurrences.map((o: any) => (
+                    <div key={o.id} className="p-2 text-xs flex items-center justify-between">
+                      <span>{o.title} · due {new Date(o.due_date).toLocaleDateString("en-GB")}</span>
+                      <span className={o.status === "Completed" ? "text-green-600" : "text-amber-600"}>
+                        {o.status === "Completed" ? (o.supervision_outcome || "Completed") : "Outstanding"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
