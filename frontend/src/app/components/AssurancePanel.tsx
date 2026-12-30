@@ -2,6 +2,25 @@ import { useState, useEffect } from "react";
 import { apiClient } from "@/services/api";
 import { LearningCapture } from "./LearningCapture";
 import { toast } from "sonner";
+import { AlertTriangle, Clock3, Megaphone, ShieldAlert } from "lucide-react";
+
+// Status styling so RM/Director/RI can read "what state is this assurance matter in" at a
+// glance — colour carries the meaning, not just the text (30 Dec 2026, "give this area life").
+function statusMeta(f: any): { label: string; badge: string; bar: string } {
+  if (f.overdue) return { label: "Overdue", badge: "bg-danger-soft text-danger border-danger-border", bar: "border-l-danger" };
+  switch (f.stage) {
+    case "Response":
+      return { label: "Awaiting response", badge: "bg-warning-soft text-warning-ink border-warning-border", bar: "border-l-[var(--oc-warning-ink)]" };
+    case "Director review":
+      return { label: "With Director", badge: "bg-info-soft text-info border-info-border", bar: "border-l-info" };
+    case "RI review":
+      return { label: "With RI", badge: "bg-info-soft text-info border-info-border", bar: "border-l-info" };
+    case "Brief review":
+      return { label: "Team brief pending", badge: "bg-warning-soft text-warning-ink border-warning-border", bar: "border-l-[var(--oc-warning-ink)]" };
+    default:
+      return { label: f.stage || "Open", badge: "bg-muted text-muted-foreground border-border", bar: "border-l-border" };
+  }
+}
 const url = "/weekly-reviews/assurance-items";
 const field = "block w-full border rounded-lg bg-background p-2 my-2 text-sm";
 const btn =
@@ -236,15 +255,17 @@ function Item({ f, data, reload }: any) {
       setBusy(false);
     }
   }
+  const meta = statusMeta(f);
   return (
-    <details className="border-t py-3">
+    <details className={`border-t border-l-4 ${meta.bar} py-3 pl-3 -ml-3`}>
       <summary className="cursor-pointer">
-        <b>
-          {f.house || "Provider"} · {f.kind}
-        </b>{" "}
-        · {f.week} · {f.stage}{" "}
-        {f.overdue && <strong className="text-red-600">Overdue</strong>}{" "}
-        {f.due && " · Due " + f.due}
+        <span className="inline-flex items-center gap-2 flex-wrap">
+          <b>
+            {f.house || "Provider"} · {f.kind}
+          </b>
+          <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.badge}`}>{meta.label}</span>
+          <span className="text-muted-foreground text-xs">{f.week}{f.due && " · Due " + f.due}</span>
+        </span>
         <br />
         {f.director} {f.owner && " / " + f.owner}
       </summary>
@@ -433,18 +454,64 @@ export function AssurancePanel() {
   const open = data.rows.filter(
     (f: any) => !["Accepted", "Published", "Withheld"].includes(f.stage),
   );
+  const overdueCount = open.filter((f: any) => f.overdue).length;
+  const responseCount = open.filter((f: any) => !f.overdue && f.stage === "Response").length;
+  const directorCount = open.filter((f: any) => f.stage === "Director review").length;
+  const riCount = open.filter((f: any) => f.stage === "RI review" || f.stage === "Brief review").length;
+  const allClear = open.length === 0;
   return (
-    <section className="bg-card border p-4 rounded-xl text-sm my-4 break-words">
-      <div className="flex gap-3 flex-wrap">
-        <strong>Outstanding Assurance Matters ({open.length})</strong>
+    <section
+      className={`border-2 p-4 rounded-xl text-sm my-4 break-words shadow-sm ${
+        overdueCount
+          ? "bg-danger-soft border-danger-border"
+          : open.length
+            ? "bg-warning-soft border-warning-border"
+            : "bg-success-soft border-success-border"
+      }`}
+    >
+      <div className="flex gap-3 flex-wrap items-center">
+        <div
+          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-white ${
+            overdueCount ? "bg-danger" : open.length ? "bg-[var(--oc-warning-ink)]" : "bg-success-ink"
+          }`}
+        >
+          {overdueCount ? <AlertTriangle size={18} /> : open.length ? <Clock3 size={18} /> : <ShieldAlert size={18} />}
+        </div>
+        <div className="flex-1 min-w-[220px]">
+          <div className={`text-base font-bold ${overdueCount ? "text-danger" : open.length ? "text-warning-ink" : "text-success-ink"}`}>
+            {allClear ? "Assurance: all clear" : `Outstanding Assurance Matters (${open.length})`}
+          </div>
+          <div className="flex gap-2 flex-wrap mt-1.5">
+            {overdueCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-danger-border bg-card px-2 py-0.5 text-xs font-semibold text-danger">
+                <AlertTriangle size={12} /> {overdueCount} overdue — RM action needed
+              </span>
+            )}
+            {responseCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-warning-border bg-card px-2 py-0.5 text-xs font-semibold text-warning-ink">
+                <Clock3 size={12} /> {responseCount} awaiting response
+              </span>
+            )}
+            {directorCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-info-border bg-card px-2 py-0.5 text-xs font-semibold text-info">
+                <ShieldAlert size={12} /> {directorCount} with Director
+              </span>
+            )}
+            {riCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-info-border bg-card px-2 py-0.5 text-xs font-semibold text-info">
+                <Megaphone size={12} /> {riCount} with RI
+              </span>
+            )}
+          </div>
+        </div>
         <button
           type="button"
-          className="underline"
+          className="underline text-xs font-medium"
           onClick={() => toggle(!archive)}
         >
           {archive ? "Outstanding only" : "Include history"}
         </button>
-        <button type="button" onClick={reload}>
+        <button type="button" onClick={reload} className="text-xs font-medium underline">
           Refresh
         </button>
       </div>

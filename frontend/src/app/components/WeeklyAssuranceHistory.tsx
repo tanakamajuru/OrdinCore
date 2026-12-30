@@ -40,14 +40,14 @@ export function WeeklyAssuranceHistory() {
   async function downloadConsolidated() {
     if (!exportEnding) return toast.error("Choose an end week.");
     try {
-      const res = await apiClient.get(`/weekly-reviews/signoff-history/pdf`, {
-        params: { week_ending: exportEnding, weeks: exportWeeks },
-        responseType: "blob",
-      } as any);
-      const url = window.URL.createObjectURL(new Blob([res.data as any]));
+      // Binary download via getBlob — the generic get() runs response.json(), which corrupts
+      // a PDF body (see Reports.tsx/EscalationLog.tsx for the same pattern).
+      const qs = new URLSearchParams({ week_ending: exportEnding, weeks: String(exportWeeks) }).toString();
+      const { blob, filename } = await apiClient.getBlob(`/weekly-reviews/signoff-history/pdf?${qs}`);
+      const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `consolidated-weekly-assurance-${exportEnding}-${exportWeeks}w.pdf`;
+      a.download = filename || `consolidated-weekly-assurance-${exportEnding}-${exportWeeks}w.pdf`;
       a.click();
       window.URL.revokeObjectURL(url);
     } catch {
