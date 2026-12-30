@@ -48,7 +48,7 @@ async function main() {
       client, companyId, director.id, sign,
       [{ house_id: house.id, house: house.name, review_id: null }],
       { items: [{ kind: 'Request', house_id: house.id, director_id: director.id, owner_id: rmOwner.id, question: 'TEST verify-outstanding-assurance concern', expected: 'TEST evidence', due: dueDate }] },
-      'Not assured',
+      'Assured',
       'DIRECTOR',
     );
     await client.query('COMMIT');
