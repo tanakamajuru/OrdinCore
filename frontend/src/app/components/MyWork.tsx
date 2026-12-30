@@ -114,6 +114,10 @@ export function MyWork(){
         <div className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center"><ShieldCheck size={20}/></div><div className="flex-1"><div className="font-semibold">Do Daily Governance</div><div className="text-xs text-muted-foreground">Existing RM Daily Oversight functions remain unchanged.</div></div><ChevronRight size={18} className="text-primary"/>
       </button>}
 
+      {['REGISTERED_MANAGER','DIRECTOR','ADMIN','SUPER_ADMIN'].includes(role) && !loading && <button onClick={()=>navigate('/governance-rhythm')} className="mt-3 w-full text-left bg-card border border-border rounded-lg p-4 flex items-center gap-4 hover:border-primary/40">
+        <div className="w-11 h-11 rounded-full bg-muted text-foreground flex items-center justify-center"><RefreshCw size={20}/></div><div className="flex-1"><div className="font-semibold">Recurring governance activities</div><div className="text-xs text-muted-foreground">Set up and manage supervision, meeting and audit schedules.</div></div><ChevronRight size={18} className="text-muted-foreground"/>
+      </button>}
+
       <div className="mt-6 grid grid-cols-3 gap-3">
         <button onClick={()=>goTab('NEEDS_YOU')} className={`rounded-lg border p-4 text-left ${tab==='NEEDS_YOU'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">NEEDS YOU</div><div className="text-3xl font-bold mt-1">{data.counts.needsYou}</div></button>
         <button onClick={()=>goTab('WAITING')} className={`rounded-lg border p-4 text-left ${tab==='WAITING'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">WAITING</div><div className="text-3xl font-bold mt-1">{data.counts.waiting}</div></button>

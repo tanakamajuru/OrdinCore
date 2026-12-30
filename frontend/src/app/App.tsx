@@ -58,6 +58,7 @@ import { ComputationalEngines } from "./components/ComputationalEngines";
 import { PulseHistory } from "./components/PulseHistory";
 import { MyActions } from "./components/MyActions";
 import { RecordSupervisionOutcome } from "./components/RecordSupervisionOutcome";
+import { GovernanceRhythmSchedules } from "./components/GovernanceRhythmSchedules";
 import { Help } from "./components/Help";
 import { HelpAdmin } from "./components/HelpAdmin";
 import { AdminServiceUsers } from "./admin/ServiceUsers";
@@ -267,6 +268,11 @@ export default function App() {
           <Route path="/supervision-outcome" element={
             <ProtectedRoute>
               <RecordSupervisionOutcome />
+            </ProtectedRoute>
+          } />
+          <Route path="/governance-rhythm" element={
+            <ProtectedRoute>
+              <GovernanceRhythmSchedules />
             </ProtectedRoute>
           } />
           <Route path="/help" element={

@@ -1,0 +1,169 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { ArrowLeft, Pause, Play, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { apiClient } from "@/services/api";
+import { Button } from "./ui/button";
+import { Card, CardContent } from "./ui/card";
+
+// Governance Rhythm brief (30 Dec 2026): the RM/Director-facing screen to create and manage
+// recurring governance schedules (routine supervision, team meetings, appraisals, file/
+// medication/safety audits). Without this, a schedule could only be created via the raw API.
+
+const ACTIVITY_TYPES = [
+  { value: "supervision", label: "Staff supervision" },
+  { value: "team_meeting", label: "Team meeting" },
+  { value: "appraisal", label: "Appraisal" },
+  { value: "file_audit", label: "File audit" },
+  { value: "medication_audit", label: "Medication audit" },
+  { value: "safety_audit", label: "Safety audit" },
+];
+
+type Schedule = {
+  id: string; activity_type: string; scope_type: string; house_id: string; subject_user_id: string | null;
+  title: string; frequency_days: number; owner_user_id: string; start_date: string; active: boolean; paused_reason?: string | null;
+};
+
+export function GovernanceRhythmSchedules() {
+  const navigate = useNavigate();
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [houses, setHouses] = useState<any[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  const [activityType, setActivityType] = useState("supervision");
+  const [scopeType, setScopeType] = useState<"person" | "service">("person");
+  const [houseId, setHouseId] = useState("");
+  const [subjectUserId, setSubjectUserId] = useState("");
+  const [title, setTitle] = useState("");
+  const [frequencyDays, setFrequencyDays] = useState(28);
+  const [ownerUserId, setOwnerUserId] = useState("");
+  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [hRes, sRes]: any[] = await Promise.all([
+        apiClient.get("/houses?limit=200"),
+        apiClient.get("/users/directory"),
+      ]);
+      setHouses(hRes?.data?.data ?? hRes?.data ?? []);
+      setStaff(sRes?.data?.data ?? sRes?.data ?? []);
+    } catch { /* non-fatal — pickers just stay empty */ }
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, []);
+
+  const createSchedule = async () => {
+    if (!title.trim()) return toast.error("Give this schedule a title.");
+    if (!houseId) return toast.error("Choose a service.");
+    if (scopeType === "person" && !subjectUserId) return toast.error("Choose a subject for a person-scoped schedule.");
+    if (!ownerUserId) return toast.error("Choose who owns this schedule's occurrences.");
+    if (!frequencyDays || frequencyDays <= 0) return toast.error("Frequency must be a positive number of days.");
+
+    setCreating(true);
+    try {
+      const res: any = await apiClient.post("/governance-rhythm/schedules", {
+        activity_type: activityType, scope_type: scopeType, house_id: houseId,
+        subject_user_id: scopeType === "person" ? subjectUserId : null,
+        title: title.trim(), frequency_days: Number(frequencyDays), owner_user_id: ownerUserId, start_date: startDate,
+      });
+      setSchedules(s => [res?.data?.schedule ?? res?.schedule, ...s].filter(Boolean));
+      setTitle(""); setSubjectUserId("");
+      toast.success("Schedule created. It will generate its first occurrence on the next daily sweep.");
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e?.message || "Unable to create this schedule.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const togglePause = async (s: Schedule) => {
+    try {
+      if (s.active) {
+        const reason = window.prompt("Reason for pausing this schedule?");
+        if (!reason) return;
+        await apiClient.patch(`/governance-rhythm/schedules/${s.id}/pause`, { reason });
+      } else {
+        await apiClient.patch(`/governance-rhythm/schedules/${s.id}/resume`, {});
+      }
+      setSchedules(rows => rows.map(r => (r.id === s.id ? { ...r, active: !r.active } : r)));
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || "Unable to update this schedule.");
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto p-6 space-y-6">
+      <Button variant="ghost" onClick={() => navigate("/my-work")}><ArrowLeft size={16} className="mr-1" /> Back</Button>
+      <h1 className="text-2xl font-bold">Recurring governance activities</h1>
+      <p className="text-sm text-muted-foreground">
+        Set up routine supervision, team meetings, appraisals and audits as recurring schedules.
+        Each due occurrence appears in My Work with its own Record Outcome form — never a risk
+        trajectory input, just assurance that the rhythm is being kept.
+      </p>
+
+      <Card>
+        <CardContent className="p-5 space-y-3">
+          <p className="text-sm font-bold">New schedule</p>
+          <div className="grid grid-cols-2 gap-3">
+            <select value={activityType} onChange={e => setActivityType(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              {ACTIVITY_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+            <select value={scopeType} onChange={e => setScopeType(e.target.value as any)} className="p-3 bg-muted border border-input rounded">
+              <option value="person">Per person</option>
+              <option value="service">Whole service</option>
+            </select>
+          </div>
+          <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title (e.g. 'Monthly supervision — J. Smith')"
+            className="w-full p-3 bg-muted border border-input rounded" />
+          <div className="grid grid-cols-2 gap-3">
+            <select value={houseId} onChange={e => setHouseId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">Select service…</option>
+              {houses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+            {scopeType === "person" ? (
+              <select value={subjectUserId} onChange={e => setSubjectUserId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+                <option value="">Select subject…</option>
+                {staff.map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+              </select>
+            ) : <div />}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <select value={ownerUserId} onChange={e => setOwnerUserId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">Owner…</option>
+              {staff.map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+            </select>
+            <input type="number" min={1} value={frequencyDays} onChange={e => setFrequencyDays(Number(e.target.value))}
+              className="p-3 bg-muted border border-input rounded" placeholder="Frequency (days)" />
+            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
+              className="p-3 bg-muted border border-input rounded" />
+          </div>
+          <Button onClick={createSchedule} disabled={creating}>{creating ? "Creating…" : <><Plus size={16} className="mr-1" /> Create schedule</>}</Button>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-2">
+        <p className="text-sm font-bold">Schedules created this session</p>
+        {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : schedules.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No schedules created yet in this session.</p>
+        ) : schedules.map(s => (
+          <Card key={s.id}>
+            <CardContent className="p-4 flex items-center justify-between">
+              <div>
+                <p className="font-medium">{s.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {ACTIVITY_TYPES.find(a => a.value === s.activity_type)?.label || s.activity_type} · every {s.frequency_days} days · {s.active ? "Active" : `Paused${s.paused_reason ? `: ${s.paused_reason}` : ""}`}
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => togglePause(s)}>
+                {s.active ? <><Pause size={14} className="mr-1" /> Pause</> : <><Play size={14} className="mr-1" /> Resume</>}
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
