@@ -1,0 +1,224 @@
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { apiClient } from "@/services/api";
+import { Button } from "./ui/button";
+import { Card, CardContent } from "./ui/card";
+
+// Governance Rhythm brief (30 Dec 2026): the context-specific "Record Supervision Outcome" form
+// for a recurring governance occurrence (routine supervision, team meeting, appraisal, file/
+// medication/safety audit), opened directly from My Work — separate from the generic Complete
+// Action modal used for ordinary corrective actions (MyActions.tsx).
+
+type Occurrence = {
+  id: string; title: string; description?: string; due_date: string; status: string;
+  house_name?: string; assigned_to_name?: string;
+};
+
+type FollowUp = { kind: "local_followup" | "material_concern"; theme: string; concern: string; nextStep: string; ownerUserId: string; deadline: string };
+
+const emptyFollowUp = (): FollowUp => ({ kind: "local_followup", theme: "", concern: "", nextStep: "", ownerUserId: "", deadline: "" });
+
+export function RecordSupervisionOutcome() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const actionId = searchParams.get("focus") || "";
+  const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [outcome, setOutcome] = useState<"Completed" | "Partially completed" | "Postponed" | "Not completed" | "">("");
+  const [completedDate, setCompletedDate] = useState("");
+  const [completedBy, setCompletedBy] = useState("");
+  const [evidenceReference, setEvidenceReference] = useState("");
+  const [evidenceSummary, setEvidenceSummary] = useState("");
+  const [incompleteReason, setIncompleteReason] = useState("");
+  const [outstandingWork, setOutstandingWork] = useState("");
+  const [recoveryOwnerId, setRecoveryOwnerId] = useState("");
+  const [rearrangedDate, setRearrangedDate] = useState("");
+  const [hasFollowUp, setHasFollowUp] = useState<"yes" | "no" | "">("");
+  const [followUps, setFollowUps] = useState<FollowUp[]>([emptyFollowUp()]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res: any = await apiClient.get(`/actions/my`);
+        const rows = res?.data?.data ?? res?.data ?? [];
+        const found = (Array.isArray(rows) ? rows : []).find((a: any) => a.id === actionId);
+        setOccurrence(found || null);
+      } catch {
+        toast.error("Unable to load this occurrence.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [actionId]);
+
+  const isComplete = outcome === "Completed";
+  const isIncomplete = outcome === "Partially completed" || outcome === "Postponed" || outcome === "Not completed";
+
+  const addFollowUp = () => setFollowUps(f => [...f, emptyFollowUp()]);
+  const removeFollowUp = (i: number) => setFollowUps(f => f.filter((_, idx) => idx !== i));
+  const updateFollowUp = (i: number, patch: Partial<FollowUp>) =>
+    setFollowUps(f => f.map((row, idx) => (idx === i ? { ...row, ...patch } : row)));
+
+  const submit = async () => {
+    if (!outcome) return toast.error("Choose an outcome.");
+    if (isComplete && (!completedDate || !completedBy || !evidenceReference || !evidenceSummary))
+      return toast.error("Completed requires a completion date, person, evidence reference and summary.");
+    if (isIncomplete && (!incompleteReason || !outstandingWork || !recoveryOwnerId || !rearrangedDate))
+      return toast.error("Incomplete occurrences require a reason, outstanding work, recovery owner and rearranged date.");
+
+    const activeFollowUps = hasFollowUp === "yes"
+      ? followUps.filter(f => f.theme.trim() && f.concern.trim())
+      : [];
+    if (hasFollowUp === "yes" && activeFollowUps.length === 0)
+      return toast.error("Add at least one concern, or choose 'No' for follow-up.");
+
+    setSaving(true);
+    try {
+      await apiClient.patch(`/governance-rhythm/occurrences/${actionId}/outcome`, {
+        outcome,
+        completedDate: isComplete ? completedDate : undefined,
+        completedBy: isComplete ? completedBy : undefined,
+        evidenceReference: isComplete ? evidenceReference : undefined,
+        evidenceSummary: isComplete ? evidenceSummary : undefined,
+        incompleteReason: isIncomplete ? incompleteReason : undefined,
+        outstandingWork: isIncomplete ? outstandingWork : undefined,
+        recoveryOwnerId: isIncomplete ? recoveryOwnerId : undefined,
+        rearrangedDate: isIncomplete ? rearrangedDate : undefined,
+        followUps: activeFollowUps.map(f => ({
+          kind: f.kind, theme: f.theme, concern: f.concern,
+          nextStep: f.nextStep || undefined, ownerUserId: f.ownerUserId || undefined, deadline: f.deadline || undefined,
+        })),
+      });
+      toast.success("Supervision outcome recorded.");
+      navigate("/my-work");
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || "Unable to save this outcome.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="p-6">Loading…</div>;
+  if (!occurrence) return (
+    <div className="p-6">
+      <Button variant="ghost" onClick={() => navigate("/my-work")}><ArrowLeft size={16} className="mr-1" /> Back</Button>
+      <p className="mt-4 text-muted-foreground">This occurrence could not be found.</p>
+    </div>
+  );
+
+  return (
+    <div className="max-w-2xl mx-auto p-6 space-y-6">
+      <Button variant="ghost" onClick={() => navigate("/my-work")}><ArrowLeft size={16} className="mr-1" /> Back</Button>
+
+      <Card className="border-2">
+        <CardContent className="p-5 space-y-1">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold">Context</p>
+          <h1 className="text-xl font-bold">{occurrence.title}</h1>
+          <p className="text-sm text-muted-foreground">
+            {occurrence.house_name && <>Service: {occurrence.house_name} · </>}
+            Due {occurrence.due_date ? new Date(occurrence.due_date).toLocaleDateString("en-GB") : "—"}
+            {occurrence.assigned_to_name && <> · Owner: {occurrence.assigned_to_name}</>}
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <div>
+            <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Outcome</label>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              {(["Completed", "Partially completed", "Postponed", "Not completed"] as const).map(o => (
+                <button key={o} type="button" onClick={() => setOutcome(o)}
+                  className={`p-3 rounded border text-sm font-medium ${outcome === o ? "border-primary bg-primary/10" : "border-input bg-muted"}`}>
+                  {o}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {isComplete && (
+            <div className="space-y-3 border-t pt-4">
+              <p className="text-sm font-bold">Completion evidence</p>
+              <input type="date" value={completedDate} onChange={e => setCompletedDate(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Actual completion date" />
+              <input value={completedBy} onChange={e => setCompletedBy(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Person who carried it out" />
+              <input value={evidenceReference} onChange={e => setEvidenceReference(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Authorised record reference / evidence link" />
+              <textarea value={evidenceSummary} onChange={e => setEvidenceSummary(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded min-h-[80px]" placeholder="Short factual governance summary" />
+            </div>
+          )}
+
+          {isIncomplete && (
+            <div className="space-y-3 border-t pt-4">
+              <p className="text-sm font-bold">Incomplete — recovery plan</p>
+              <textarea value={incompleteReason} onChange={e => setIncompleteReason(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Reason" />
+              <textarea value={outstandingWork} onChange={e => setOutstandingWork(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Outstanding work" />
+              <input value={recoveryOwnerId} onChange={e => setRecoveryOwnerId(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Recovery owner (user id)" />
+              <input type="date" value={rearrangedDate} onChange={e => setRearrangedDate(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded" placeholder="Rearranged date" />
+              <p className="text-xs text-muted-foreground">This occurrence stays outstanding; its original due date and overdue status remain visible.</p>
+            </div>
+          )}
+
+          <div className="border-t pt-4">
+            <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Follow-up needed?</label>
+            <div className="flex gap-2 mt-2">
+              <button type="button" onClick={() => setHasFollowUp("yes")}
+                className={`px-4 py-2 rounded border text-sm font-medium ${hasFollowUp === "yes" ? "border-primary bg-primary/10" : "border-input bg-muted"}`}>Yes</button>
+              <button type="button" onClick={() => setHasFollowUp("no")}
+                className={`px-4 py-2 rounded border text-sm font-medium ${hasFollowUp === "no" ? "border-primary bg-primary/10" : "border-input bg-muted"}`}>No</button>
+            </div>
+            {hasFollowUp === "yes" && (
+              <div className="space-y-4 mt-4">
+                {followUps.map((f, i) => (
+                  <div key={i} className="border rounded p-3 space-y-2 relative">
+                    {followUps.length > 1 && (
+                      <button type="button" onClick={() => removeFollowUp(i)} className="absolute top-2 right-2 text-danger">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => updateFollowUp(i, { kind: "local_followup" })}
+                        className={`px-3 py-1.5 rounded border text-xs font-medium ${f.kind === "local_followup" ? "border-primary bg-primary/10" : "border-input"}`}>Local follow-up</button>
+                      <button type="button" onClick={() => updateFollowUp(i, { kind: "material_concern" })}
+                        className={`px-3 py-1.5 rounded border text-xs font-medium ${f.kind === "material_concern" ? "border-danger-border bg-danger-soft text-danger" : "border-input"}`}>Material concern</button>
+                    </div>
+                    <input value={f.theme} onChange={e => updateFollowUp(i, { theme: e.target.value })}
+                      className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Theme" />
+                    <textarea value={f.concern} onChange={e => updateFollowUp(i, { concern: e.target.value })}
+                      className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Factual concern" />
+                    <input value={f.nextStep} onChange={e => updateFollowUp(i, { nextStep: e.target.value })}
+                      className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Agreed next step" />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input value={f.ownerUserId} onChange={e => updateFollowUp(i, { ownerUserId: e.target.value })}
+                        className="p-2 bg-muted border border-input rounded text-sm" placeholder="Named owner (user id)" />
+                      <input type="date" value={f.deadline} onChange={e => updateFollowUp(i, { deadline: e.target.value })}
+                        className="p-2 bg-muted border border-input rounded text-sm" />
+                    </div>
+                  </div>
+                ))}
+                <button type="button" onClick={addFollowUp} className="text-sm text-primary flex items-center gap-1">
+                  <Plus size={14} /> Add another concern
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <Button onClick={submit} disabled={saving}>{saving ? "Saving…" : isComplete ? "Record completion" : "Save update"}</Button>
+            <Button variant="ghost" onClick={() => navigate("/my-work")}>Cancel</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

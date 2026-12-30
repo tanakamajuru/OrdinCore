@@ -57,6 +57,7 @@ import PilotFeedbackInbox from "./components/PilotFeedbackInbox";
 import { ComputationalEngines } from "./components/ComputationalEngines";
 import { PulseHistory } from "./components/PulseHistory";
 import { MyActions } from "./components/MyActions";
+import { RecordSupervisionOutcome } from "./components/RecordSupervisionOutcome";
 import { Help } from "./components/Help";
 import { HelpAdmin } from "./components/HelpAdmin";
 import { AdminServiceUsers } from "./admin/ServiceUsers";
@@ -261,6 +262,11 @@ export default function App() {
           <Route path="/my-actions" element={
             <ProtectedRoute>
               <MyActions />
+            </ProtectedRoute>
+          } />
+          <Route path="/supervision-outcome" element={
+            <ProtectedRoute>
+              <RecordSupervisionOutcome />
             </ProtectedRoute>
           } />
           <Route path="/help" element={

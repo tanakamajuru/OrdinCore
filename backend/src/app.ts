@@ -44,6 +44,7 @@ import clustersRoutes from './routes/clusters.routes';
 import riGovernanceRoutes from './routes/riGovernance.routes';
 import directorGovernanceRoutes from './routes/directorGovernance.routes';
 import actionsRoutes from './routes/actions.routes';
+import governanceRhythmRoutes from './routes/governanceRhythm.routes';
 import serviceUsersRoutes from './routes/serviceUsers.routes';
 import notesRoutes from './routes/notes.routes';
 import documentsRoutes from './routes/documents.routes';
@@ -176,6 +177,7 @@ app.use(`${API}/contact`, contactRoutes);
 app.use(`${API}/feedback`, feedbackRoutes);
 app.use(`${API}/pilot-feedback`, pilotFeedbackRoutes);
 app.use(`${API}/actions`, actionsRoutes);
+app.use(`${API}/governance-rhythm`, governanceRhythmRoutes);
 
 app.use(`${API}/companies`, companiesRoutes);
 app.use(`${API}/users`, usersRoutes);

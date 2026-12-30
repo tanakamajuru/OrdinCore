@@ -1,0 +1,67 @@
+import { Request, Response } from 'express';
+import { governanceRhythmService } from '../services/governanceRhythm.service';
+
+export class GovernanceRhythmController {
+  async createSchedule(req: Request, res: Response) {
+    const { company_id, user_id } = (req as any).user;
+    try {
+      const row = await governanceRhythmService.createSchedule({
+        companyId: company_id, createdBy: user_id,
+        activityType: req.body.activity_type, scopeType: req.body.scope_type,
+        houseId: req.body.house_id, subjectUserId: req.body.subject_user_id || null,
+        title: req.body.title, frequencyDays: Number(req.body.frequency_days),
+        ownerUserId: req.body.owner_user_id, startDate: req.body.start_date,
+      });
+      res.json({ success: true, schedule: row });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
+  async pauseSchedule(req: Request, res: Response) {
+    const { company_id } = (req as any).user;
+    try {
+      const row = await governanceRhythmService.pauseSchedule(company_id, req.params.id, req.body.reason);
+      res.json({ success: true, schedule: row });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
+  async resumeSchedule(req: Request, res: Response) {
+    const { company_id } = (req as any).user;
+    try {
+      const row = await governanceRhythmService.resumeSchedule(company_id, req.params.id);
+      res.json({ success: true, schedule: row });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
+  async recordOutcome(req: Request, res: Response) {
+    const { company_id, user_id } = (req as any).user;
+    try {
+      const result = await governanceRhythmService.recordSupervisionOutcome(
+        company_id, user_id, req.params.actionId, req.body
+      );
+      res.json({ success: true, ...result });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
+  async reporting(req: Request, res: Response) {
+    const { company_id } = (req as any).user;
+    try {
+      const { house_id, period_start, period_end } = req.query as Record<string, string>;
+      if (!period_start || !period_end)
+        return res.status(400).json({ success: false, message: 'period_start and period_end are required.' });
+      const result = await governanceRhythmService.reporting(company_id, house_id || null, period_start, period_end);
+      res.json({ success: true, ...result });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+}
+
+export const governanceRhythmController = new GovernanceRhythmController();

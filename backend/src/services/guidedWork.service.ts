@@ -225,7 +225,7 @@ export const guidedWorkService = {
     // TEAM LEADER: assigned actions + published weekly review acknowledgement.
     if (role === 'TEAM_LEADER') {
       const actions = await safeRows(`
-        SELECT ra.id, ra.title, ra.due_date, h.name AS service_name
+        SELECT ra.id, ra.title, ra.due_date, ra.activity_type, h.name AS service_name
           FROM canonical_action_state_v ra
           LEFT JOIN risks r ON r.id=ra.risk_id AND r.company_id=ra.company_id
           LEFT JOIN houses h ON h.id=r.house_id
@@ -240,15 +240,19 @@ export const guidedWorkService = {
       // action always needs you; only its priority/label distinguishes Upcoming from Due today.
       for (const a of actions) {
         const dueNow = isDueByToday(a.due_date);
+        // Governance Rhythm brief (30 Dec 2026): a scheduled recurring governance occurrence
+        // (routine supervision, team meeting, appraisal, file/medication/safety audit) opens
+        // directly into its own context-specific form, not the generic Complete Action modal.
+        const recurring = a.activity_type === 'recurring_governance';
         const item: GuidedWorkItem = {
           id:`action:${a.id}`, role, state:'NEEDS_YOU', priority:priorityFor(a.due_date), taskType:'ASSIGNED_ACTION',
-          title:a.title || 'Complete assigned action', summary:'Complete the assigned intervention and record factual completion evidence.',
+          title:a.title || (recurring ? 'Record supervision outcome' : 'Complete assigned action'), summary:'Complete the assigned intervention and record factual completion evidence.',
           reason: dueNow ? 'Management has assigned this action to you.' : `Upcoming — due ${dueDateLabel(a.due_date)}. You can start now.`,
           dueAt:a.due_date, serviceName:a.service_name,
           canonicalEntityType:'action', canonicalEntityId:a.id, requiredAction:'COMPLETE_ASSIGNED_ACTION',
           completionCondition:'The assigned action is completed through the canonical completion service with factual completion evidence.',
-          route:`/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
-          actionLabel:'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
+          route: recurring ? `/supervision-outcome?focus=${a.id}&guided=1&gw=action:${a.id}` : `/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
+          actionLabel: recurring ? 'Record Outcome' : 'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
         };
         needsYou.push(item);
       }
@@ -369,7 +373,7 @@ export const guidedWorkService = {
       // RM branch, so an action personally assigned to the RM (including a direct signal-linked
       // action with no risk_id) never surfaced here. Mirrors the Team Leader/Director blocks exactly.
       const rmActions = await safeRows(`
-        SELECT ra.id, ra.title, ra.due_date, ra.source_pulse_id, h.name AS service_name
+        SELECT ra.id, ra.title, ra.due_date, ra.source_pulse_id, ra.activity_type, h.name AS service_name
           FROM canonical_action_state_v ra
           LEFT JOIN risks r ON r.id=ra.risk_id AND r.company_id=ra.company_id
           LEFT JOIN houses h ON h.id=COALESCE(ra.house_id, r.house_id)
@@ -378,15 +382,16 @@ export const guidedWorkService = {
          ORDER BY ra.due_date NULLS LAST, ra.created_at`, [companyId, userId]);
       for (const a of rmActions) {
         const dueNow = isDueByToday(a.due_date);
+        const recurring = a.activity_type === 'recurring_governance';
         needsYou.push({
           id:`action:${a.id}`, role, state:'NEEDS_YOU', priority:priorityFor(a.due_date), taskType:'ASSIGNED_ACTION',
-          title:a.title || 'Complete assigned action', summary:'Complete the assigned governance action and record factual completion evidence.',
+          title:a.title || (recurring ? 'Record supervision outcome' : 'Complete assigned action'), summary:'Complete the assigned governance action and record factual completion evidence.',
           reason: dueNow ? 'This governance action is personally assigned to you.' : `Upcoming — due ${dueDateLabel(a.due_date)}. You can start now.`,
           dueAt:a.due_date, serviceName:a.service_name,
           canonicalEntityType:'action', canonicalEntityId:a.id, requiredAction:'COMPLETE_ASSIGNED_ACTION',
           completionCondition:'The assigned action is completed through the canonical completion service with factual completion evidence.',
-          route:`/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
-          actionLabel:'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
+          route: recurring ? `/supervision-outcome?focus=${a.id}&guided=1&gw=action:${a.id}` : `/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
+          actionLabel: recurring ? 'Record Outcome' : 'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
         });
       }
 
@@ -1029,7 +1034,7 @@ export const guidedWorkService = {
       // canonical action population this queue returns — not a separately-computed card total that
       // has no matching list to open. Mirrors the Team Leader assigned-action query above.
       const directorActions = await safeRows(`
-        SELECT ra.id, ra.title, ra.due_date, h.name AS service_name
+        SELECT ra.id, ra.title, ra.due_date, ra.activity_type, h.name AS service_name
           FROM canonical_action_state_v ra
           LEFT JOIN risks r ON r.id=ra.risk_id AND r.company_id=ra.company_id
           LEFT JOIN houses h ON h.id=r.house_id
@@ -1040,15 +1045,16 @@ export const guidedWorkService = {
       // move actionable assigned work into Waiting.
       for (const a of directorActions) {
         const dueNow = isDueByToday(a.due_date);
+        const recurring = a.activity_type === 'recurring_governance';
         const item: GuidedWorkItem = {
           id:`action:${a.id}`, role, state:'NEEDS_YOU', priority:priorityFor(a.due_date), taskType:'ASSIGNED_ACTION',
-          title:a.title || 'Complete assigned action', summary:'Complete the assigned governance action and record factual completion evidence.',
+          title:a.title || (recurring ? 'Record supervision outcome' : 'Complete assigned action'), summary:'Complete the assigned governance action and record factual completion evidence.',
           reason: dueNow ? 'This governance action is personally assigned to you.' : `Upcoming — due ${dueDateLabel(a.due_date)}. You can start now.`,
           dueAt:a.due_date, serviceName:a.service_name,
           canonicalEntityType:'action', canonicalEntityId:a.id, requiredAction:'COMPLETE_ASSIGNED_ACTION',
           completionCondition:'The assigned action is completed through the canonical completion service with factual completion evidence.',
-          route:`/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
-          actionLabel:'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
+          route: recurring ? `/supervision-outcome?focus=${a.id}&guided=1&gw=action:${a.id}` : `/my-actions?view=mine&focus=${a.id}&guided=1&gw=action:${a.id}`,
+          actionLabel: recurring ? 'Record Outcome' : 'Complete Action', whyAmISeeingThis: dueNow ? 'This action is assigned to you and remains open.' : `This action is assigned to you, due ${dueDateLabel(a.due_date)} — you can begin it any time before then.`
         };
         needsYou.push(item);
       }
