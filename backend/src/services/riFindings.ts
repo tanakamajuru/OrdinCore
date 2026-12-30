@@ -75,11 +75,29 @@ function eligible(
   );
   return id;
 }
-async function notify(db: DB, company: string, id: string) {
+// Brief (30 Dec 2026, P1 Outstanding Assurance Matters): notifications must be event-linked and
+// navigate to the exact record, and overdue items must read distinctly from a routine update --
+// both require a real finding id and link, not the previous generic fire-and-forget row.
+async function notify(
+  db: DB,
+  company: string,
+  id: string,
+  finding: { id: string; overdue?: boolean } | null,
+  title: string,
+  body: string,
+) {
   await db.query(
-    `INSERT INTO notifications(id,company_id,user_id,type,title,body,data)
- VALUES(gen_random_uuid(),$1,$2,'ri_assurance','Weekly assurance','Check your assurance panel for an update.','{}')`,
-    [company, id],
+    `INSERT INTO notifications(id,company_id,user_id,type,title,body,data,link)
+ VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7)`,
+    [
+      company,
+      id,
+      finding?.overdue ? "ri_assurance_overdue" : "ri_assurance_update",
+      title,
+      body,
+      JSON.stringify(finding ? { finding_id: finding.id } : {}),
+      finding ? `/my-work?assuranceFocus=${finding.id}` : null,
+    ],
   );
 }
 async function event(
@@ -137,8 +155,13 @@ export async function createFindings(
   );
   const people = (await db.query(peopleSQL, [co])).rows;
   const recipients = new Set<string>();
-  if (!items.length)
-    people.filter((p) => p.capacity === D).forEach((p) => recipients.add(p.id));
+  if (!items.length) {
+    for (const p of people.filter((p) => p.capacity === D)) {
+      if (recipients.has(p.id)) continue;
+      recipients.add(p.id);
+      await notify(db, co, p.id, null, "Weekly assurance: signed off", `${sign.position} recorded with no response items.`);
+    }
+  }
   for (const x of items) {
     const site = sites.find((s) => s.house_id === x.house_id);
     const request = x.kind === "Request";
@@ -186,10 +209,11 @@ export async function createFindings(
       )
     ).rows[0];
     await event(db, f, actor, capacity, "Created", "");
-    recipients.add(director);
-    if (owner) recipients.add(owner);
+    const title = x.kind === "Request" ? "Weekly assurance: new request" : "Weekly assurance: new item";
+    const body = `${x.kind} recorded for ${site?.house || "the provider"}.`;
+    if (!recipients.has(director)) { recipients.add(director); await notify(db, co, director, f, title, body); }
+    if (owner && !recipients.has(owner)) { recipients.add(owner); await notify(db, co, owner, f, title, body); }
   }
-  for (const id of recipients) await notify(db, co, id);
 }
 // Assurance workflow corrective plan V2 (29 Dec 2026): interim communication (progress updates,
 // reminders, leadership commentary, extension requests) must be available to the actors who are
@@ -268,8 +292,16 @@ export async function listFindings(db: DB, u: Actor) {
  CASE WHEN $2 THEN s.position END AS conclusion,CASE WHEN $2 THEN s.rationale END AS rationale,
  concat_ws(' ',d.first_name,d.last_name) AS director,concat_ws(' ',m.first_name,m.last_name) AS owner,
  (f.stage='Response' AND f.due<(now() AT TIME ZONE 'Europe/London')::date) AS overdue,
- (SELECT jsonb_agg(jsonb_build_object('actor',concat_ws(' ',a.first_name,a.last_name),'role',e.capacity,'at',e.recorded_at,'decision',e.decision,'note',e.note,'state',e.snapshot) ORDER BY e.version)
- FROM ri_finding_events e JOIN users a ON a.id=e.actor WHERE e.finding_id=f.id) AS history
+ (SELECT jsonb_agg(jsonb_build_object(
+   'actor',concat_ws(' ',a.first_name,a.last_name),'role',e.capacity,'at',e.recorded_at,'decision',e.decision,'note',e.note,
+   'stage',e.snapshot->>'stage','due',e.snapshot->>'due',
+   'director',concat_ws(' ',ed.first_name,ed.last_name),
+   'owner',CASE WHEN e.snapshot->>'owner_id' IS NOT NULL THEN concat_ws(' ',eo.first_name,eo.last_name) END
+ ) ORDER BY e.version)
+ FROM ri_finding_events e JOIN users a ON a.id=e.actor
+ LEFT JOIN users ed ON ed.id=(e.snapshot->>'director_id')::uuid
+ LEFT JOIN users eo ON eo.id=(e.snapshot->>'owner_id')::uuid
+ WHERE e.finding_id=f.id) AS history
  FROM ri_findings f JOIN provider_review_signoffs s ON s.id=f.signoff_id AND s.company_id=f.company_id
  JOIN users d ON d.id=f.director_id LEFT JOIN users m ON m.id=f.owner_id LEFT JOIN houses h ON h.id=f.house_id
  WHERE f.company_id=$1 AND ($2::boolean OR (f.owner_id=$3 AND f.house_id=ANY($4::uuid[])))
@@ -294,10 +326,36 @@ export async function listFindings(db: DB, u: Actor) {
         )
       ).rows
     : [];
+  // Brief (30 Dec 2026, P1 Outstanding Assurance Matters, "Robert's RM interface"): an RM must see
+  // that other assurance matters exist in their own service even when they are not the assigned
+  // owner, or "all clear" is only ever true of their own slice -- never silently true of the
+  // service as a whole. Kept read-only and stripped of confidential content (no question/expected
+  // text, no history) so it is awareness only, not a second route to act on someone else's item.
+  const oversight =
+    !admin && houses.length
+      ? (
+          await db.query(
+            `SELECT f.id,f.kind,f.stage,f.due::text AS due,h.name AS house,
+                    (f.stage='Response' AND f.due<(now() AT TIME ZONE 'Europe/London')::date) AS overdue,
+                    concat_ws(' ',d.first_name,d.last_name) AS director,
+                    concat_ws(' ',m.first_name,m.last_name) AS owner
+               FROM ri_findings f
+               JOIN houses h ON h.id=f.house_id AND h.company_id=f.company_id
+               JOIN users d ON d.id=f.director_id
+               LEFT JOIN users m ON m.id=f.owner_id
+              WHERE f.company_id=$1 AND f.house_id=ANY($2::uuid[])
+                AND f.owner_id IS DISTINCT FROM $3
+                AND f.stage NOT IN ('Accepted','Published','Withheld')
+              ORDER BY overdue DESC NULLS LAST, f.due`,
+            [co, houses, u.user_id],
+          )
+        ).rows
+      : [];
   return {
     people,
     escalations,
     actions,
+    oversight,
     rows: rows.map((f) => ({ ...f, choices: choices(u, f) })),
   };
 }
@@ -425,6 +483,9 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
     )
   ).rows[0];
   await event(db, updated, u.user_id, u.role, action, note);
+  const overdue = updated.stage === "Response" && updated.due && new Date(updated.due) < new Date();
+  const title = action === "Acknowledge Update" ? "Weekly assurance: receipt acknowledged" : `Weekly assurance: ${action.toLowerCase()}`;
   for (const recipient of new Set([who, f.owner_id]))
-    if (recipient && recipient !== u.user_id) await notify(db, co, recipient);
+    if (recipient && recipient !== u.user_id)
+      await notify(db, co, recipient, { id: updated.id, overdue }, title, note || `${action} recorded.`);
 }

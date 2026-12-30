@@ -21,6 +21,14 @@ function statusMeta(f: any): { label: string; badge: string; bar: string } {
       return { label: f.stage || "Open", badge: "bg-muted text-muted-foreground border-border", bar: "border-l-border" };
   }
 }
+// Brief (30 Dec 2026): "Clear Submit to Director, Validate and Submit to RI, Accept and Close" --
+// the raw decision value stays the wire format; this is label-only so the button reads intent.
+function decisionLabel(id: string, f: any): string {
+  if (id === "Submit") return f.stage === "Response" && f.owner_id ? "Submit to Director" : "Submit to RI";
+  if (id === "Validate") return "Validate and Submit to RI";
+  if (id === "Accept") return "Accept and Close";
+  return id;
+}
 const url = "/weekly-reviews/assurance-items";
 const field = "block w-full border rounded-lg bg-background p-2 my-2 text-sm";
 const btn =
@@ -214,7 +222,7 @@ export function FindingEditor({ sites, items, setItems, conclusion }: any) {
     </section>
   );
 }
-function Item({ f, data, reload }: any) {
+function Item({ f, data, reload, focused }: any) {
   const [decision, choose] = useState(""),
     [note, setNote] = useState(""),
     [due, setDue] = useState(""),
@@ -257,7 +265,7 @@ function Item({ f, data, reload }: any) {
   }
   const meta = statusMeta(f);
   return (
-    <details className={`border-t border-l-4 ${meta.bar} py-3 pl-3 -ml-3`}>
+    <details id={"finding-" + f.id} open={focused || undefined} className={`border-t border-l-4 ${meta.bar} py-3 pl-3 -ml-3 ${focused ? "ring-2 ring-primary rounded" : ""}`}>
       <summary className="cursor-pointer">
         <span className="inline-flex items-center gap-2 flex-wrap">
           <b>
@@ -297,19 +305,19 @@ function Item({ f, data, reload }: any) {
           Learning record
         </a>
       )}
-      <details className="my-3">
-        <summary>Decision history</summary>
-        {f.history.map((e: any) => (
-          <div key={e.state.version} className="p-2 border-l-2 my-2">
+      <details className="my-3" open={f.history.length > 0}>
+        <summary>Decision history{f.history.length > 0 && ` · latest: ${f.history[f.history.length - 1].decision}`}</summary>
+        {[...f.history].reverse().map((e: any, i: number) => (
+          <div key={i} className={`p-2 border-l-2 my-2 ${i === 0 ? "font-medium" : ""}`}>
             <b>
               {e.decision} · {e.actor} ({e.role})
             </b>{" "}
             · {new Date(e.at).toLocaleString("en-GB")}
             <p>{e.note}</p>
             <small>
-              {e.state.stage} {e.state.due && " · Due " + e.state.due} ·
-              Director {e.state.director_id}{" "}
-              {e.state.owner_id && " · RM " + e.state.owner_id}
+              {e.stage} {e.due && " · Due " + e.due} ·
+              Director {e.director}
+              {e.owner && " · RM " + e.owner}
             </small>
           </div>
         ))}
@@ -317,7 +325,7 @@ function Item({ f, data, reload }: any) {
       {f.choices.length > 0 &&
         pick(
           "Next step",
-          f.choices.map((id: string) => ({ id, name: id })),
+          f.choices.map((id: string) => ({ id, name: decisionLabel(id, f) })),
           decision,
           (v) => {
             choose(v);
@@ -418,7 +426,7 @@ function Item({ f, data, reload }: any) {
             />
           </label>
           <button type="button" className={btn} onClick={send}>
-            {decision}
+            {decisionLabel(decision, f)}
           </button>
         </fieldset>
       )}
@@ -454,11 +462,20 @@ export function AssurancePanel() {
   const open = data.rows.filter(
     (f: any) => !["Accepted", "Published", "Withheld"].includes(f.stage),
   );
+  const oversight: any[] = data.oversight || [];
   const overdueCount = open.filter((f: any) => f.overdue).length;
   const responseCount = open.filter((f: any) => !f.overdue && f.stage === "Response").length;
   const directorCount = open.filter((f: any) => f.stage === "Director review").length;
   const riCount = open.filter((f: any) => f.stage === "RI review" || f.stage === "Brief review").length;
-  const allClear = open.length === 0;
+  // "Robert's RM interface": all-clear must mean the whole authorised service, not just the items
+  // Robert happens to own -- items he can see but not act on (oversight) keep it from reading clear.
+  const allClear = open.length === 0 && oversight.length === 0;
+  const focusId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("assuranceFocus") : null;
+  useEffect(() => {
+    if (!focusId) return;
+    const el = document.getElementById("finding-" + focusId);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusId, data]);
   return (
     <section
       className={`border-2 p-4 rounded-xl text-sm my-4 break-words shadow-sm ${
@@ -479,7 +496,11 @@ export function AssurancePanel() {
         </div>
         <div className="flex-1 min-w-[220px]">
           <div className={`text-base font-bold ${overdueCount ? "text-danger" : open.length ? "text-warning-ink" : "text-success-ink"}`}>
-            {allClear ? "Assurance: all clear" : `Outstanding Assurance Matters (${open.length})`}
+            {allClear
+              ? "Assurance: all clear"
+              : open.length
+                ? `Outstanding Assurance Matters (${open.length})`
+                : `No items assigned to you — ${oversight.length} other matter${oversight.length === 1 ? "" : "s"} open in your service`}
           </div>
           <div className="flex gap-2 flex-wrap mt-1.5">
             {overdueCount > 0 && (
@@ -516,8 +537,28 @@ export function AssurancePanel() {
         </button>
       </div>
       {(archive ? data.rows : open).map((f: any) => (
-        <Item key={f.id + ":" + f.version} f={f} data={data} reload={reload} />
+        <Item key={f.id + ":" + f.version} f={f} data={data} reload={reload} focused={f.id === focusId} />
       ))}
+      {oversight.length > 0 && (
+        <details className="mt-3 border-t pt-3">
+          <summary className="cursor-pointer font-medium text-xs">
+            Other outstanding matters in your service{archive ? "" : " (read-only awareness)"} ({oversight.length})
+          </summary>
+          <p className="text-xs text-muted-foreground my-1">
+            These are assigned to another manager or Director. You can see that they exist, but only the
+            assigned owner can act on them.
+          </p>
+          {oversight.map((o: any) => (
+            <div key={o.id} className={`p-2 my-1 border-l-4 text-xs ${o.overdue ? "border-l-danger" : "border-l-border"}`}>
+              <b>{o.house} · {o.kind}</b>{" "}
+              <span className={`rounded-full border px-2 py-0.5 ml-1 ${o.overdue ? "bg-danger-soft text-danger border-danger-border" : "bg-muted text-muted-foreground border-border"}`}>
+                {o.overdue ? "Overdue" : o.stage}
+              </span>
+              <div className="text-muted-foreground">{o.director}{o.owner && " / " + o.owner}{o.due && " · Due " + o.due}</div>
+            </div>
+          ))}
+        </details>
+      )}
     </section>
   );
 }
