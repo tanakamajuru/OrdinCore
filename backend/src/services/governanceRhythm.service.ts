@@ -83,7 +83,7 @@ export const governanceRhythmService = {
            WHERE id=$3 AND company_id=$4`,
           [s.id, period, action.id, companyId]
         );
-        created.push({ ...action, schedule_id: s.id, occurrence_period: period });
+        created.push({ ...action, activity_type: 'recurring_governance', schedule_id: s.id, occurrence_period: period });
       }
     }
     return created;

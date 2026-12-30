@@ -21,6 +21,12 @@ async function main() {
     || (await query(`SELECT id FROM users WHERE company_id=$1 AND status='active' LIMIT 1`, [companyId])).rows[0];
   assert(house && rm, 'found a house and a user to test against');
 
+  // Clean up any leftovers from a previous failed/partial run before starting a fresh one.
+  await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN
+    (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
+  await query(`DELETE FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
+  await query(`DELETE FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'`);
+
   // --- T01 Navigation / T03 Recurrence (idempotent generation) ---
   const schedule = await governanceRhythmService.createSchedule({
     companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'service',
