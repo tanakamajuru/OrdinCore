@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { RoleBasedNavigation } from "./RoleBasedNavigation";
 import { useNavigate, useSearchParams } from "react-router";
-import { ArrowLeft, Clock, CheckCircle2, AlertCircle, MessageSquare, ChevronRight } from "lucide-react";
+import { ArrowLeft, Clock, CheckCircle2, AlertCircle, MessageSquare, ChevronRight, ChevronDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { apiClient } from "@/services/api";
@@ -393,11 +393,16 @@ export function MyActions() {
               {confirmWork && <p className="text-sm">If incomplete, cancel and keep the task open. Confirm only work actually done. Raise urgent concerns now. Notes do not allocate actions.</p>}
               <div className="space-y-2">
                 <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Completion Outcome</label>
-                <select 
-                  className="w-full p-4 bg-muted border border-input focus:border-primary outline-none transition-all rounded"
-                  value={outcome}
-                  onChange={(e) => setOutcome(e.target.value)}
-                >
+                <div className="relative">
+                  {/* 30 Dec 2026: a native select's own arrow glyph was an unreliable click target in
+                      this modal (worked only via the text, not the arrow) — appearance-none removes
+                      the native arrow so the WHOLE box, including that area, is one real hit target,
+                      with a decorative (pointer-events-none) chevron drawn in its place. */}
+                  <select
+                    className="w-full p-4 pr-10 bg-muted border border-input focus:border-primary outline-none transition-all rounded appearance-none"
+                    value={outcome}
+                    onChange={(e) => setOutcome(e.target.value)}
+                  >
                   <option value="">Select Outcome...</option>
                   {confirmWork && <option value="Work confirmed">Work confirmed without outstanding findings</option>}
                   {confirmWork && <option value="Work confirmed with findings">Work confirmed with findings</option>}
@@ -405,7 +410,9 @@ export function MyActions() {
                   <option value="Partial improvement">Partial improvement - Further action required</option>
                   <option value="Risk reduced">Risk reduced - Controls verified as effective</option>
                   <option value="Risk escalated">Risk escalated - Situation beyond scope of current controls</option>
-                </select>
+                  </select>
+                  <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                </div>
               </div>
 
               <div className="space-y-2">
