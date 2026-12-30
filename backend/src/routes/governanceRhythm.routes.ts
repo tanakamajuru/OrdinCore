@@ -10,6 +10,10 @@ router.post('/schedules', requireAuth, requireTenant,
   requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'),
   governanceRhythmController.createSchedule.bind(governanceRhythmController));
 
+router.get('/schedules', requireAuth, requireTenant,
+  requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'),
+  governanceRhythmController.listSchedules.bind(governanceRhythmController));
+
 router.patch('/schedules/:id/pause', requireAuth, requireTenant,
   requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'),
   governanceRhythmController.pauseSchedule.bind(governanceRhythmController));

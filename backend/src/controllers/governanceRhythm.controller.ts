@@ -18,6 +18,17 @@ export class GovernanceRhythmController {
     }
   }
 
+  async listSchedules(req: Request, res: Response) {
+    const { company_id } = (req as any).user;
+    try {
+      const houseId = (req.query.house_id as string) || null;
+      const schedules = await governanceRhythmService.listSchedules(company_id, houseId);
+      res.json({ success: true, schedules });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
   async pauseSchedule(req: Request, res: Response) {
     const { company_id } = (req as any).user;
     try {

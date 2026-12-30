@@ -59,6 +59,24 @@ async function main() {
   )).rows[0].n;
   assert(occurrenceCount === 1, `exactly one occurrence exists for this schedule (found ${occurrenceCount})`);
 
+  // --- P1 missed-period catch-up: a schedule reactivated after a long pause generates ALL missed
+  // periods in one sweep, not just the single next one ---
+  const catchUpSchedule = await governanceRhythmService.createSchedule({
+    companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'service',
+    houseId: house.id, title: `TEST verify-governance-rhythm catchup ${Date.now()}`,
+    frequencyDays: 28, ownerUserId: rm.id, startDate: new Date(Date.now() - 95 * 86400000).toISOString().slice(0, 10),
+  });
+  const catchUpRun = await governanceRhythmService.generateOccurrences(companyId);
+  const catchUpCreated = catchUpRun.filter(a => a.schedule_id === catchUpSchedule.id);
+  assert(catchUpCreated.length >= 3, `a schedule 95 days overdue at 28-day frequency generates its missed periods in one sweep (found ${catchUpCreated.length})`);
+  await query(`DELETE FROM risk_actions WHERE schedule_id=$1`, [catchUpSchedule.id]);
+  await query(`DELETE FROM governance_schedules WHERE id=$1`, [catchUpSchedule.id]);
+
+  // --- P1 persisted listing: listSchedules reflects what was actually created, not session state ---
+  const listed = (await governanceRhythmService.listSchedules(companyId, null)).find((s: any) => s.id === schedule.id);
+  assert(!!listed, 'listSchedules returns the created schedule from the database (P1 persisted listing)');
+  assert(listed.house_name && listed.owner_name, 'listSchedules resolves real house/owner names, not raw ids');
+
   // --- T04 Risk isolation: before/after trajectory check on an unrelated risk ---
   const anyRisk = (await query(`SELECT id FROM risks WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
   let before: string[] = [];

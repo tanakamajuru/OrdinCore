@@ -22,6 +22,7 @@ const ACTIVITY_TYPES = [
 type Schedule = {
   id: string; activity_type: string; scope_type: string; house_id: string; subject_user_id: string | null;
   title: string; frequency_days: number; owner_user_id: string; start_date: string; active: boolean; paused_reason?: string | null;
+  house_name?: string; subject_name?: string; owner_name?: string; next_occurrence_date?: string;
 };
 
 export function GovernanceRhythmSchedules() {
@@ -44,13 +45,15 @@ export function GovernanceRhythmSchedules() {
   const load = async () => {
     setLoading(true);
     try {
-      const [hRes, sRes]: any[] = await Promise.all([
+      const [hRes, sRes, gRes]: any[] = await Promise.all([
         apiClient.get("/houses?limit=200"),
         apiClient.get("/users/directory"),
+        apiClient.get("/governance-rhythm/schedules"),
       ]);
       setHouses(hRes?.data?.data ?? hRes?.data ?? []);
       setStaff(sRes?.data?.data ?? sRes?.data ?? []);
-    } catch { /* non-fatal — pickers just stay empty */ }
+      setSchedules(gRes?.data?.schedules ?? gRes?.schedules ?? []);
+    } catch { /* non-fatal — pickers/list just stay empty */ }
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -64,14 +67,14 @@ export function GovernanceRhythmSchedules() {
 
     setCreating(true);
     try {
-      const res: any = await apiClient.post("/governance-rhythm/schedules", {
+      await apiClient.post("/governance-rhythm/schedules", {
         activity_type: activityType, scope_type: scopeType, house_id: houseId,
         subject_user_id: scopeType === "person" ? subjectUserId : null,
         title: title.trim(), frequency_days: Number(frequencyDays), owner_user_id: ownerUserId, start_date: startDate,
       });
-      setSchedules(s => [res?.data?.schedule ?? res?.schedule, ...s].filter(Boolean));
       setTitle(""); setSubjectUserId("");
       toast.success("Schedule created. It will generate its first occurrence on the next daily sweep.");
+      await load();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || e?.message || "Unable to create this schedule.");
     } finally {
@@ -88,7 +91,7 @@ export function GovernanceRhythmSchedules() {
       } else {
         await apiClient.patch(`/governance-rhythm/schedules/${s.id}/resume`, {});
       }
-      setSchedules(rows => rows.map(r => (r.id === s.id ? { ...r, active: !r.active } : r)));
+      await load();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || "Unable to update this schedule.");
     }
@@ -145,16 +148,22 @@ export function GovernanceRhythmSchedules() {
       </Card>
 
       <div className="space-y-2">
-        <p className="text-sm font-bold">Schedules created this session</p>
+        <p className="text-sm font-bold">All schedules</p>
         {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : schedules.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No schedules created yet in this session.</p>
+          <p className="text-sm text-muted-foreground">No schedules created yet.</p>
         ) : schedules.map(s => (
           <Card key={s.id}>
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <p className="font-medium">{s.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {ACTIVITY_TYPES.find(a => a.value === s.activity_type)?.label || s.activity_type} · every {s.frequency_days} days · {s.active ? "Active" : `Paused${s.paused_reason ? `: ${s.paused_reason}` : ""}`}
+                  {ACTIVITY_TYPES.find(a => a.value === s.activity_type)?.label || s.activity_type}
+                  {s.house_name && <> · {s.house_name}</>}
+                  {s.subject_name && s.scope_type === "person" && <> · {s.subject_name}</>}
+                  {s.owner_name && <> · Owner: {s.owner_name}</>}
+                  {" "}· every {s.frequency_days} days
+                  {s.next_occurrence_date && <> · next due {new Date(s.next_occurrence_date).toLocaleDateString("en-GB")}</>}
+                  {" "}· {s.active ? "Active" : `Paused${s.paused_reason ? `: ${s.paused_reason}` : ""}`}
                 </p>
               </div>
               <Button variant="ghost" size="sm" onClick={() => togglePause(s)}>

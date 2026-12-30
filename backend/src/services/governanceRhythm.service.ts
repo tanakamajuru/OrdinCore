@@ -77,6 +77,31 @@ export const governanceRhythmService = {
     return row;
   },
 
+  // P1: the schedule list was session-only on the frontend (lost on refresh/navigation) with no
+  // GET route behind it at all. Includes next-scheduled-date and plain names, not raw ids.
+  async listSchedules(companyId: string, houseId: string | null) {
+    const rows = (await query(
+      `SELECT gs.*,
+              h.name AS house_name,
+              COALESCE(NULLIF(TRIM(su.first_name||' '||su.last_name),''),'Unassigned') AS subject_name,
+              COALESCE(NULLIF(TRIM(ou.first_name||' '||ou.last_name),''),'Unassigned') AS owner_name,
+              (SELECT MAX(occurrence_period) FROM risk_actions ra WHERE ra.schedule_id=gs.id) AS last_occurrence_period
+         FROM governance_schedules gs
+         LEFT JOIN houses h ON h.id = gs.house_id
+         LEFT JOIN users su ON su.id = gs.subject_user_id
+         LEFT JOIN users ou ON ou.id = gs.owner_user_id
+        WHERE gs.company_id=$1 AND ($2::uuid IS NULL OR gs.house_id=$2)
+        ORDER BY gs.active DESC, gs.created_at DESC`,
+      [companyId, houseId]
+    )).rows;
+    return rows.map(r => ({
+      ...r,
+      next_occurrence_date: r.last_occurrence_period
+        ? new Date(new Date(r.last_occurrence_period).getTime() + r.frequency_days * 86400000).toISOString().slice(0, 10)
+        : r.start_date,
+    }));
+  },
+
   async resumeSchedule(companyId: string, scheduleId: string) {
     const row = (await query(
       `UPDATE governance_schedules SET active=true, paused_reason=NULL, paused_at=NULL
@@ -87,9 +112,13 @@ export const governanceRhythmService = {
     return row;
   },
 
-  // Walks active schedules and creates the next unfilled occurrence for each. Idempotent: relies
-  // on risk_actions' (company_id, schedule_id, occurrence_period) unique index plus the existing
-  // idempotency_key uniqueness, so a duplicate call (cron re-run, retry) creates nothing new.
+  // Walks active schedules and creates every unfilled occurrence for each, up to the lead-time
+  // horizon -- not just the single next one. A schedule that missed several periods (sweep worker
+  // down, schedule reactivated after a long pause) catches up on all of them in one call, each as
+  // its own distinct occurrence, rather than silently skipping straight to "now". Idempotent:
+  // relies on risk_actions' (company_id, schedule_id, occurrence_period) unique index plus the
+  // existing idempotency_key uniqueness, so a duplicate call (cron re-run, retry) creates nothing
+  // new.
   async generateOccurrences(companyId: string) {
     const schedules = (await query(
       `SELECT * FROM governance_schedules WHERE company_id=$1 AND active=true`, [companyId]
@@ -100,30 +129,52 @@ export const governanceRhythmService = {
         `SELECT MAX(occurrence_period) AS last FROM risk_actions
           WHERE company_id=$1 AND schedule_id=$2`, [companyId, s.id]
       )).rows[0]?.last;
-      const base = lastPeriod ? new Date(lastPeriod) : new Date(s.start_date);
-      const nextPeriod = lastPeriod
-        ? new Date(base.getTime() + s.frequency_days * 86400000)
-        : base;
       // Generate up to a short lead time ahead of the due date (so staff can plan), never a whole
-      // extra period ahead — a bug here previously let a second sweep call generate the period
+      // extra period ahead -- a bug here previously let a second sweep call generate the period
       // AFTER the one just created, immediately, defeating "one occurrence per period".
       const leadDays = Math.min(7, s.frequency_days);
-      if (nextPeriod.getTime() > Date.now() + leadDays * 86400000) continue; // not due yet
-      const period = nextPeriod.toISOString().slice(0, 10);
-      const dueDate = period;
-      const idempotencyKey = `gov-rhythm:${s.id}:${period}`;
-      const action = await canonicalGovernanceActionService.create({
-        companyId, createdBy: s.created_by,
-        title: s.title, assignedTo: s.owner_user_id, dueDate, houseId: s.house_id,
-        reviewRequirement: 'COMPLETION_ONLY', idempotencyKey,
-      } as any);
-      if (action && !action.__replayed) {
-        await query(
-          `UPDATE risk_actions SET activity_type='recurring_governance', schedule_id=$1, occurrence_period=$2
-           WHERE id=$3 AND company_id=$4`,
-          [s.id, period, action.id, companyId]
-        );
-        created.push({ ...action, activity_type: 'recurring_governance', schedule_id: s.id, occurrence_period: period });
+      const horizon = Date.now() + leadDays * 86400000;
+      let nextPeriod = lastPeriod
+        ? new Date(new Date(lastPeriod).getTime() + s.frequency_days * 86400000)
+        : new Date(s.start_date);
+
+      while (nextPeriod.getTime() <= horizon) {
+        const period = nextPeriod.toISOString().slice(0, 10);
+        const dueDate = period;
+        const idempotencyKey = `gov-rhythm:${s.id}:${period}`;
+
+        // Atomic: the generic create() and the Governance-Rhythm-specific tagging UPDATE run in
+        // one transaction. A failure in either leaves nothing stranded -- not an untyped ordinary
+        // action with no schedule_id/occurrence_period, and not a tagged row with no underlying
+        // action (the P1 brief's "current create then UPDATE can strand untyped action on
+        // failure").
+        const client = await getClient();
+        let action: any;
+        try {
+          await client.query('BEGIN');
+          action = await canonicalGovernanceActionService.create({
+            companyId, createdBy: s.created_by,
+            title: s.title, assignedTo: s.owner_user_id, dueDate, houseId: s.house_id,
+            reviewRequirement: 'COMPLETION_ONLY', idempotencyKey,
+          } as any, client);
+          if (action && !action.__replayed) {
+            await client.query(
+              `UPDATE risk_actions SET activity_type='recurring_governance', schedule_id=$1, occurrence_period=$2
+               WHERE id=$3 AND company_id=$4`,
+              [s.id, period, action.id, companyId]
+            );
+          }
+          await client.query('COMMIT');
+        } catch (e) {
+          await client.query('ROLLBACK').catch(() => undefined);
+          throw e;
+        } finally {
+          client.release();
+        }
+        if (action && !action.__replayed)
+          created.push({ ...action, activity_type: 'recurring_governance', schedule_id: s.id, occurrence_period: period });
+
+        nextPeriod = new Date(nextPeriod.getTime() + s.frequency_days * 86400000);
       }
     }
     return created;
