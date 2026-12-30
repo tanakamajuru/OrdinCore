@@ -39,10 +39,10 @@ export class GovernanceRhythmController {
   }
 
   async recordOutcome(req: Request, res: Response) {
-    const { company_id, user_id } = (req as any).user;
+    const { company_id, user_id, role, assigned_house_ids } = (req as any).user;
     try {
       const result = await governanceRhythmService.recordSupervisionOutcome(
-        company_id, user_id, req.params.actionId, req.body
+        company_id, { id: user_id, role, houseIds: assigned_house_ids || [] }, req.params.actionId, req.body
       );
       res.json({ success: true, ...result });
     } catch (e: any) {

@@ -16,10 +16,20 @@ async function main() {
   const company = (await query(`SELECT id FROM companies WHERE name ILIKE '%gella%' LIMIT 1`)).rows[0]
     || (await query(`SELECT id FROM companies LIMIT 1`)).rows[0];
   const companyId = company.id;
-  const house = (await query(`SELECT id FROM houses WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
+  const house = (await query(`SELECT id, sector FROM houses WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
   const rm = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' LIMIT 1`, [companyId])).rows[0]
     || (await query(`SELECT id FROM users WHERE company_id=$1 AND status='active' LIMIT 1`, [companyId])).rows[0];
+  const tl = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='TEAM_LEADER' AND status='active' LIMIT 1`, [companyId])).rows[0];
   assert(house && rm, 'found a house and a user to test against');
+  const rmUser = { id: rm.id, role: 'REGISTERED_MANAGER', houseIds: [house.id] };
+
+  const signal = (await query(
+    `SELECT domain_name, signal_label FROM signal_library
+      WHERE sector=$1 AND active=true AND signal_label ILIKE '%concern%' LIMIT 1`, [house.sector]
+  )).rows[0] || (await query(
+    `SELECT domain_name, signal_label FROM signal_library WHERE sector=$1 AND active=true LIMIT 1`, [house.sector]
+  )).rows[0];
+  assert(signal, 'found a real signal-library entry to test the material-concern path with');
 
   // Clean up any leftovers from a previous failed/partial run before starting a fresh one.
   await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN
@@ -54,8 +64,20 @@ async function main() {
   let before: string[] = [];
   if (anyRisk) before = await effectivenessOutcomesForRisk(anyRisk.id);
 
+  // --- Authorization: a Team Leader for a DIFFERENT house cannot record this occurrence ---
+  if (tl) {
+    let blocked = false;
+    try {
+      await governanceRhythmService.recordSupervisionOutcome(companyId, { id: tl.id, role: 'TEAM_LEADER', houseIds: [] }, created1.id, {
+        outcome: 'Postponed', incompleteReason: 'x', outstandingWork: 'x', recoveryOwnerId: rm.id,
+        rearrangedDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      });
+    } catch { blocked = true; }
+    assert(blocked, 'a Team Leader with no access to this service is rejected (P0 owner/service scope)');
+  }
+
   // --- T02 Evidence: Postponed leaves the occurrence outstanding ---
-  const postponed = await governanceRhythmService.recordSupervisionOutcome(companyId, rm.id, created1.id, {
+  const postponed = await governanceRhythmService.recordSupervisionOutcome(companyId, rmUser, created1.id, {
     outcome: 'Postponed',
     incompleteReason: 'Test: staff unavailable', outstandingWork: 'Reschedule supervision',
     recoveryOwnerId: rm.id, rearrangedDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
@@ -63,19 +85,35 @@ async function main() {
   assert(postponed.action.status !== 'Completed', 'Postponed occurrence stays outstanding (status not Completed)');
   assert(postponed.action.supervision_outcome === 'Postponed', 'supervision_outcome recorded as Postponed');
 
-  // --- T05 Linked concern: two distinct follow-ups ---
-  const outcome = await governanceRhythmService.recordSupervisionOutcome(companyId, rm.id, created1.id, {
+  // --- T05 Linked concern: two distinct follow-ups (one local, one material, with real signal data) ---
+  const outcome = await governanceRhythmService.recordSupervisionOutcome(companyId, rmUser, created1.id, {
     outcome: 'Completed',
     completedDate: new Date().toISOString().slice(0, 10), completedBy: 'Test RM',
     evidenceReference: 'TEST-EVIDENCE-REF', evidenceSummary: 'Test: supervision completed with two follow-ups.',
     followUps: [
       { kind: 'local_followup', theme: 'Training gap', concern: 'Test concern A', ownerUserId: rm.id, deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) },
-      { kind: 'local_followup', theme: 'Documentation gap', concern: 'Test concern B', ownerUserId: rm.id, deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) },
+      { kind: 'material_concern', theme: signal.signal_label, concern: 'Test concern B', ownerUserId: rm.id,
+        deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+        domain: signal.domain_name, signalLabel: signal.signal_label, severity: 'Low' },
     ],
   });
   assert(outcome.action.status === 'Completed', 'Completed occurrence closes the occurrence');
+  assert(outcome.action.performed_by_name === 'Test RM', 'performer name persisted (P0 evidence persistence)');
+  assert(outcome.action.evidence_reference === 'TEST-EVIDENCE-REF', 'evidence reference persisted (P0 evidence persistence)');
   assert(outcome.followUps.length === 2, 'both distinct follow-ups saved (T05)');
   assert(outcome.followUps.every((f: any) => f.owner_user_id && f.deadline), 'each follow-up retains owner and deadline');
+  const materialRow = outcome.followUps.find((f: any) => f.kind === 'material_concern');
+  assert(!!materialRow?.linked_signal_id, 'material concern created a real linked signal via the controlled signal library (P0)');
+
+  // --- R03 replay guard: resubmitting against the now-Completed occurrence is rejected ---
+  let replayBlocked = false;
+  try {
+    await governanceRhythmService.recordSupervisionOutcome(companyId, rmUser, created1.id, {
+      outcome: 'Completed', completedDate: new Date().toISOString().slice(0, 10), completedBy: 'Test RM',
+      evidenceReference: 'TEST-EVIDENCE-REF-2', evidenceSummary: 'Replay attempt.',
+    });
+  } catch { replayBlocked = true; }
+  assert(replayBlocked, 'a retried/duplicate submission against an already-Completed occurrence is rejected (P0 partial-write/replay)');
 
   let after: string[] = [];
   if (anyRisk) after = await effectivenessOutcomesForRisk(anyRisk.id);
@@ -91,6 +129,7 @@ async function main() {
   }
 
   // --- cleanup ---
+  if (materialRow?.linked_signal_id) await query(`DELETE FROM governance_pulses WHERE id=$1`, [materialRow.linked_signal_id]);
   await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
   await query(`DELETE FROM risk_actions WHERE schedule_id=$1`, [schedule.id]);
   await query(`DELETE FROM governance_schedules WHERE id=$1`, [schedule.id]);

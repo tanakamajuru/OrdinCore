@@ -13,12 +13,20 @@ import { Card, CardContent } from "./ui/card";
 
 type Occurrence = {
   id: string; title: string; description?: string; due_date: string; status: string;
-  house_name?: string; assigned_to_name?: string;
+  house_id?: string; house_name?: string; assigned_to_name?: string;
 };
 
-type FollowUp = { kind: "local_followup" | "material_concern"; theme: string; concern: string; nextStep: string; ownerUserId: string; deadline: string };
+type FollowUp = {
+  kind: "local_followup" | "material_concern"; theme: string; concern: string; nextStep: string;
+  ownerUserId: string; deadline: string; domain: string; signalLabel: string; severity: string;
+};
+type StaffOption = { id: string; name: string };
+type Domain = { name: string; display_theme?: string; signals: string[]; signalsMeta?: Array<{ label: string; display_signal?: string }> };
 
-const emptyFollowUp = (): FollowUp => ({ kind: "local_followup", theme: "", concern: "", nextStep: "", ownerUserId: "", deadline: "" });
+const emptyFollowUp = (): FollowUp => ({
+  kind: "local_followup", theme: "", concern: "", nextStep: "", ownerUserId: "", deadline: "",
+  domain: "", signalLabel: "", severity: "",
+});
 
 export function RecordSupervisionOutcome() {
   const navigate = useNavigate();
@@ -39,6 +47,8 @@ export function RecordSupervisionOutcome() {
   const [rearrangedDate, setRearrangedDate] = useState("");
   const [hasFollowUp, setHasFollowUp] = useState<"yes" | "no" | "">("");
   const [followUps, setFollowUps] = useState<FollowUp[]>([emptyFollowUp()]);
+  const [staff, setStaff] = useState<StaffOption[]>([]);
+  const [domains, setDomains] = useState<Domain[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -53,7 +63,24 @@ export function RecordSupervisionOutcome() {
         setLoading(false);
       }
     })();
+    (async () => {
+      try {
+        const res: any = await apiClient.get(`/users/directory`);
+        const rows = res?.data?.data ?? res?.data ?? [];
+        setStaff((Array.isArray(rows) ? rows : []).map((u: any) => ({ id: u.id, name: u.name })));
+      } catch { /* picker stays empty; submit still validates a real id server-side */ }
+    })();
   }, [actionId]);
+
+  useEffect(() => {
+    if (!occurrence?.house_id) return;
+    (async () => {
+      try {
+        const res: any = await apiClient.get(`/governance/domains?house_id=${occurrence.house_id}`);
+        setDomains(res?.data?.domains || []);
+      } catch { /* material-concern picker stays empty; server still validates */ }
+    })();
+  }, [occurrence?.house_id]);
 
   const isComplete = outcome === "Completed";
   const isIncomplete = outcome === "Partially completed" || outcome === "Postponed" || outcome === "Not completed";
@@ -75,6 +102,11 @@ export function RecordSupervisionOutcome() {
       : [];
     if (hasFollowUp === "yes" && activeFollowUps.length === 0)
       return toast.error("Add at least one concern, or choose 'No' for follow-up.");
+    for (const f of activeFollowUps) {
+      if (!f.ownerUserId || !f.deadline) return toast.error("Each follow-up needs an accountable owner and a deadline.");
+      if (f.kind === "material_concern" && (!f.domain || !f.signalLabel || !f.severity))
+        return toast.error("Choose a real governance theme, signal and severity for each material concern.");
+    }
 
     setSaving(true);
     try {
@@ -91,6 +123,9 @@ export function RecordSupervisionOutcome() {
         followUps: activeFollowUps.map(f => ({
           kind: f.kind, theme: f.theme, concern: f.concern,
           nextStep: f.nextStep || undefined, ownerUserId: f.ownerUserId || undefined, deadline: f.deadline || undefined,
+          domain: f.kind === "material_concern" ? f.domain : undefined,
+          signalLabel: f.kind === "material_concern" ? f.signalLabel : undefined,
+          severity: f.kind === "material_concern" ? f.severity : undefined,
         })),
       });
       toast.success("Supervision outcome recorded.");
@@ -161,8 +196,11 @@ export function RecordSupervisionOutcome() {
                 className="w-full p-3 bg-muted border border-input rounded" placeholder="Reason" />
               <textarea value={outstandingWork} onChange={e => setOutstandingWork(e.target.value)}
                 className="w-full p-3 bg-muted border border-input rounded" placeholder="Outstanding work" />
-              <input value={recoveryOwnerId} onChange={e => setRecoveryOwnerId(e.target.value)}
-                className="w-full p-3 bg-muted border border-input rounded" placeholder="Recovery owner (user id)" />
+              <select value={recoveryOwnerId} onChange={e => setRecoveryOwnerId(e.target.value)}
+                className="w-full p-3 bg-muted border border-input rounded">
+                <option value="">Recovery owner…</option>
+                {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
               <input type="date" value={rearrangedDate} onChange={e => setRearrangedDate(e.target.value)}
                 className="w-full p-3 bg-muted border border-input rounded" placeholder="Rearranged date" />
               <p className="text-xs text-muted-foreground">This occurrence stays outstanding; its original due date and overdue status remain visible.</p>
@@ -192,15 +230,40 @@ export function RecordSupervisionOutcome() {
                       <button type="button" onClick={() => updateFollowUp(i, { kind: "material_concern" })}
                         className={`px-3 py-1.5 rounded border text-xs font-medium ${f.kind === "material_concern" ? "border-danger-border bg-danger-soft text-danger" : "border-input"}`}>Material concern</button>
                     </div>
-                    <input value={f.theme} onChange={e => updateFollowUp(i, { theme: e.target.value })}
-                      className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Theme" />
+                    {f.kind === "material_concern" ? (
+                      <>
+                        <select value={f.domain} onChange={e => updateFollowUp(i, { domain: e.target.value, signalLabel: "" })}
+                          className="w-full p-2 bg-muted border border-input rounded text-sm">
+                          <option value="">Governance theme…</option>
+                          {domains.map(d => <option key={d.name} value={d.name}>{d.display_theme || d.name}</option>)}
+                        </select>
+                        <select value={f.signalLabel} onChange={e => updateFollowUp(i, { signalLabel: e.target.value, theme: f.domain })}
+                          disabled={!f.domain} className="w-full p-2 bg-muted border border-input rounded text-sm">
+                          <option value="">Signal…</option>
+                          {(domains.find(d => d.name === f.domain)?.signalsMeta || []).map(s => (
+                            <option key={s.label} value={s.label}>{s.display_signal || s.label}</option>
+                          ))}
+                        </select>
+                        <select value={f.severity} onChange={e => updateFollowUp(i, { severity: e.target.value })}
+                          className="w-full p-2 bg-muted border border-input rounded text-sm">
+                          <option value="">Severity…</option>
+                          {["Low", "Moderate", "High", "Critical"].map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </>
+                    ) : (
+                      <input value={f.theme} onChange={e => updateFollowUp(i, { theme: e.target.value })}
+                        className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Theme" />
+                    )}
                     <textarea value={f.concern} onChange={e => updateFollowUp(i, { concern: e.target.value })}
                       className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Factual concern" />
                     <input value={f.nextStep} onChange={e => updateFollowUp(i, { nextStep: e.target.value })}
                       className="w-full p-2 bg-muted border border-input rounded text-sm" placeholder="Agreed next step" />
                     <div className="grid grid-cols-2 gap-2">
-                      <input value={f.ownerUserId} onChange={e => updateFollowUp(i, { ownerUserId: e.target.value })}
-                        className="p-2 bg-muted border border-input rounded text-sm" placeholder="Named owner (user id)" />
+                      <select value={f.ownerUserId} onChange={e => updateFollowUp(i, { ownerUserId: e.target.value })}
+                        className="p-2 bg-muted border border-input rounded text-sm">
+                        <option value="">Named owner…</option>
+                        {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      </select>
                       <input type="date" value={f.deadline} onChange={e => updateFollowUp(i, { deadline: e.target.value })}
                         className="p-2 bg-muted border border-input rounded text-sm" />
                     </div>

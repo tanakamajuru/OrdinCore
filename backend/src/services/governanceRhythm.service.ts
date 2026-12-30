@@ -1,7 +1,32 @@
-import { query } from '../config/database';
+import { query, getClient } from '../config/database';
 import { v4 as uuidv4 } from 'uuid';
 import { canonicalGovernanceActionService } from './canonicalGovernanceAction.service';
 import { pulseService } from './pulse.service';
+import { normaliseRole } from '../middleware/role.middleware';
+
+export type ActingUser = { id: string; role: string; houseIds: string[] };
+
+const COMPANY_WIDE_ROLES = new Set(['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN', 'RESPONSIBLE_INDIVIDUAL']);
+
+// P0 corrective plan (30 Dec 2026): the outcome/schedule endpoints enforced tenant + role only.
+// A Team Leader is house-restricted everywhere else in the app (scope.middleware.ts) and a non-
+// privileged user must be the assigned owner to act on an action (the same rule actions.controller
+// .ts already applies to the generic Complete Action flow) -- neither check existed here, so any
+// authenticated Team Leader in the tenant could record an outcome for an occurrence belonging to
+// another house or assigned to someone else.
+function assertCanActOnOccurrence(actingUser: ActingUser, occurrence: { house_id: string; assigned_to: string }) {
+  if (COMPANY_WIDE_ROLES.has(normaliseRole(actingUser.role))) return;
+  if (occurrence.house_id && !actingUser.houseIds.includes(occurrence.house_id))
+    throw new Error('Not authorised for this service.');
+  if (occurrence.assigned_to && occurrence.assigned_to !== actingUser.id)
+    throw new Error('Only the assigned owner can record this outcome.');
+}
+
+async function assertBelongsToCompany(companyId: string, table: 'houses' | 'users', id: string | null | undefined, label: string) {
+  if (!id) return;
+  const row = (await query(`SELECT id FROM ${table} WHERE id=$1 AND company_id=$2`, [id, companyId])).rows[0];
+  if (!row) throw new Error(`${label} does not belong to this tenant.`);
+}
 
 // Governance Rhythm (30 Dec 2026 brief): recurring RM governance activities (routine supervision,
 // team meetings, appraisals, file/medication/safety audits) as a scheduled workflow distinct from
@@ -18,6 +43,12 @@ export const governanceRhythmService = {
   async createSchedule(input: ScheduleInput) {
     if (input.scopeType === 'person' && !input.subjectUserId)
       throw new Error('A person-scoped schedule requires a subject.');
+    // P0: validate every referenced house/user genuinely belongs to this tenant before saving --
+    // the route-level role check only confirms the caller's own role, not that the house/owner/
+    // subject ids in the request body are real records of this company.
+    await assertBelongsToCompany(input.companyId, 'houses', input.houseId, 'Service');
+    await assertBelongsToCompany(input.companyId, 'users', input.subjectUserId, 'Subject');
+    await assertBelongsToCompany(input.companyId, 'users', input.ownerUserId, 'Owner');
     const row = (await query(
       `INSERT INTO governance_schedules
          (id, company_id, activity_type, scope_type, house_id, subject_user_id, title,
@@ -98,18 +129,29 @@ export const governanceRhythmService = {
   // status='Completed' unconditionally and uses the generic completion_outcome vocabulary; a
   // supervision occurrence must stay outstanding for Partially completed/Postponed/Not completed
   // and uses its own supervision_outcome column so the two forms never collide.
-  async recordSupervisionOutcome(companyId: string, userId: string, actionId: string, payload: {
+  async recordSupervisionOutcome(companyId: string, actingUser: ActingUser, actionId: string, payload: {
     outcome: 'Completed' | 'Partially completed' | 'Postponed' | 'Not completed';
     completedDate?: string; completedBy?: string; evidenceReference?: string; evidenceSummary?: string;
     incompleteReason?: string; outstandingWork?: string; recoveryOwnerId?: string; rearrangedDate?: string;
     followUps?: Array<{ kind: 'local_followup' | 'material_concern'; theme: string; concern: string;
-      nextStep?: string; ownerUserId?: string; deadline?: string }>;
+      nextStep?: string; ownerUserId?: string; deadline?: string;
+      domain?: string; signalLabel?: string; severity?: string }>;
   }) {
+    const userId = actingUser.id;
     const action = (await query(
       `SELECT * FROM risk_actions WHERE id=$1 AND company_id=$2 AND activity_type='recurring_governance'`,
       [actionId, companyId]
     )).rows[0];
     if (!action) throw new Error('Recurring governance occurrence not found.');
+
+    assertCanActOnOccurrence(actingUser, action);
+
+    // P0: reject editing an occurrence that is already completed -- this is also what makes a
+    // retried/double-clicked submission of the SAME completion safe: the first call closes the
+    // occurrence, so a retry always hits this guard before writing anything, rather than creating
+    // a second completion, a second local follow-up action or a second material-concern signal.
+    if (action.status === 'Completed')
+      throw new Error('This occurrence has already been completed and cannot be edited.');
 
     const isComplete = payload.outcome === 'Completed';
     if (isComplete) {
@@ -118,63 +160,105 @@ export const governanceRhythmService = {
     } else {
       if (!payload.incompleteReason || !payload.outstandingWork || !payload.recoveryOwnerId || !payload.rearrangedDate)
         throw new Error('Incomplete occurrences require a reason, outstanding work, recovery owner and rearranged date.');
+      await assertBelongsToCompany(companyId, 'users', payload.recoveryOwnerId, 'Recovery owner');
     }
 
-    const updated = (await query(
-      `UPDATE risk_actions SET
-         supervision_outcome=$1,
-         status=$2,
-         completed_at=$3,
-         completed_by=$4,
-         completion_evidence=$5,
-         incomplete_reason=$6,
-         rearranged_date=$7,
-         recovery_owner_id=$8
-       WHERE id=$9 AND company_id=$10 RETURNING *`,
-      [
-        payload.outcome,
-        isComplete ? 'Completed' : action.status, // only a full completion closes the occurrence
-        isComplete ? (payload.completedDate || new Date().toISOString()) : null,
-        isComplete ? userId : null,
-        isComplete ? payload.evidenceSummary : (payload.outstandingWork || null),
-        isComplete ? null : payload.incompleteReason,
-        isComplete ? null : payload.rearrangedDate,
-        isComplete ? null : payload.recoveryOwnerId,
-        actionId, companyId,
-      ]
-    )).rows[0];
-
-    const followUpRows: any[] = [];
-    for (const f of payload.followUps || []) {
+    // Validate every follow-up BEFORE any write -- one invalid follow-up must not leave the
+    // occurrence update (or an earlier follow-up in the same submission) partially saved.
+    const followUps = payload.followUps || [];
+    for (const f of followUps) {
       if (!String(f.theme || '').trim() || !String(f.concern || '').trim())
         throw new Error('Each follow-up requires a theme and a factual concern.');
-      let linkedActionId: string | null = null;
-      let linkedSignalId: string | null = null;
-      if (f.kind === 'local_followup') {
-        const linked = await canonicalGovernanceActionService.create({
-          companyId, createdBy: userId, title: f.theme,
-          description: f.concern, assignedTo: f.ownerUserId || null, dueDate: f.deadline || null,
-          houseId: action.house_id, reviewRequirement: 'COMPLETION_ONLY',
-        } as any);
-        linkedActionId = linked?.id || null;
-      } else {
-        const pulse = await pulseService.createPulse(companyId, userId, {
-          house_id: action.house_id, description: f.concern, signal_label: f.theme,
-        } as any);
-        linkedSignalId = pulse?.id || null;
-      }
-      const row = (await query(
-        `INSERT INTO governance_occurrence_followups
-           (id, action_id, company_id, kind, theme, concern_text, next_step, owner_user_id, deadline,
-            linked_action_id, linked_signal_id, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
-        [uuidv4(), actionId, companyId, f.kind, f.theme.trim(), f.concern.trim(), f.nextStep || null,
-         f.ownerUserId || null, f.deadline || null, linkedActionId, linkedSignalId, userId]
-      )).rows[0];
-      followUpRows.push(row);
+      if (f.ownerUserId) await assertBelongsToCompany(companyId, 'users', f.ownerUserId, 'Follow-up owner');
+      if (!f.ownerUserId || !f.deadline)
+        throw new Error('Each follow-up requires an accountable owner and a deadline.');
+      if (f.kind === 'material_concern' && (!f.domain || !f.signalLabel || !f.severity))
+        throw new Error('A material concern requires a real governance theme, signal and severity from the signal library.');
     }
 
-    return { action: updated, followUps: followUpRows };
+    const client = await getClient();
+    let updated: any;
+    const followUpRows: any[] = [];
+    try {
+      await client.query('BEGIN');
+
+      updated = (await client.query(
+        `UPDATE risk_actions SET
+           supervision_outcome=$1,
+           status=$2,
+           completed_at=$3,
+           completed_by=$4,
+           performed_by_name=$5,
+           evidence_reference=$6,
+           completion_evidence=$7,
+           incomplete_reason=$8,
+           rearranged_date=$9,
+           recovery_owner_id=$10
+         WHERE id=$11 AND company_id=$12 RETURNING *`,
+        [
+          payload.outcome,
+          isComplete ? 'Completed' : action.status, // only a full completion closes the occurrence
+          isComplete ? (payload.completedDate || new Date().toISOString()) : null,
+          isComplete ? userId : null, // recorder: who submitted this record
+          isComplete ? payload.completedBy : null, // performer: who actually carried out the activity
+          isComplete ? payload.evidenceReference : null,
+          isComplete ? payload.evidenceSummary : (payload.outstandingWork || null),
+          isComplete ? null : payload.incompleteReason,
+          isComplete ? null : payload.rearrangedDate,
+          isComplete ? null : payload.recoveryOwnerId,
+          actionId, companyId,
+        ]
+      )).rows[0];
+
+      for (const f of followUps) {
+        let linkedActionId: string | null = null;
+        if (f.kind === 'local_followup') {
+          const linked = await canonicalGovernanceActionService.create({
+            companyId, createdBy: userId, title: f.theme,
+            description: f.concern, assignedTo: f.ownerUserId || null, dueDate: f.deadline || null,
+            houseId: action.house_id, reviewRequirement: 'COMPLETION_ONLY',
+          } as any, client);
+          linkedActionId = linked?.id || null;
+        }
+        const row = (await client.query(
+          `INSERT INTO governance_occurrence_followups
+             (id, action_id, company_id, kind, theme, concern_text, next_step, owner_user_id, deadline,
+              linked_action_id, created_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+          [uuidv4(), actionId, companyId, f.kind, f.theme.trim(), f.concern.trim(), f.nextStep || null,
+           f.ownerUserId || null, f.deadline || null, linkedActionId, userId]
+        )).rows[0];
+        followUpRows.push({ row, materialConcern: f.kind === 'material_concern' ? f : null });
+      }
+
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw e;
+    } finally {
+      client.release();
+    }
+
+    // Material concerns go through the existing controlled signal capture/triage path (real
+    // governance theme + signal + severity, validated against the signal library), kept separate
+    // from the DB transaction above since pulseService has its own side effects (queue, event bus)
+    // that must not be rolled back with it. Each runs only once: the transaction above has already
+    // durably committed one governance_occurrence_followups row per follow-up, so this never
+    // repeats for the same submission.
+    for (const { row, materialConcern } of followUpRows) {
+      if (!materialConcern) continue;
+      const pulse = await pulseService.createPulse(companyId, userId, {
+        house_id: action.house_id, description: materialConcern.concern,
+        governance_domain: materialConcern.domain, signal_label: materialConcern.signalLabel,
+        severity: materialConcern.severity,
+      } as any);
+      if (pulse?.id) {
+        await query(`UPDATE governance_occurrence_followups SET linked_signal_id=$1 WHERE id=$2`, [pulse.id, row.id]);
+        row.linked_signal_id = pulse.id;
+      }
+    }
+
+    return { action: updated, followUps: followUpRows.map(f => f.row) };
   },
 
   // Brief §8: role-based completion-rate reporting for a period.
