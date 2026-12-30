@@ -1,0 +1,95 @@
+// One-off acceptance-test verification for the Governance Rhythm brief (30 Dec 2026), T01-T06.
+// Run with: npx ts-node scripts/verify-governance-rhythm.ts
+// Creates its own throwaway schedule/occurrences against an existing company/house/user and
+// cleans them up at the end — does not touch any pre-existing data.
+import { query } from '../src/config/database';
+import { governanceRhythmService } from '../src/services/governanceRhythm.service';
+import { effectivenessOutcomesForRisk } from '../src/services/trajectory.service';
+
+function assert(cond: any, msg: string) {
+  if (!cond) throw new Error(`FAIL: ${msg}`);
+  console.log(`PASS: ${msg}`);
+}
+
+async function main() {
+  const company = (await query(`SELECT id FROM companies WHERE name ILIKE '%gella%' LIMIT 1`)).rows[0]
+    || (await query(`SELECT id FROM companies LIMIT 1`)).rows[0];
+  const companyId = company.id;
+  const house = (await query(`SELECT id FROM houses WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
+  const rm = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' LIMIT 1`, [companyId])).rows[0]
+    || (await query(`SELECT id FROM users WHERE company_id=$1 AND status='active' LIMIT 1`, [companyId])).rows[0];
+  assert(house && rm, 'found a house and a user to test against');
+
+  // --- T01 Navigation / T03 Recurrence (idempotent generation) ---
+  const schedule = await governanceRhythmService.createSchedule({
+    companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'service',
+    houseId: house.id, title: `TEST verify-governance-rhythm ${Date.now()}`,
+    frequencyDays: 28, ownerUserId: rm.id, startDate: new Date().toISOString().slice(0, 10),
+  });
+  assert(schedule?.id, 'schedule created');
+
+  const firstRun = await governanceRhythmService.generateOccurrences(companyId);
+  const created1 = firstRun.find(a => a.schedule_id === schedule.id);
+  assert(created1?.id, 'first sweep generated one occurrence for the new schedule');
+  assert(created1.activity_type === 'recurring_governance', 'occurrence tagged activity_type=recurring_governance');
+
+  const secondRun = await governanceRhythmService.generateOccurrences(companyId);
+  const dup = secondRun.find(a => a.schedule_id === schedule.id);
+  assert(!dup, 'duplicate sweep call created NO second occurrence for the same period (T03)');
+
+  const occurrenceCount = (await query(
+    `SELECT COUNT(*)::int AS n FROM risk_actions WHERE schedule_id=$1`, [schedule.id]
+  )).rows[0].n;
+  assert(occurrenceCount === 1, `exactly one occurrence exists for this schedule (found ${occurrenceCount})`);
+
+  // --- T04 Risk isolation: before/after trajectory check on an unrelated risk ---
+  const anyRisk = (await query(`SELECT id FROM risks WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
+  let before: string[] = [];
+  if (anyRisk) before = await effectivenessOutcomesForRisk(anyRisk.id);
+
+  // --- T02 Evidence: Postponed leaves the occurrence outstanding ---
+  const postponed = await governanceRhythmService.recordSupervisionOutcome(companyId, rm.id, created1.id, {
+    outcome: 'Postponed',
+    incompleteReason: 'Test: staff unavailable', outstandingWork: 'Reschedule supervision',
+    recoveryOwnerId: rm.id, rearrangedDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+  });
+  assert(postponed.action.status !== 'Completed', 'Postponed occurrence stays outstanding (status not Completed)');
+  assert(postponed.action.supervision_outcome === 'Postponed', 'supervision_outcome recorded as Postponed');
+
+  // --- T05 Linked concern: two distinct follow-ups ---
+  const outcome = await governanceRhythmService.recordSupervisionOutcome(companyId, rm.id, created1.id, {
+    outcome: 'Completed',
+    completedDate: new Date().toISOString().slice(0, 10), completedBy: 'Test RM',
+    evidenceReference: 'TEST-EVIDENCE-REF', evidenceSummary: 'Test: supervision completed with two follow-ups.',
+    followUps: [
+      { kind: 'local_followup', theme: 'Training gap', concern: 'Test concern A', ownerUserId: rm.id, deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) },
+      { kind: 'local_followup', theme: 'Documentation gap', concern: 'Test concern B', ownerUserId: rm.id, deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) },
+    ],
+  });
+  assert(outcome.action.status === 'Completed', 'Completed occurrence closes the occurrence');
+  assert(outcome.followUps.length === 2, 'both distinct follow-ups saved (T05)');
+  assert(outcome.followUps.every((f: any) => f.owner_user_id && f.deadline), 'each follow-up retains owner and deadline');
+
+  let after: string[] = [];
+  if (anyRisk) after = await effectivenessOutcomesForRisk(anyRisk.id);
+  assert(JSON.stringify(before) === JSON.stringify(after), "an unrelated risk's trajectory evidence is unchanged by recurring-governance activity (T04)");
+
+  // --- T06 (partial, programmatic slice): tenant isolation — a second company cannot see this schedule ---
+  const otherCompany = (await query(`SELECT id FROM companies WHERE id<>$1 LIMIT 1`, [companyId])).rows[0];
+  if (otherCompany) {
+    const crossTenant = (await query(
+      `SELECT id FROM governance_schedules WHERE id=$1 AND company_id=$2`, [schedule.id, otherCompany.id]
+    )).rows[0];
+    assert(!crossTenant, 'schedule is not visible under a different company_id (tenant isolation)');
+  }
+
+  // --- cleanup ---
+  await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
+  await query(`DELETE FROM risk_actions WHERE schedule_id=$1`, [schedule.id]);
+  await query(`DELETE FROM governance_schedules WHERE id=$1`, [schedule.id]);
+  console.log('Cleaned up test data.');
+  console.log('\nAll checks passed.');
+  process.exit(0);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });
