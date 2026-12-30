@@ -31,6 +31,10 @@ const OTHER_SIGNAL_LABEL = 'Other concern within this theme';
 
 interface ServiceUnit { id: string; name: string; }
 
+// Organisation-wide signals (29 Dec 2026 brief): a selectable scope alongside the real services,
+// not a real service/house row -- never sent to the server as a house_id.
+const ORG_WIDE = '__ORG_WIDE__';
+
 export function SignalCaptureForm() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -84,9 +88,11 @@ export function SignalCaptureForm() {
 
   useEffect(() => { loadServices(); }, []);
 
+  const isOrgWide = form.service_id === ORG_WIDE;
   // Sector is per-service: reload the domain library for the chosen service, and
-  // reset the domain/signal selection when the service changes.
-  useEffect(() => { loadDomains(form.service_id); }, [form.service_id]);
+  // reset the domain/signal selection when the service changes. Organisation-wide draws on
+  // the company's own sector(s), same as governanceDomains.service.ts does for no house_id.
+  useEffect(() => { loadDomains(isOrgWide ? undefined : form.service_id); }, [form.service_id]);
 
   const domainRequest=useRef(0);
   const [search,setSearch]=useState("");
@@ -142,7 +148,7 @@ export function SignalCaptureForm() {
   useEffect(() => {
     // Person is per-service — clear any previous selection when the service changes.
     setForm(prev => ({ ...prev, service_user_id: '', related_person: '' }));
-    if (!form.service_id) { setServiceUsers([]); return; }
+    if (!form.service_id || isOrgWide) { setServiceUsers([]); return; }
     apiClient.get(`/houses/${form.service_id}/service-users`)
       .then(res => {
         const u = (res as any).data?.data || (res as any).data || [];
@@ -190,9 +196,10 @@ export function SignalCaptureForm() {
   // not required for it.
   // Fix list #11: the hint says "minimum 10" — enforce it on the trimmed text (was: non-empty only).
   const descriptionOk = form.description.trim().length >= 10;
+  const serviceOk = !!form.service_id; // ORG_WIDE is itself a truthy selection
   const isValid = isPositive
-    ? !!form.service_id && !!form.governance_domain && descriptionOk
-    : !!form.service_id && !!form.governance_domain && !!form.signal_label && !!form.severity
+    ? serviceOk && !!form.governance_domain && descriptionOk
+    : serviceOk && !!form.governance_domain && !!form.signal_label && !!form.severity
       && (!isOtherSignal || !!form.suggested_signal_label.trim())
       && descriptionOk && !!form.immediate_action.trim();
 
@@ -209,7 +216,8 @@ export function SignalCaptureForm() {
     setIsSubmitting(true);
     try {
       await apiClient.post('/pulses', {
-        service_id: form.service_id,
+        scope: isOrgWide ? 'ORGANISATION' : 'SERVICE',
+        service_id: isOrgWide ? undefined : form.service_id,
         governance_domain: form.governance_domain,
         signal_label: isPositive ? undefined : form.signal_label || undefined,
         suggested_signal_label: !isPositive && isOtherSignal ? form.suggested_signal_label.trim() : undefined,
@@ -225,8 +233,8 @@ export function SignalCaptureForm() {
         entry_time: form.entry_time,
         // Controlled attribution: send the service-user identifier; the readable name is
         // kept for back-compat displays and resolved server-side from the id.
-        service_user_id: form.service_user_id || undefined,
-        related_person: form.related_person || undefined,
+        service_user_id: isOrgWide ? undefined : (form.service_user_id || undefined),
+        related_person: isOrgWide ? undefined : (form.related_person || undefined),
         immediate_action: form.immediate_action || undefined,
       });
       toast.success(isPositive ? 'Positive progress recorded' : 'Signal recorded');
@@ -301,13 +309,22 @@ export function SignalCaptureForm() {
                 className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="" disabled>Select a service…</option>
+                {/* Organisation-wide signals (29 Dec 2026 brief): a concern affecting the whole
+                    provider, not forced into one service or duplicated across several. Frontline
+                    roles stay service-bound -- only roles with a provider-wide remit see it. */}
+                {!['TEAM_LEADER', 'SUPPORT_WORKER'].includes((user?.role || '').toUpperCase().replace('-', '_')) && (
+                  <option value={ORG_WIDE}>Organisation-wide (All Services)</option>
+                )}
                 {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
+              {isOrgWide && (
+                <p className="text-xs text-muted-foreground mt-1">Select this option when the signal affects the organisation as a whole. It is not a physical service or client record.</p>
+              )}
             </div>
 
             {mode === 'completion' && (
               <button type="button"
-                onClick={() => navigate(`/my-actions${form.service_id ? `?house_id=${form.service_id}` : ''}`)}
+                onClick={() => navigate(`/my-actions${form.service_id && !isOrgWide ? `?house_id=${form.service_id}` : ''}`)}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all">
                 <FileText size={16} /> Go to my allocated tasks
               </button>
@@ -519,23 +536,27 @@ export function SignalCaptureForm() {
           </div>
 
           {/* Client — controlled service-user selection (stores the person's identifier, not a
-              typed name) so signals are reliably attributable and searchable over time. */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><User size={16} /> Person <span className="text-muted-foreground font-normal">(optional)</span></label>
-            <select
-              value={form.service_user_id}
-              onChange={e => {
-                const id = e.target.value;
-                const su = serviceUsers.find((u: any) => String(u.id) === id);
-                setForm(prev => ({ ...prev, service_user_id: id, related_person: su?.display_name || '' }));
-              }}
-              disabled={!form.service_id}
-              className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60"
-            >
-              <option value="">{form.service_id ? '— Not about a specific person —' : 'Select a service first'}</option>
-              {serviceUsers.map((u: any, i: number) => <option key={`${u.id || i}`} value={u.id}>{u.display_name}</option>)}
-            </select>
-          </div>
+              typed name) so signals are reliably attributable and searchable over time. An
+              organisation-wide signal is not a physical service or client record, so this does
+              not apply (29 Dec 2026 brief). */}
+          {!isOrgWide && (
+            <div>
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2"><User size={16} /> Person <span className="text-muted-foreground font-normal">(optional)</span></label>
+              <select
+                value={form.service_user_id}
+                onChange={e => {
+                  const id = e.target.value;
+                  const su = serviceUsers.find((u: any) => String(u.id) === id);
+                  setForm(prev => ({ ...prev, service_user_id: id, related_person: su?.display_name || '' }));
+                }}
+                disabled={!form.service_id}
+                className="w-full bg-input-background border border-border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60"
+              >
+                <option value="">{form.service_id ? '— Not about a specific person —' : 'Select a service first'}</option>
+                {serviceUsers.map((u: any, i: number) => <option key={`${u.id || i}`} value={u.id}>{u.display_name}</option>)}
+              </select>
+            </div>
+          )}
 
           {/* Immediate action — compulsory for an adverse signal; optional follow-up context for
               a positive observation, since there is nothing to "act on". */}

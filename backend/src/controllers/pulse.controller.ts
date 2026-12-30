@@ -47,7 +47,18 @@ export class PulseController {
             // missing value must be resolved or rejected with a clear message — never a
             // raw database constraint error.
             const body = { ...req.body };
-            if (!body.house_id && !body.service_id) {
+            // Organisation-wide signals (29 Dec 2026 brief): not a physical service or client
+            // record -- house_id/service_id and client linkage are never required, and must stay
+            // unset (the scope_house_check constraint enforces this at the DB too).
+            if (String(body.scope || '').toUpperCase() === 'ORGANISATION') {
+                body.scope = 'ORGANISATION';
+                body.house_id = null;
+                body.service_id = null;
+                body.service_user_id = null;
+            } else {
+                body.scope = 'SERVICE';
+            }
+            if (body.scope === 'SERVICE' && !body.house_id && !body.service_id) {
                 const assigned = (req.user!.assigned_house_ids || []).filter(
                     (h: string) => h && h !== '00000000-0000-0000-0000-000000000000'
                 );

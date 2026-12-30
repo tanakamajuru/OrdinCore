@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { OTHER_SIGNAL_LABEL } from '../config/signalLibrary.constants';
 
 export interface PulseDto {
+    scope?: string;                // SERVICE (default) or ORGANISATION -- 29 Dec 2026 brief
     house_id?: string;
     service_id?: string;          // simplified form alias for house_id
     entry_date?: string;
@@ -69,9 +70,13 @@ export const pulsesRepo = {
         }
         const id = uuidv4();
 
+        // Organisation-wide signals (29 Dec 2026 brief): "not a physical service or client
+        // record" -- no house, no mandatory client/service-user linkage. scope_house_check on the
+        // table enforces house_id IS NULL for ORGANISATION at the DB layer too.
+        const scope = String(dto.scope || '').toUpperCase() === 'ORGANISATION' ? 'ORGANISATION' : 'SERVICE';
         // Normalise the simplified signal payload (spec module 1) into the
         // underlying governance_pulses shape. Legacy fields are now nullable.
-        const houseId = dto.house_id || dto.service_id;
+        const houseId = scope === 'ORGANISATION' ? null : (dto.house_id || dto.service_id);
         const occurred = dto.occurred_at ? new Date(dto.occurred_at) : null;
         const entryDate = dto.entry_date || (occurred ? occurred.toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
         const entryTime = dto.entry_time || (occurred ? occurred.toTimeString().slice(0, 8) : new Date().toTimeString().slice(0, 8));
@@ -79,12 +84,23 @@ export const pulsesRepo = {
         // fall back to legacy category. Clustering groups signals by this value, so it
         // also drives risk_domain.
         const requestedDomain = dto.governance_domain || dto.category || dto.risk_domain?.[0] || null;
-        if (!houseId || !requestedDomain) throw new Error('A service and governance theme are required.');
-        const canonical = await query(
-            `SELECT gd.name FROM governance_domains gd JOIN houses h ON h.sector=gd.sector
-              WHERE h.id=$1 AND h.company_id=$2 AND gd.is_active=true AND LOWER(gd.name)=LOWER($3)
-              LIMIT 1`, [houseId, company_id, String(requestedDomain).trim()]
-        );
+        if (scope === 'SERVICE' && !houseId) throw new Error('A service is required.');
+        if (!requestedDomain) throw new Error('A governance theme is required.');
+        // The taxonomy (governance_domains/signal_library) is sector-keyed, not company-keyed, and
+        // an organisation-wide signal has no single house to read a sector from. Match against any
+        // sector actually used by one of this company's houses instead of one specific house's.
+        const canonical = houseId
+            ? await query(
+                `SELECT gd.name FROM governance_domains gd JOIN houses h ON h.sector=gd.sector
+                  WHERE h.id=$1 AND h.company_id=$2 AND gd.is_active=true AND LOWER(gd.name)=LOWER($3)
+                  LIMIT 1`, [houseId, company_id, String(requestedDomain).trim()]
+              )
+            : await query(
+                `SELECT gd.name FROM governance_domains gd
+                  WHERE gd.is_active=true AND LOWER(gd.name)=LOWER($2)
+                    AND gd.sector IN (SELECT DISTINCT sector FROM houses WHERE company_id=$1)
+                  LIMIT 1`, [company_id, String(requestedDomain).trim()]
+              );
         if (!canonical.rows[0]) throw new Error('Select an active governance theme from the service signal library.');
         const governanceDomain = canonical.rows[0].name;
         const requestedLabel = String(dto.signal_label || '').trim();
@@ -105,13 +121,21 @@ export const pulsesRepo = {
         if (!requestedLabel && !isPositiveSignal) throw new Error('Select a signal within the governance theme.');
         let signalLabel = requestedLabel || governanceDomain;
         if (requestedLabel && requestedLabel !== OTHER_SIGNAL_LABEL) {
-            const canonicalLabel = await query(
-                `SELECT sl.signal_label FROM signal_library sl JOIN houses h ON h.sector=sl.sector
-                  WHERE h.id=$1 AND h.company_id=$2 AND sl.domain_name=$3
-                    AND sl.is_active=true AND LOWER(sl.signal_label)=LOWER($4)
-                  LIMIT 1`,
-                [houseId, company_id, governanceDomain, requestedLabel]
-            );
+            const canonicalLabel = houseId
+                ? await query(
+                    `SELECT sl.signal_label FROM signal_library sl JOIN houses h ON h.sector=sl.sector
+                      WHERE h.id=$1 AND h.company_id=$2 AND sl.domain_name=$3
+                        AND sl.is_active=true AND LOWER(sl.signal_label)=LOWER($4)
+                      LIMIT 1`,
+                    [houseId, company_id, governanceDomain, requestedLabel]
+                  )
+                : await query(
+                    `SELECT sl.signal_label FROM signal_library sl
+                      WHERE sl.domain_name=$2 AND sl.is_active=true AND LOWER(sl.signal_label)=LOWER($3)
+                        AND sl.sector IN (SELECT DISTINCT sector FROM houses WHERE company_id=$1)
+                      LIMIT 1`,
+                    [company_id, governanceDomain, requestedLabel]
+                  );
             if (!canonicalLabel.rows[0]) throw new Error('Select an active signal from the service signal library, or use Other.');
             signalLabel = canonicalLabel.rows[0].signal_label;
         } else if (requestedLabel === OTHER_SIGNAL_LABEL) {
@@ -150,16 +174,16 @@ export const pulsesRepo = {
                 id, company_id, house_id, created_by, entry_date, entry_time, related_person,
                 signal_type, risk_domain, governance_domain, signal_label, description, immediate_action, severity,
                 has_happened_before, pattern_concern, escalation_required, evidence_url, review_status, medication_error_type,
-                assigned_to, assigned_at, assigned_by, allocation_is_auto, service_user_id, requires_immediate_action, client_submission_id
+                assigned_to, assigned_at, assigned_by, allocation_is_auto, service_user_id, requires_immediate_action, client_submission_id, scope
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'New', $19,
-                $20, ${'CASE WHEN $20::uuid IS NULL THEN NULL ELSE NOW() END'}, $21, TRUE, $22, $23, $24)
+                $20, ${'CASE WHEN $20::uuid IS NULL THEN NULL ELSE NOW() END'}, $21, TRUE, $22, $23, $24, $25)
             RETURNING *`,
             [
                 id, company_id, houseId, user_id, entryDate, entryTime, relatedPerson,
                 signalType, riskDomain, governanceDomain, signalLabel, dto.description, dto.immediate_action || null, dto.severity || 'Unrated',
                 dto.has_happened_before || null, dto.pattern_concern || null, dto.escalation_required || null, dto.evidence_url || null,
                 dto.medication_error_type || null,
-                assignedTo, assignedTo ? user_id : null, serviceUserId, !!dto.requires_immediate_action, dto.client_submission_id || null
+                assignedTo, assignedTo ? user_id : null, serviceUserId, !!dto.requires_immediate_action, dto.client_submission_id || null, scope
             ]
         );
         return result.rows[0];
@@ -228,7 +252,7 @@ export const pulsesRepo = {
                     -- the daily decision panel and the Team Brief. As text it is timezone-proof.
                     to_char(gp.entry_date, 'YYYY-MM-DD') as entry_date
              FROM governance_pulses gp
-             JOIN houses h ON h.id = gp.house_id
+             LEFT JOIN houses h ON h.id = gp.house_id
              JOIN users u ON u.id = gp.created_by
              LEFT JOIN users au ON au.id = gp.assigned_to
              LEFT JOIN users ru ON ru.id = gp.reviewed_by

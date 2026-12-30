@@ -35,7 +35,9 @@ export class PulseService {
         // under the v2 taxonomy the theme is "Safeguarding & Protection".
         const isSafeguarding = pulse.signal_type === 'Safeguarding'
             || /safeguard/i.test(String(pulse.governance_domain || ''));
-        if (isSafeguarding) {
+        // Organisation-wide signals (29 Dec 2026 brief) have no house, so there is no per-house
+        // daily review to check an RM's absence against -- the check below does not apply to them.
+        if (isSafeguarding && pulse.house_id) {
             const today = new Date().toISOString().split('T')[0];
             const govLog = await query(
                 'SELECT id FROM daily_governance_log WHERE house_id = $1 AND review_date = $2 AND completed = true',

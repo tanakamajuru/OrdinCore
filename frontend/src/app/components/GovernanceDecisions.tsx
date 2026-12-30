@@ -1078,7 +1078,7 @@ export function GovernanceDecisions({
                   <dl className="mt-2 space-y-1 text-xs text-muted-foreground">
                     <div><span className="font-medium text-foreground">Concern: </span>{d.signal_description || d.what_is_happening || "—"}</div>
                     <div><span className="font-medium text-foreground">Theme: </span>{d.signal_domain || "—"}</div>
-                    <div><span className="font-medium text-foreground">Service: </span>{d.house_name || "—"}</div>
+                    <div><span className="font-medium text-foreground">Service: </span>{d.house_name || (d.scope === "ORGANISATION" ? "Organisation-wide (All Services)" : "—")}</div>
                     <div><span className="font-medium text-foreground">Original signal date: </span>{d.signal_date ? new Date(d.signal_date).toLocaleDateString("en-GB") : "—"}</div>
                     <div><span className="font-medium text-foreground">Decision: </span>{d.decision || "—"}{d.decision_status ? ` (${d.decision_status})` : ""}</div>
                     <div><span className="font-medium text-foreground">Rationale: </span>{d.decision_rationale || "Not recorded"}</div>
