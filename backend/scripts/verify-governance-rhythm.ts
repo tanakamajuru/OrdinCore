@@ -25,9 +25,9 @@ async function main() {
 
   const signal = (await query(
     `SELECT domain_name, signal_label FROM signal_library
-      WHERE sector=$1 AND active=true AND signal_label ILIKE '%concern%' LIMIT 1`, [house.sector]
+      WHERE sector=$1 AND is_active=true AND signal_label ILIKE '%concern%' LIMIT 1`, [house.sector]
   )).rows[0] || (await query(
-    `SELECT domain_name, signal_label FROM signal_library WHERE sector=$1 AND active=true LIMIT 1`, [house.sector]
+    `SELECT domain_name, signal_label FROM signal_library WHERE sector=$1 AND is_active=true LIMIT 1`, [house.sector]
   )).rows[0];
   assert(signal, 'found a real signal-library entry to test the material-concern path with');
 
