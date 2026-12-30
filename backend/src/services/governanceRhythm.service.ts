@@ -2,9 +2,14 @@ import { query, getClient } from '../config/database';
 import { v4 as uuidv4 } from 'uuid';
 import { canonicalGovernanceActionService } from './canonicalGovernanceAction.service';
 import { pulseService } from './pulse.service';
-import { normaliseRole } from '../middleware/role.middleware';
 
 export type ActingUser = { id: string; role: string; houseIds: string[] };
+
+// Local copy of role.middleware.ts's normaliseRole: importing that module here would pull in its
+// Express.Request augmentation, which standalone scripts compiled via ts-node (not tsc -p) don't
+// resolve the same way the full project build does -- keeping this service independently
+// compilable avoids that mismatch entirely.
+const normaliseRole = (role?: string) => (role || '').toUpperCase().replace(/-/g, '_');
 
 const COMPANY_WIDE_ROLES = new Set(['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN', 'RESPONSIBLE_INDIVIDUAL']);
 
