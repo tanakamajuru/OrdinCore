@@ -267,12 +267,12 @@ function Item({ f, data, reload, focused }: any) {
   return (
     <details id={"finding-" + f.id} open={focused || undefined} className={`border-t border-l-4 ${meta.bar} py-3 pl-3 -ml-3 ${focused ? "ring-2 ring-primary rounded" : ""}`}>
       <summary className="cursor-pointer">
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className="flex items-center gap-2 flex-wrap w-full">
           <b>
             {f.house || "Provider"} · {f.kind}
           </b>
-          <span className={`rounded-full border px-3 py-1 text-sm font-bold ${meta.badge}`}>{f.overdue ? "Open Overdue" : meta.label}</span>
           <span className="text-muted-foreground text-xs">{f.week}{f.due && " · Due " + f.due}</span>
+          <span className={`rounded-full border px-3 py-1 text-sm font-bold ml-auto ${meta.badge} ${f.overdue ? "text-blue-700" : ""}`}>{f.overdue ? "Open Overdue" : meta.label}</span>
         </span>
         <br />
         {f.director} {f.owner && " / " + f.owner}
