@@ -137,15 +137,15 @@ export function GovernanceRhythmSchedules() {
               {ACTIVITY_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
             <select value={scopeType} onChange={e => setScopeType(e.target.value as any)} className="p-3 bg-muted border border-input rounded">
-              <option value="person">Per person</option>
-              <option value="service">Whole service</option>
+              <option value="person">One person</option>
+              <option value="service">Everyone in the house</option>
             </select>
           </div>
           <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title (e.g. 'Monthly supervision — J. Smith')"
             className="w-full p-3 bg-muted border border-input rounded" />
           <div className="grid grid-cols-2 gap-3">
             <select value={houseId} onChange={e => setHouseId(e.target.value)} className="p-3 bg-muted border border-input rounded">
-              <option value="">Select service…</option>
+              <option value="">Which house/service?…</option>
               {houses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
             {scopeType === "person" ? (
