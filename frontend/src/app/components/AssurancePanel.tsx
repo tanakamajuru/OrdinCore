@@ -436,6 +436,12 @@ function Item({ f, data, reload, focused }: any) {
 export function AssurancePanel() {
   const { data, reload } = useItems();
   const [archive, toggle] = useState(false);
+  const focusId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("assuranceFocus") : null;
+  useEffect(() => {
+    if (!focusId) return;
+    const el = document.getElementById("finding-" + focusId);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusId, data]);
   if (!data) return null;
   if (data.failed)
     return (
@@ -470,12 +476,6 @@ export function AssurancePanel() {
   // "Robert's RM interface": all-clear must mean the whole authorised service, not just the items
   // Robert happens to own -- items he can see but not act on (oversight) keep it from reading clear.
   const allClear = open.length === 0 && oversight.length === 0;
-  const focusId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("assuranceFocus") : null;
-  useEffect(() => {
-    if (!focusId) return;
-    const el = document.getElementById("finding-" + focusId);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [focusId, data]);
   return (
     <section
       className={`border-2 p-4 rounded-xl text-sm my-4 break-words shadow-sm ${
