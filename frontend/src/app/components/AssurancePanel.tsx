@@ -279,7 +279,7 @@ function Item({ f, data, reload, focused }: any) {
       </summary>
       {f.conclusion && (
         <a
-          className="underline"
+          className="underline font-bold text-base text-primary"
           href={"/service-review-rollup?weekEnding=" + f.week}
         >
           Signed review · {f.conclusion}
