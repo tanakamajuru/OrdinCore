@@ -271,7 +271,7 @@ function Item({ f, data, reload, focused }: any) {
           <b>
             {f.house || "Provider"} · {f.kind}
           </b>
-          <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.badge}`}>{meta.label}</span>
+          <span className={`rounded-full border px-3 py-1 text-sm font-bold ${meta.badge}`}>{f.overdue ? "Open Overdue" : meta.label}</span>
           <span className="text-muted-foreground text-xs">{f.week}{f.due && " · Due " + f.due}</span>
         </span>
         <br />
