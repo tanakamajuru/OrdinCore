@@ -9,6 +9,23 @@ import { aiService } from './ai.service';
 import logger from '../utils/logger';
 
 // Normalise an auto-population field that may arrive as an array OR a summary string.
+// Assurance History brief (rev 2): every PDF/preview export of a related matter must carry its
+// full decision-event trail (who, when, what role, what was decided, resulting stage/due/owner),
+// not just the matter's current snapshot fields -- reusing riFindings.ts's own canonical event
+// projection (the one already used for the live RI Findings screen) so the two views can never
+// drift apart. Never fabricates a field: an event row only reports what was actually recorded.
+export const RI_FINDING_EVENT_HISTORY_SQL = `(SELECT jsonb_agg(jsonb_build_object(
+   'actor', concat_ws(' ', a.first_name, a.last_name), 'role', e.capacity, 'at', e.recorded_at,
+   'decision', e.decision, 'note', e.note,
+   'stage', e.snapshot->>'stage', 'due', e.snapshot->>'due',
+   'director', concat_ws(' ', ed.first_name, ed.last_name),
+   'owner', CASE WHEN e.snapshot->>'owner_id' IS NOT NULL THEN concat_ws(' ', eo.first_name, eo.last_name) END
+ ) ORDER BY e.version)
+ FROM ri_finding_events e JOIN users a ON a.id = e.actor
+ LEFT JOIN users ed ON ed.id = (e.snapshot->>'director_id')::uuid
+ LEFT JOIN users eo ON eo.id = (e.snapshot->>'owner_id')::uuid
+ WHERE e.finding_id = f.id) AS history`;
+
 const asList = (v: any): string[] => Array.isArray(v)
   ? v.map((x) => (typeof x === 'string' ? x : x?.description || x?.title || JSON.stringify(x))).filter(Boolean)
   : (v ? [String(v)] : []);
@@ -1432,10 +1449,15 @@ export class WeeklyReviewsService {
       [company_id, signoff.included_service_ids || []]
     )).rows;
     const matters = (await query(
-      `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house,
-              concat_ws(' ', d.first_name, d.last_name) AS director
+      `SELECT f.id AS reference, f.kind, f.stage, f.question AS concern, f.expected AS expected_response,
+              f.due::text AS due, f.owner_id, h.name AS house, s.week_ending::text AS source_week,
+              f.escalation_id, f.action_id, f.learning_id, f.published_text,
+              concat_ws(' ', d.first_name, d.last_name) AS director,
+              concat_ws(' ', m.first_name, m.last_name) AS owner,
+              ${RI_FINDING_EVENT_HISTORY_SQL}
          FROM ri_findings f LEFT JOIN houses h ON h.id = f.house_id
-         JOIN users d ON d.id = f.director_id
+         JOIN users d ON d.id = f.director_id LEFT JOIN users m ON m.id = f.owner_id
+         JOIN provider_review_signoffs s ON s.id = f.signoff_id
         WHERE f.company_id = $1 AND f.signoff_id = $2
         ORDER BY f.kind, h.name`,
       [company_id, id]
@@ -1478,10 +1500,15 @@ export class WeeklyReviewsService {
       )).rows[0];
       if (!signoff) { results.push({ week_ending: wk, signed: false }); continue; }
       const matters = (await query(
-        `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house
+        `SELECT f.id AS reference, f.kind, f.stage, f.question AS concern, f.expected AS expected_response,
+                f.due::text AS due, f.owner_id, h.name AS house, $3::text AS source_week,
+                f.escalation_id, f.action_id, f.learning_id, f.published_text,
+                concat_ws(' ', m.first_name, m.last_name) AS owner,
+                ${RI_FINDING_EVENT_HISTORY_SQL}
            FROM ri_findings f LEFT JOIN houses h ON h.id = f.house_id
+           LEFT JOIN users m ON m.id = f.owner_id
           WHERE f.company_id = $1 AND f.signoff_id = $2`,
-        [company_id, signoff.id]
+        [company_id, signoff.id, wk]
       )).rows;
       results.push({
         week_ending: wk, signed: true, ...signoff,
@@ -1505,13 +1532,18 @@ export class WeeklyReviewsService {
     // included if it was either never closed, or closed strictly after this export's end date.
     const earliestWeek = weekDates[0];
     const carriedForward = (await query(
-      `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house,
-              s.week_ending::text AS origin_week_ending,
+      `SELECT f.id AS reference, f.kind, f.stage, f.question AS concern, f.expected AS expected_response,
+              f.due::text AS due, f.owner_id, h.name AS house,
+              f.escalation_id, f.action_id, f.learning_id, f.published_text,
+              concat_ws(' ', m.first_name, m.last_name) AS owner,
+              s.week_ending::text AS origin_week_ending, s.week_ending::text AS source_week,
               c.closed_at::text AS closed_at,
-              (c.closed_at IS NOT NULL) AS closed_after_period
+              (c.closed_at IS NOT NULL) AS closed_after_period,
+              ${RI_FINDING_EVENT_HISTORY_SQL}
          FROM ri_findings f
          JOIN provider_review_signoffs s ON s.id = f.signoff_id AND s.company_id = f.company_id
          LEFT JOIN houses h ON h.id = f.house_id
+         LEFT JOIN users m ON m.id = f.owner_id
          LEFT JOIN LATERAL (
            SELECT MIN(e.recorded_at) AS closed_at
              FROM ri_finding_events e

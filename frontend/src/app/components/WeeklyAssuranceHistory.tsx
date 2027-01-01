@@ -153,12 +153,39 @@ export function WeeklyAssuranceHistory() {
               <p className="text-xs text-warning-ink">Historical evidence unavailable for this record (signed before snapshots were captured).</p>
             )}
             {!!(detail.related_matters || []).length && (
-              <div className="text-sm">
+              <div className="text-sm space-y-2">
                 {/* H06: these matters' stage is read live, not frozen at sign-off -- label that
                     explicitly so it's never mistaken for part of the signed evidence above. */}
                 <p className="font-medium">Related assurance matters (current status, not frozen at sign-off)</p>
                 {detail.related_matters.map((m: any) => (
-                  <p key={m.id} className="text-muted-foreground">• {m.house || "Provider-wide"} · {m.kind} · {m.stage}{m.due ? ` · due ${m.due}` : ""}</p>
+                  <details key={m.reference || m.id} className="text-muted-foreground border rounded-lg p-2">
+                    <summary className="cursor-pointer">
+                      {m.house || "Provider-wide"} · {m.kind} · {m.stage}{m.due ? ` · due ${m.due}` : ""}
+                      {m.source_week && m.source_week !== detail.week_ending ? ` · originated week ending ${m.source_week}` : ""}
+                    </summary>
+                    <div className="mt-2 space-y-1 text-xs">
+                      <p><span className="font-medium text-foreground">Reference:</span> {m.reference || m.id}</p>
+                      {m.concern && <p><span className="font-medium text-foreground">Concern:</span> {m.concern}</p>}
+                      {m.expected_response && <p><span className="font-medium text-foreground">Expected response:</span> {m.expected_response}</p>}
+                      {m.owner && <p><span className="font-medium text-foreground">Ownership:</span> {m.owner}</p>}
+                      {m.published_text && <p><span className="font-medium text-foreground">Published outcome:</span> {m.published_text}</p>}
+                      {!!(m.history || []).length && (
+                        <div className="pt-1">
+                          <p className="font-medium text-foreground">Event trail:</p>
+                          {m.history.map((ev: any, i: number) => {
+                            const afterPeriod = detail.week_ending && new Date(ev.at) > new Date(`${detail.week_ending}T23:59:59`);
+                            return (
+                              <p key={i}>
+                                • {new Date(ev.at).toLocaleString("en-GB")} — {ev.actor} ({ev.role}): {ev.decision}
+                                {ev.note ? ` — "${ev.note}"` : ""} → {ev.stage}
+                                {afterPeriod && <span className="text-warning-ink font-medium"> (subsequent update, after this period)</span>}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </details>
                 ))}
               </div>
             )}

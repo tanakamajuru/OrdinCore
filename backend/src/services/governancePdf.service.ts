@@ -687,6 +687,26 @@ export const governancePdfService = {
       govParagraph(doc, `Effectiveness — Effective: ${eff.effective ?? '—'} · Partially effective: ${eff.partially_effective ?? '—'} · Not effective: ${eff.not_effective ?? '—'} · Too early to assess: ${eff.too_early ?? '—'}`);
     }
 
+    const relatedMatters = Array.isArray(data.related_matters) ? data.related_matters : [];
+    if (relatedMatters.length) {
+      govSectionHeading(doc, `Related assurance matters — decision history (${relatedMatters.length})`);
+      relatedMatters.forEach((m: any, idx: number) => {
+        if (idx > 0 && doc.y + 40 > doc.page.height - (doc.page.margins as any).bottom) {
+          (doc as any).addPage();
+          govSectionHeading(doc, 'Related assurance matters — decision history (continued)');
+        }
+        govSupportText(doc, `• ${m.house || 'Provider-wide'} · ${m.kind} · ${m.stage}${m.due ? ` · due ${fmtDate(m.due)}` : ''}`, { bold: true });
+        if (m.concern) govSupportText(doc, `Concern: ${shortText(m.concern, 200)}`, { indent: 10 });
+        (Array.isArray(m.history) ? m.history : []).forEach((ev: any) => {
+          govSupportText(doc, `${fmtDate(ev.at)} — ${ev.actor} (${ev.role}): ${ev.decision}${ev.note ? ` — "${shortText(ev.note, 160)}"` : ''} → ${ev.stage}`, { indent: 10 });
+        });
+        if (idx < relatedMatters.length - 1) govGap(doc, 4);
+      });
+    } else {
+      govSectionHeading(doc, 'Related assurance matters — decision history', 'None recorded.');
+      govParagraph(doc, 'None recorded.');
+    }
+
     const followups = Array.isArray(data.linked_followups) ? data.linked_followups : [];
     if (followups.length) {
       govSectionHeading(doc, `Linked follow-ups (${followups.length})`);

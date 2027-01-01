@@ -1,5 +1,6 @@
 import { query } from '../config/database';
 import { trajectoryForRisk } from './trajectory.service';
+import { RI_FINDING_EVENT_HISTORY_SQL } from './weeklyReviews.service';
 
 /**
  * Canonical report data (spec module 10). Exactly four reports:
@@ -269,6 +270,22 @@ export class ReportsDataService {
     // references TO follow-up work, not evidence totals, so they stay outside the frozen snapshot.
     const followups = Array.isArray(row.linked_followup_refs) ? row.linked_followup_refs : [];
 
+    // Brief (1 Jan 2027, Assurance History rev 2): this report previously only listed the
+    // RI-cited follow-up references above -- never the ri_findings matters' own decision-event
+    // trail, which is what the Assurance History screen/PDF shows. Reuse the same projection so
+    // this report and Assurance History can never disagree about what was decided and when.
+    const relatedMatters = (await query(
+      `SELECT f.id AS reference, f.kind, f.stage, f.question AS concern, f.expected AS expected_response,
+              f.due::text AS due, h.name AS house, concat_ws(' ', m.first_name, m.last_name) AS owner,
+              f.published_text,
+              ${RI_FINDING_EVENT_HISTORY_SQL}
+         FROM ri_findings f LEFT JOIN houses h ON h.id = f.house_id
+         LEFT JOIN users m ON m.id = f.owner_id
+        WHERE f.company_id = $1 AND f.signoff_id = $2
+        ORDER BY f.kind, h.name`,
+      [companyId, row.id]
+    )).rows;
+
     const hasSnapshot = !!row.snapshot_taken_at;
     const narrative =
       `Provider assurance conclusion for the week ending ${row.week_ending}: ${row.position}. ` +
@@ -290,6 +307,7 @@ export class ReportsDataService {
       evidence_totals_snapshot: hasSnapshot ? row.evidence_totals_snapshot : null,
       evidence_unavailable: !hasSnapshot,
       linked_followups: followups,
+      related_matters: relatedMatters,
       narrative,
     };
   }
