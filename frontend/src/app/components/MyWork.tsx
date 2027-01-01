@@ -16,7 +16,7 @@ type GuidedWorkItem={
   dueAt?:string|null; completedAt?:string|null; completedByName?:string|null; ownerName?:string|null; followUp?:{status:'DONE'|'PENDING';label:string}|null; serviceName?:string|null; canonicalEntityType:string; canonicalEntityId:string;
   category?:'ASSIGNED'|'DECISION'; route:string; actionLabel:string; whyAmISeeingThis:string;
 };
-type QueueData={needsYou:GuidedWorkItem[];waiting:GuidedWorkItem[];completedToday:GuidedWorkItem[];counts:{needsYou:number;waiting:number;completedToday:number};next?:GuidedWorkItem|null;degraded?:boolean;degradedSources?:string[]};
+type QueueData={needsYou:GuidedWorkItem[];waiting:GuidedWorkItem[];completedToday:GuidedWorkItem[];counts:{needsYou:number;waiting:number;completedToday:number};next?:GuidedWorkItem|null;degraded?:boolean;degradedSources?:string[];staleAt?:string};
 
 const priorityClass:Record<Priority,string>={URGENT:'border-danger-border bg-danger-soft',DUE:'border-warning-border bg-warning-soft',NORMAL:'border-border bg-card'};
 const priorityText:Record<Priority,string>={URGENT:'text-danger',DUE:'text-warning-ink',NORMAL:'text-primary'};
@@ -44,7 +44,24 @@ export function MyWork(){
   // / socket event) updates the list silently — otherwise each refresh blanked the page to a spinner
   // and back, which reads as the screen "twitching"/reloading itself.
   const didInitialLoadRef=useRef(false);
-  const load=async()=>{const first=!didInitialLoadRef.current;if(first)setLoading(true);try{const res=await apiClient.get('/guided-work');setData(res.data?.data||data);}catch{if(first)setData({needsYou:[],waiting:[],completedToday:[],counts:{needsYou:0,waiting:0,completedToday:0}});}finally{if(first)setLoading(false);didInitialLoadRef.current=true;}};
+  // V06 (31 Dec 2026 outstanding corrections): a failed INITIAL request used to default counts to
+  // zero with no degraded flag -- indistinguishable on screen from a genuine "nothing due" state.
+  // On a failed REFRESH (not the first load), keep the last known data rather than discarding it,
+  // but stamp staleAt so the UI can say "as of HH:MM" instead of silently going quiet.
+  const load=async()=>{
+    const first=!didInitialLoadRef.current;
+    if(first)setLoading(true);
+    try{
+      const res=await apiClient.get('/guided-work');
+      setData({...(res.data?.data||data),staleAt:undefined});
+    }catch{
+      if(first) setData({needsYou:[],waiting:[],completedToday:[],counts:{needsYou:0,waiting:0,completedToday:0},degraded:true});
+      else setData(prev=>({...prev,staleAt:new Date().toISOString()}));
+    }finally{
+      if(first)setLoading(false);
+      didInitialLoadRef.current=true;
+    }
+  };
   useEffect(()=>{load();},[location.key]);
   useGovernanceRefresh(load);
 
@@ -109,6 +126,7 @@ export function MyWork(){
       <div className="mt-6"><CanonicalEvidenceStrip summary={evidenceSummary} compact /></div>
 
       {data.degraded && <div className="mt-6 rounded-lg border border-danger-border bg-danger-soft p-4 flex items-start gap-3"><AlertTriangle size={20} className="text-danger shrink-0 mt-1"/><div><div className="font-semibold text-danger">Work list incomplete — data unavailable</div><div className="text-sm text-danger mt-1">Some governance sources could not be loaded, so this list may be missing work. This is not a "nothing due" state. Refresh; if it persists, report it.</div></div></div>}
+      {!data.degraded && data.staleAt && <div className="mt-6 rounded-lg border border-warning-border bg-warning-soft p-4 flex items-start gap-3"><AlertTriangle size={20} className="text-warning-ink shrink-0 mt-1"/><div><div className="font-semibold text-warning-ink">Showing last known counts, as of {new Date(data.staleAt).toLocaleTimeString("en-GB")}</div><div className="text-sm text-warning-ink mt-1">The latest refresh failed, so this list may be out of date. Refresh to try again.</div></div></div>}
 
       {canDoDailyGovernance && !loading && <button onClick={()=>navigate('/governance-dashboard')} className="mt-6 w-full text-left bg-primary/5 border border-primary/30 rounded-lg p-4 flex items-center gap-4 hover:bg-primary/10">
         <div className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center"><ShieldCheck size={20}/></div><div className="flex-1"><div className="font-semibold">Do Daily Governance</div><div className="text-xs text-muted-foreground">Existing RM Daily Oversight functions remain unchanged.</div></div><ChevronRight size={18} className="text-primary"/>
