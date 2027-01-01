@@ -1496,17 +1496,32 @@ export class WeeklyReviewsService {
     // reaches it. Carry it forward once, deduplicated by its own stable id, labelled with the
     // week it actually originated in (not the export's period) and an as-of generation date --
     // never recomputed, never given a fabricated "as of this period" status.
+    //
+    // H07: filtering by the matter's CURRENT stage wrongly drops one that was genuinely
+    // outstanding throughout this exported period but has since been closed (Accepted/Published/
+    // Withheld) AFTER the period ended -- continuity must reflect what was true during the period,
+    // not today. ri_finding_events retains every stage transition with its own recorded_at, so the
+    // matter's first transition into a closed stage tells us WHEN it actually closed; a matter is
+    // included if it was either never closed, or closed strictly after this export's end date.
     const earliestWeek = weekDates[0];
     const carriedForward = (await query(
       `SELECT f.id, f.kind, f.stage, f.question, f.due::text AS due, h.name AS house,
-              s.week_ending::text AS origin_week_ending
+              s.week_ending::text AS origin_week_ending,
+              c.closed_at::text AS closed_at,
+              (c.closed_at IS NOT NULL) AS closed_after_period
          FROM ri_findings f
          JOIN provider_review_signoffs s ON s.id = f.signoff_id AND s.company_id = f.company_id
          LEFT JOIN houses h ON h.id = f.house_id
+         LEFT JOIN LATERAL (
+           SELECT MIN(e.recorded_at) AS closed_at
+             FROM ri_finding_events e
+            WHERE e.finding_id = f.id AND e.snapshot->>'stage' IN ('Accepted', 'Published', 'Withheld')
+              AND e.recorded_at::date > $3::date
+         ) c ON true
         WHERE f.company_id = $1 AND s.week_ending < $2
-          AND f.stage NOT IN ('Accepted', 'Published', 'Withheld')
+          AND (f.stage NOT IN ('Accepted', 'Published', 'Withheld') OR c.closed_at IS NOT NULL)
         ORDER BY s.week_ending`,
-      [company_id, earliestWeek]
+      [company_id, earliestWeek, end]
     )).rows;
     return { weeks: results, carried_forward: carriedForward, carried_forward_as_of: new Date().toISOString() };
   }
