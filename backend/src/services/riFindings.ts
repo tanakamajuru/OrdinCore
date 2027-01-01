@@ -240,6 +240,9 @@ function choices(u: Actor, f: any) {
   }
   if (f.stage === "Response" && (rm || director)) {
     a.push("Record Progress Update", "Request Deadline Extension");
+    // A12: receipt is a one-time, explicit confirmation of the assignment itself -- distinct from
+    // Acknowledge Update (interim progress), and only ever offered until someone actually does it.
+    if (!f.receipt_acknowledged_at) a.push("Acknowledge Receipt");
   }
   if (f.stage === "Response" && director && f.owner_id) {
     // Director has delegated to an RM: Director can chase, acknowledge the RM's updates, or
@@ -375,6 +378,16 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
   let who = f.director_id;
   switch (action) {
     case "Submit":
+      // A05: a formal submission must carry a factual outcome, an evidence reference, and an
+      // explicit completion confirmation -- not just a free-text note -- before it leaves the
+      // responding party's hands.
+      check(String(b.outcome || "").trim(), "Record a factual outcome before submitting.");
+      check(String(b.evidenceReference || "").trim(), "Provide an evidence reference before submitting.");
+      check(b.confirmed === true, "Confirm the response is complete before submitting.");
+      f.submission_outcome = value(b.outcome);
+      f.submission_evidence_reference = String(b.evidenceReference).trim().slice(0, 500);
+      f.submission_confirmed_by = u.user_id;
+      f.submission_confirmed_at = new Date().toISOString();
       if (u.role === D) {
         f.stage = "RI review";
         who = f.signer;
@@ -456,6 +469,14 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
     case "Record Leadership Commentary":
       who = null as any;
       break;
+    case "Acknowledge Receipt":
+      // A12: confirms receipt of the assignment only -- distinct event, distinct timestamp, never
+      // advances the stage (same "receipt is not progress" rule as Acknowledge Update).
+      check(!f.receipt_acknowledged_at, "Receipt has already been acknowledged.");
+      f.receipt_acknowledged_by = u.user_id;
+      f.receipt_acknowledged_at = new Date().toISOString();
+      who = null as any;
+      break;
     case "Request Deadline Extension":
       // A06: previously recorded no requested date at all -- Approve Extension then accepted
       // whatever date the client happened to send, unconnected to any actual request.
@@ -504,7 +525,9 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
          pending_update_by=$10,pending_update_at=$11,pending_update_note=$12,
          acknowledged_update_by=$13,acknowledged_update_at=$14,acknowledged_update_note=$15,
          acknowledged_update_recipient=$16,acknowledged_update_recorded_at=$17,
-         pending_extension_by=$18,pending_extension_requested_due=$19,pending_extension_note=$20
+         pending_extension_by=$18,pending_extension_requested_due=$19,pending_extension_note=$20,
+         submission_outcome=$21,submission_evidence_reference=$22,submission_confirmed_by=$23,submission_confirmed_at=$24,
+         receipt_acknowledged_by=$25,receipt_acknowledged_at=$26
        WHERE company_id=$1 AND id=$2 RETURNING *,due::text AS due`,
       [
         co,
@@ -527,6 +550,12 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
         f.pending_extension_by || null,
         f.pending_extension_requested_due || null,
         f.pending_extension_note || null,
+        f.submission_outcome || null,
+        f.submission_evidence_reference || null,
+        f.submission_confirmed_by || null,
+        f.submission_confirmed_at || null,
+        f.receipt_acknowledged_by || null,
+        f.receipt_acknowledged_at || null,
       ],
     )
   ).rows[0];

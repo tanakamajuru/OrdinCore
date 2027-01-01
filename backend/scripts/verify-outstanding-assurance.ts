@@ -151,9 +151,36 @@ async function main() {
   assert(afterApprove.due === requestedDue, `approval used the genuinely requested date, not the client-sent one (A06; got ${afterApprove.due})`);
   assert(afterApprove.pending_extension_by === null, 'the pending extension is cleared after approval');
 
+  // --- A12: Acknowledge Receipt is a one-time, explicit confirmation of the assignment itself ---
+  const beforeReceiptView: any = await listFindings(({ query } as any), ownerUser);
+  const beforeReceipt: any = beforeReceiptView.rows.find((r: any) => r.id === finding.id);
+  assert(beforeReceipt.choices.includes('Acknowledge Receipt'), 'Acknowledge Receipt is offered before it has been acknowledged (A12)');
+  current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Acknowledge Receipt', note: 'Received', version: current.version });
+  const afterReceipt = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(afterReceipt.receipt_acknowledged_by === rmOwner!.id && !!afterReceipt.receipt_acknowledged_at, 'receipt acknowledgement is durably persisted with who and when (A12)');
+  const afterReceiptView: any = await listFindings(({ query } as any), ownerUser);
+  const afterReceiptRow: any = afterReceiptView.rows.find((r: any) => r.id === finding.id);
+  assert(!afterReceiptRow.choices.includes('Acknowledge Receipt'), 'Acknowledge Receipt is no longer offered once already acknowledged (A12)');
+  assert(afterReceipt.stage === 'Response', 'acknowledging receipt does not advance the stage');
+
+  // --- A05: Submit requires a factual outcome, evidence reference and explicit confirmation ---
+  current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  let submitRejected = false;
+  try {
+    await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Submit', note: 'TEST response evidence', version: current.version });
+  } catch { submitRejected = true; }
+  assert(submitRejected, 'Submit is rejected with no factual outcome/evidence reference/confirmation (A05)');
+
   // --- Submit transition, then verify history has no raw IDs and resolves names ---
   current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
-  await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Submit', note: 'TEST response evidence', version: current.version });
+  await changeFinding(({ query } as any), ownerUser, finding.id, {
+    decision: 'Submit', note: 'TEST response evidence', version: current.version,
+    outcome: 'TEST factual outcome', evidenceReference: 'TEST-EVIDENCE-REF', confirmed: true,
+  });
+  const afterSubmit = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(afterSubmit.submission_outcome === 'TEST factual outcome' && afterSubmit.submission_evidence_reference === 'TEST-EVIDENCE-REF' && afterSubmit.submission_confirmed_by === rmOwner!.id,
+    'the submitted outcome, evidence reference and confirming user are durably persisted (A05)');
 
   const after: any = await listFindings(({ query } as any), ownerUser);
   const row = after.rows.find((r: any) => r.id === finding.id);

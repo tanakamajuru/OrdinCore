@@ -73,6 +73,13 @@ function pick(
           </option>
         ))}
       </select>
+      {/* A13: an empty list used to render as a silent dropdown with nothing to choose -- no way
+          to tell "nobody eligible" from "still loading". */}
+      {rows.length === 0 && (
+        <p className="text-xs text-muted-foreground mt-0.5">
+          No one is currently eligible and authorised for this service. Check service assignments.
+        </p>
+      )}
     </label>
   );
 }
@@ -229,10 +236,20 @@ function Item({ f, data, reload, focused }: any) {
     [person, setPerson] = useState(""),
     [esc, setEsc] = useState(""),
     [learning, setLearning] = useState(""),
+    [outcome, setOutcome] = useState(""),
+    [evidenceReference, setEvidenceReference] = useState(""),
+    [confirmed, setConfirmed] = useState(false),
     [busy, setBusy] = useState(false);
   async function send() {
     if (!note.trim())
       return toast.error("Enter the response or decision reason.");
+    // A05: a formal Submit needs a factual outcome, an evidence reference, and explicit
+    // confirmation -- enforced server-side too, but check here for a clear message up front.
+    if (decision === "Submit") {
+      if (!outcome.trim()) return toast.error("Record a factual outcome before submitting.");
+      if (!evidenceReference.trim()) return toast.error("Provide an evidence reference before submitting.");
+      if (!confirmed) return toast.error("Confirm the response is complete before submitting.");
+    }
     if (
       decision === "Publish" &&
       !window.confirm(
@@ -253,6 +270,9 @@ function Item({ f, data, reload, focused }: any) {
         version: f.version,
         escalation_id: esc,
         learning_id: learning,
+        outcome,
+        evidenceReference,
+        confirmed,
       });
       toast.success("Recorded");
       choose("");
@@ -343,6 +363,9 @@ function Item({ f, data, reload, focused }: any) {
             setPerson("");
             setDue("");
             setEsc("");
+            setOutcome("");
+            setEvidenceReference("");
+            setConfirmed(false);
           },
         )}
       {decision && (
@@ -397,6 +420,34 @@ function Item({ f, data, reload, focused }: any) {
               Approving the requested deadline of <b>{f.pending_extension_requested_due}</b>
               {f.pending_extension_note && <> — "{f.pending_extension_note}"</>}.
             </p>
+          )}
+          {decision === "Submit" && (
+            <>
+              <label>
+                Factual outcome
+                <textarea
+                  className={field}
+                  value={outcome}
+                  onChange={(e) => setOutcome(e.target.value)}
+                />
+              </label>
+              <label>
+                Evidence reference
+                <input
+                  className={field}
+                  value={evidenceReference}
+                  onChange={(e) => setEvidenceReference(e.target.value)}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-sm mt-1">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                I confirm this response is complete and ready to submit.
+              </label>
+            </>
           )}
           {decision === "Link learning" && (
             <>
