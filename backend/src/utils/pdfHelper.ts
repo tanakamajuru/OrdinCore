@@ -59,18 +59,22 @@ export function drawReportHeader(doc: typeof PDFDocument, title: string): number
     }
   }
 
-  // Report title – centred horizontally, below the masthead row
+  // Report title – centred horizontally, below the masthead row. PDF layout brief (1 Jan 2027):
+  // a fixed titleY+35 offset clipped into the title whenever it wrapped to two lines (a longer
+  // report name, e.g. "CONSOLIDATED PROVIDER WEEKLY ASSURANCE"), overlapping logo/tagline/divider.
+  // Measure the actual wrapped height at this font/size before placing the divider.
   const titleY = startY + logoH + 16;
-  doc.fontSize(22)
-     .font('Helvetica-Bold')
-     .fillColor(GOV_COLORS.NAVY)
-     .text(title.toUpperCase(), leftMargin, titleY, {
+  doc.fontSize(22).font('Helvetica-Bold');
+  const titleText = title.toUpperCase();
+  const titleHeight = doc.heightOfString(titleText, { width: contentWidth, align: 'center' });
+  doc.fillColor(GOV_COLORS.NAVY)
+     .text(titleText, leftMargin, titleY, {
        width: contentWidth,
        align: 'center'
      });
 
-  // Divider line – spans the full content width
-  const lineY = titleY + 35; // below the title
+  // Divider line – spans the full content width, positioned below the title's actual height
+  const lineY = titleY + titleHeight + 12;
   doc.moveTo(leftMargin, lineY)
      .lineTo(pageWidth - rightMargin, lineY)
      .stroke(GOV_COLORS.DIVIDER);
@@ -116,7 +120,24 @@ export const GOV_COLORS = {
   DIVIDER: '#D6E0EE',
   INK: '#001038',
   WARNING: '#92400E',
+  WARNING_SOFT: '#FEF3E2',
+  DANGER: '#B3261E',
+  DANGER_SOFT: '#FBEAE9',
+  SUCCESS: '#166534',
+  SUCCESS_SOFT: '#E8F5EC',
+  NEUTRAL_SOFT: '#F1F4FA',
 };
+
+// PDF layout brief (1 Jan 2027): a sign-off's conclusion ("Assured", "Assured with actions",
+// "Further evidence required", etc.) needs a colour that actually means something, not uniform
+// navy text -- readers should be able to tell severity at a glance, matching the approved mockup.
+export function govStatusColors(position: string): { fg: string; bg: string } {
+  const p = (position || '').toLowerCase();
+  if (p.includes('further evidence') || p.includes('not assured')) return { fg: GOV_COLORS.DANGER, bg: GOV_COLORS.DANGER_SOFT };
+  if (p.includes('with actions') || p.includes('with concerns')) return { fg: GOV_COLORS.WARNING, bg: GOV_COLORS.WARNING_SOFT };
+  if (p.includes('assured')) return { fg: GOV_COLORS.SUCCESS, bg: GOV_COLORS.SUCCESS_SOFT };
+  return { fg: GOV_COLORS.SUPPORT_TEXT, bg: GOV_COLORS.NEUTRAL_SOFT };
+}
 
 // This codebase has no embedded TTF font family in its PDFs — every existing exporter
 // (drawReportHeader, frozen-pdf.renderer, this file) uses PDFKit's built-in Helvetica/

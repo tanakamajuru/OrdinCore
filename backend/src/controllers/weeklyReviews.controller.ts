@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import PDFDocument from 'pdfkit';
 import { weeklyReviewsService } from '../services/weeklyReviews.service';
 import { query } from '../config/database';
-import { drawReportHeader } from '../utils/pdfHelper';
+import { drawReportHeader, govStatusColors, GOV_COLORS } from '../utils/pdfHelper';
 import logger from '../utils/logger';
 
 export class WeeklyReviewsController {
@@ -559,11 +559,16 @@ export class WeeklyReviewsController {
       const unresolvedByMatter = new Map<string, any>();
       for (const m of priorMatters || []) unresolvedByMatter.set(m.id, { ...m, week_ending: `before period (raised ${m.origin_week_ending})` });
       for (const wk of results) {
+        // PDF layout brief (1 Jan 2027): a week's header must never be left stranded at the
+        // bottom of a page, separated from its own content -- start a fresh page first if the
+        // header plus a reasonable first slice of content won't fit.
+        const minSpace = 140;
+        if (doc.y + minSpace > doc.page.height - (doc.page.margins as any).bottom) doc.addPage();
         doc.moveDown(0.6);
         if (!wk.signed) {
-          doc.font('Helvetica-Bold').fontSize(12).fillColor('#B3261E').text(`Week ending ${wk.week_ending} — no signed record`);
-          doc.font('Helvetica').fontSize(10).fillColor('#4A5876').text('Missing or unsigned week. Excluded from signed totals below.');
-          doc.fillColor('#001038');
+          doc.font('Helvetica-Bold').fontSize(12).fillColor(GOV_COLORS.DANGER).text(`Week ending ${wk.week_ending} — no signed record`);
+          doc.font('Helvetica').fontSize(10).fillColor(GOV_COLORS.SUPPORT_TEXT).text('Missing or unsigned week. Excluded from signed totals below.');
+          doc.fillColor(GOV_COLORS.INK);
           continue;
         }
         this.renderSignoffSection(doc, company.name, wk, true);
@@ -583,6 +588,17 @@ export class WeeklyReviewsController {
       }
       doc.moveDown(1).font('Helvetica').fontSize(8).fillColor('#4A5876')
         .text(`Generated ${new Date().toLocaleString('en-GB')} · OrdinCore governance record`);
+
+      // PDF layout brief: "Allow 1-4 weeks and longer history to flow across pages... add Page X
+      // of Y." bufferPages:true (set above) lets us go back and stamp every page now that the
+      // total count is known, without guessing it up front.
+      const pageRange = doc.bufferedPageRange();
+      for (let i = 0; i < pageRange.count; i++) {
+        doc.switchToPage(pageRange.start + i);
+        doc.font('Helvetica').fontSize(8).fillColor(GOV_COLORS.SUPPORT_TEXT)
+          .text(`Page ${i + 1} of ${pageRange.count}`, doc.page.margins.left, doc.page.height - doc.page.margins.bottom + 20,
+            { width: doc.page.width - doc.page.margins.left - doc.page.margins.right, align: 'center' });
+      }
       doc.end();
     } catch (err: unknown) {
       // H03: log the real server-side cause (stack, query params) for diagnosis, but only ever
@@ -595,34 +611,68 @@ export class WeeklyReviewsController {
   // Shared single-week rendering for both the single-record and consolidated PDFs, so the two
   // exports can never disagree on what a signed week's figures were (brief §6 export constraints).
   private renderSignoffSection(doc: any, companyName: string, signoff: any, compact = false) {
-    doc.font('Helvetica-Bold').fontSize(compact ? 12 : 13).fillColor('#005CF8')
-      .text(`Week ending ${signoff.week_ending} — ${signoff.position}`);
-    doc.font('Helvetica').fontSize(10).fillColor('#4A5876')
+    const leftMargin = doc.page.margins.left;
+    const contentWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+
+    // PDF layout brief (1 Jan 2027): "Give each week a separated header... Apply meaningful
+    // status colour with text." A shaded band (not just coloured text) makes each week's
+    // boundary and conclusion legible at a glance, matching the approved mockup.
+    const status = govStatusColors(signoff.position);
+    const headerTop = doc.y;
+    const headerHeight = compact ? 22 : 24;
+    doc.rect(leftMargin, headerTop, contentWidth, headerHeight).fill(status.bg);
+    doc.fillColor(GOV_COLORS.INK).font('Helvetica-Bold').fontSize(compact ? 12 : 13)
+      .text(`Week ending ${signoff.week_ending}`, leftMargin + 8, headerTop + 5, { width: contentWidth * 0.6, continued: false });
+    doc.fillColor(status.fg).font('Helvetica-Bold').fontSize(10)
+      .text(signoff.position || '', leftMargin, headerTop + 7, { width: contentWidth - 8, align: 'right' });
+    doc.y = headerTop + headerHeight + 6;
+    doc.fillColor(GOV_COLORS.INK);
+
+    doc.font('Helvetica').fontSize(10).fillColor(GOV_COLORS.SUPPORT_TEXT)
       .text(`${companyName || ''} · Signed ${new Date(signoff.acknowledged_at).toLocaleString('en-GB')} by ${signoff.acknowledged_by_name}`);
-    doc.fillColor('#001038').moveDown(0.3).fontSize(11).text(signoff.rationale || '');
+    doc.fillColor(GOV_COLORS.INK).moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Leadership rationale');
+    doc.font('Helvetica').fontSize(11).text(signoff.rationale || '', { width: contentWidth });
     // H05: the single-signoff PDF (governancePdf.service.ts) already states how many Director-
     // validated weekly reviews backed this sign-off; the consolidated export never carried that
     // reference across, leaving a reader unable to tell how thoroughly a given week was validated.
     const reviewCount = Array.isArray(signoff.validated_weekly_review_ids) ? signoff.validated_weekly_review_ids.length : 0;
     if (reviewCount) {
-      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#4A5876')
+      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor(GOV_COLORS.SUPPORT_TEXT)
         .text(`${reviewCount} Director-validated weekly review${reviewCount === 1 ? '' : 's'} were examined for this sign-off.`);
-      doc.fillColor('#001038');
+      doc.fillColor(GOV_COLORS.INK);
     }
+
+    // Evidence metrics as labelled blocks (brief: "Display frozen signals, open risks, open
+    // escalations and overdue actions as labelled blocks"), not one line of running text.
+    doc.moveDown(0.4);
     if (signoff.evidence_is_historical) {
       const ev = signoff.evidence_totals || {};
-      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#4A5876')
-        .text(`Frozen evidence at sign-off: ${ev.signals ?? 0} signals · ${ev.open_risks ?? 0} open risks · ${ev.open_escalations ?? 0} open escalations · ${ev.overdue_actions ?? 0} overdue actions`);
+      const metrics = [
+        { label: 'Signals', value: ev.signals ?? 0 },
+        { label: 'Open risks', value: ev.open_risks ?? 0 },
+        { label: 'Open escalations', value: ev.open_escalations ?? 0 },
+        { label: 'Overdue actions', value: ev.overdue_actions ?? 0 },
+      ];
+      const boxW = contentWidth / metrics.length - 6;
+      const boxTop = doc.y;
+      metrics.forEach((m, i) => {
+        const x = leftMargin + i * (boxW + 8);
+        doc.rect(x, boxTop, boxW, 34).fill(GOV_COLORS.NEUTRAL_SOFT);
+        doc.fillColor(GOV_COLORS.INK).font('Helvetica-Bold').fontSize(14).text(String(m.value), x + 6, boxTop + 4, { width: boxW - 12 });
+        doc.fillColor(GOV_COLORS.SUPPORT_TEXT).font('Helvetica').fontSize(8).text(m.label, x + 6, boxTop + 21, { width: boxW - 12 });
+      });
+      doc.y = boxTop + 34 + 8;
+      doc.fillColor(GOV_COLORS.INK);
     } else {
-      doc.moveDown(0.2).font('Helvetica-Oblique').fontSize(10).fillColor('#B3261E')
+      doc.font('Helvetica-Oblique').fontSize(10).fillColor(GOV_COLORS.DANGER)
         .text('Historical evidence unavailable for this record (signed before snapshots were captured).');
+      doc.fillColor(GOV_COLORS.INK);
     }
-    doc.fillColor('#001038');
     if ((signoff.related_matters || []).length) {
       // H06: stage here is read live at export time, not frozen at sign-off -- say so explicitly.
-      doc.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Associated assurance matters (current status, not frozen at sign-off):');
+      doc.moveDown(0.1).font('Helvetica-Bold').fontSize(10).text('Associated assurance matters (current status, not frozen at sign-off):');
       doc.font('Helvetica').fontSize(10);
-      signoff.related_matters.forEach((m: any) => doc.text(`  • ${m.house || 'Provider-wide'} · ${m.kind} · ${m.stage}${m.due ? ` · due ${m.due}` : ''}`));
+      signoff.related_matters.forEach((m: any) => doc.text(`  • ${m.house || 'Provider-wide'} · ${m.kind} · ${m.stage}${m.due ? ` · due ${m.due}` : ''}`, { width: contentWidth }));
     }
   }
 }
