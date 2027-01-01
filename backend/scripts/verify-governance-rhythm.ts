@@ -190,6 +190,17 @@ async function main() {
   assert(outcome.followUps.every((f: any) => f.owner_user_id && f.deadline), 'each follow-up retains owner and deadline');
   const materialRow = outcome.followUps.find((f: any) => f.kind === 'material_concern');
   assert(!!materialRow?.linked_signal_id, 'material concern created a real linked signal via the controlled signal library (P0)');
+  // --- G10: the caller gets back resolved names and navigation targets, not bare ids ---
+  assert(outcome.followUps.every((f: any) => !!f.owner_name), 'every follow-up resolves a real owner name, not just an id (G10)');
+  const localRow = outcome.followUps.find((f: any) => f.kind === 'local_followup');
+  assert(!!localRow?.linked_action_id && !!localRow?.linked_action_title, 'a local follow-up resolves its linked action id and title for direct navigation (G10)');
+
+  // --- G11: a completion on the due date itself (necessarily after midnight) must count as
+  // on time, not late -- compare calendar dates, never an instant-vs-instant check ---
+  const g11Report = await governanceRhythmService.reporting(companyId, house.id, outcome.action.due_date, outcome.action.due_date);
+  const g11Row = g11Report.occurrences.find((r: any) => r.id === created1.id);
+  assert(!!g11Row && g11Row.status === 'Completed', 'reporting() surfaces the completed occurrence for its own due period');
+  assert(g11Report.completed_late === 0, `a same-day completion is not counted as late (G11; completed_late=${g11Report.completed_late})`);
 
   // --- R03 replay guard: resubmitting against the now-Completed occurrence is rejected ---
   let replayBlocked = false;

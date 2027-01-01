@@ -501,7 +501,20 @@ export const governanceRhythmService = {
       if (pulse?.id) row.linked_signal_id = pulse.id;
     }
 
-    return { action: updated, followUps: followUpRows.map(f => f.row) };
+    // G10: the caller previously got back only the bare follow-up rows -- resolve real owner
+    // names and linked-action titles so the UI can show exactly what was created and where, with
+    // a direct navigation target, instead of a generic "recorded" toast.
+    const followUpsWithNames = await Promise.all(followUpRows.map(async ({ row }) => {
+      const ownerName = row.owner_user_id
+        ? (await query(`SELECT concat_ws(' ', first_name, last_name) AS name FROM users WHERE id=$1`, [row.owner_user_id])).rows[0]?.name
+        : null;
+      const linkedActionTitle = row.linked_action_id
+        ? (await query(`SELECT title FROM risk_actions WHERE id=$1`, [row.linked_action_id])).rows[0]?.title
+        : null;
+      return { ...row, owner_name: ownerName || null, linked_action_title: linkedActionTitle || null };
+    }));
+
+    return { action: updated, followUps: followUpsWithNames };
   },
 
   // Brief §8: role-based completion-rate reporting for a period.
@@ -519,7 +532,12 @@ export const governanceRhythmService = {
     )).rows;
     const eligible = rows.length;
     const completed = rows.filter(r => r.status === 'Completed').length;
-    const onTime = rows.filter(r => r.status === 'Completed' && r.completed_at && r.due_date && new Date(r.completed_at) <= new Date(r.due_date)).length;
+    // G11: completed_at is a timestamp, due_date is a date -- comparing them directly counted
+    // anything completed on the due date itself (necessarily after midnight) as late. Compare
+    // calendar dates only, on the provider's local (UK) day, never an instant-vs-instant check.
+    const onTime = rows.filter(r => r.status === 'Completed' && r.completed_at && r.due_date &&
+      new Date(r.completed_at).toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) <=
+      new Date(r.due_date).toLocaleDateString('en-CA', { timeZone: 'Europe/London' })).length;
     const outstanding = rows.filter(r => r.status !== 'Completed').length;
     return {
       period: { start: periodStart, end: periodEnd },

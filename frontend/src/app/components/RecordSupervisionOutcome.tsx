@@ -35,6 +35,9 @@ export function RecordSupervisionOutcome() {
   const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // G10: show exactly what was created (linked actions/signals, owners, deadlines) with direct
+  // navigation, instead of a generic toast immediately followed by leaving the page.
+  const [confirmation, setConfirmation] = useState<any>(null);
 
   const [outcome, setOutcome] = useState<"Completed" | "Partially completed" | "Postponed" | "Not completed" | "">("");
   const [completedDate, setCompletedDate] = useState("");
@@ -111,7 +114,7 @@ export function RecordSupervisionOutcome() {
 
     setSaving(true);
     try {
-      await apiClient.patch(`/governance-rhythm/occurrences/${actionId}/outcome`, {
+      const result: any = await apiClient.patch(`/governance-rhythm/occurrences/${actionId}/outcome`, {
         outcome,
         completedDate: isComplete ? completedDate : undefined,
         completedBy: isComplete ? completedBy : undefined,
@@ -130,7 +133,7 @@ export function RecordSupervisionOutcome() {
         })),
       });
       toast.success("Supervision outcome recorded.");
-      navigate("/my-work");
+      setConfirmation({ followUps: result.followUps || [] });
     } catch (e: any) {
       toast.error(e?.response?.data?.message || "Unable to save this outcome.");
     } finally {
@@ -158,6 +161,40 @@ export function RecordSupervisionOutcome() {
       setTakingOver(false);
     }
   };
+
+  if (confirmation) return (
+    <div className="max-w-2xl mx-auto p-6 space-y-6">
+      <Card className="border-2 border-success-border">
+        <CardContent className="p-5 space-y-3">
+          <h1 className="text-xl font-bold">Supervision outcome recorded</h1>
+          {confirmation.followUps.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No follow-up actions or signals were created.</p>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Follow-up created:</p>
+              {confirmation.followUps.map((f: any) => (
+                <div key={f.id} className="text-sm border rounded p-3 space-y-1">
+                  <p className="font-medium">{f.theme} {f.kind === "material_concern" ? "(material concern)" : "(local follow-up)"}</p>
+                  <p className="text-muted-foreground">Owner: {f.owner_name || "Unassigned"} · Deadline: {f.deadline ? new Date(f.deadline).toLocaleDateString("en-GB") : "—"}</p>
+                  {f.linked_action_id && (
+                    <button className="text-primary underline text-xs" onClick={() => navigate(`/my-actions?focus=${f.linked_action_id}`)}>
+                      View linked action: {f.linked_action_title || "Open"}
+                    </button>
+                  )}
+                  {f.linked_signal_id && (
+                    <button className="text-primary underline text-xs ml-3" onClick={() => navigate(`/signals/${f.linked_signal_id}`)}>
+                      View linked signal
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <Button onClick={() => navigate("/my-work")}>Back to My Work</Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
 
   if (loading) return <div className="p-6">Loading…</div>;
   if (!occurrence) return (
