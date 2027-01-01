@@ -573,10 +573,10 @@ export const governanceRhythmService = {
          LEFT JOIN houses h ON h.id = gs.house_id
          LEFT JOIN users u ON u.id = gs.paused_by
         WHERE gs.company_id=$1 AND gs.active=false AND gs.paused_at IS NOT NULL
-          AND gs.paused_at::date <= $3::date
-          AND ($4::uuid IS NULL OR gs.house_id=$4)
-          AND ($5::text IS NULL OR gs.activity_type=$5)`,
-      [companyId, periodStart, periodEnd, houseId, filters.activityType || null]
+          AND gs.paused_at::date <= $2::date
+          AND ($3::uuid IS NULL OR gs.house_id=$3)
+          AND ($4::text IS NULL OR gs.activity_type=$4)`,
+      [companyId, periodEnd, houseId, filters.activityType || null]
     )).rows;
 
     // G13: organisational challenges -- linked findings grouped by theme and service, so a
