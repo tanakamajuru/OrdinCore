@@ -49,6 +49,8 @@ async function main() {
   // Clean up any leftovers from a previous failed/partial run before starting a fresh one.
   await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN
     (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
+  await query(`DELETE FROM governance_occurrence_takeovers WHERE action_id IN
+    (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
   await query(`DELETE FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
   await query(`DELETE FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'`);
 
@@ -197,6 +199,7 @@ async function main() {
     await query(`DELETE FROM governance_pulses WHERE id=$1`, [materialRow.linked_signal_id]);
   }
   await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
+  await query(`DELETE FROM governance_occurrence_takeovers WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
   await query(`DELETE FROM risk_actions WHERE schedule_id=$1`, [schedule.id]);
   await query(`DELETE FROM governance_schedules WHERE id=$1`, [schedule.id]);
   console.log('Cleaned up test data.');
