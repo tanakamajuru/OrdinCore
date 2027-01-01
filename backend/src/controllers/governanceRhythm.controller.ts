@@ -9,7 +9,10 @@ export class GovernanceRhythmController {
         companyId: company_id, createdBy: user_id,
         activityType: req.body.activity_type, scopeType: req.body.scope_type,
         houseId: req.body.house_id, subjectUserId: req.body.subject_user_id || null,
-        title: req.body.title, frequencyDays: Number(req.body.frequency_days),
+        title: req.body.title,
+        recurrenceUnit: req.body.recurrence_unit || undefined,
+        recurrenceInterval: req.body.recurrence_interval != null ? Number(req.body.recurrence_interval) : undefined,
+        frequencyDays: req.body.frequency_days != null ? Number(req.body.frequency_days) : undefined,
         ownerUserId: req.body.owner_user_id, startDate: req.body.start_date,
       });
       res.json({ success: true, schedule: row });
@@ -25,7 +28,10 @@ export class GovernanceRhythmController {
         companyId: company_id, createdBy: user_id,
         activityType: req.body.activity_type, houseId: req.body.house_id,
         subjectUserIds: Array.isArray(req.body.subject_user_ids) ? req.body.subject_user_ids : [],
-        title: req.body.title, frequencyDays: Number(req.body.frequency_days),
+        title: req.body.title,
+        recurrenceUnit: req.body.recurrence_unit || undefined,
+        recurrenceInterval: req.body.recurrence_interval != null ? Number(req.body.recurrence_interval) : undefined,
+        frequencyDays: req.body.frequency_days != null ? Number(req.body.frequency_days) : undefined,
         ownerUserId: req.body.owner_user_id, startDate: req.body.start_date,
       });
       res.json({ success: true, ...result });

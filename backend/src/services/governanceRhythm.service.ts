@@ -66,11 +66,31 @@ async function assertBelongsToCompany(companyId: string, table: 'houses' | 'user
 // one-off corrective actions. Reuses risk_actions (via canonicalGovernanceActionService) as the
 // one authoritative occurrence record, per the brief's "no parallel task engine" instruction.
 
+export type RecurrenceUnit = 'days' | 'weeks' | 'months' | 'quarters';
+
 export type ScheduleInput = {
   companyId: string; createdBy: string; activityType: string; scopeType: 'person' | 'service';
-  houseId: string; subjectUserId?: string | null; title: string; frequencyDays: number;
+  houseId: string; subjectUserId?: string | null; title: string;
+  // G06: a genuinely calendar-based cycle (monthly/quarterly) must not drift the way a fixed day
+  // count does (e.g. "every 30 days" landing earlier each month). recurrenceUnit + interval is the
+  // provider-configured cycle; frequencyDays stays as the legacy 'days' case for callers that only
+  // ever dealt in days, and is now DERIVED from recurrenceInterval when recurrenceUnit='days'.
+  recurrenceUnit?: RecurrenceUnit; recurrenceInterval?: number; frequencyDays?: number;
   ownerUserId: string; startDate: string;
 };
+
+// Adds `interval` of `unit` to `date`, landing on a real calendar date -- a month/quarter add that
+// would overflow (31 Jan + 1 month) clamps to the target month's actual last day (28/29 Feb)
+// instead of JS Date's default "roll into March".
+export function addRecurrenceInterval(date: Date, unit: RecurrenceUnit, interval: number): Date {
+  if (unit === 'days') return new Date(date.getTime() + interval * 86400000);
+  if (unit === 'weeks') return new Date(date.getTime() + interval * 7 * 86400000);
+  const monthsToAdd = unit === 'quarters' ? interval * 3 : interval;
+  const targetMonthIndex = date.getMonth() + monthsToAdd;
+  const lastDayOfTargetMonth = new Date(date.getFullYear(), targetMonthIndex + 1, 0).getDate();
+  const day = Math.min(date.getDate(), lastDayOfTargetMonth);
+  return new Date(date.getFullYear(), targetMonthIndex, day, date.getHours(), date.getMinutes(), date.getSeconds());
+}
 
 export const governanceRhythmService = {
   async createSchedule(input: ScheduleInput) {
@@ -93,14 +113,24 @@ export const governanceRhythmService = {
     // be connected to the house this schedule runs against.
     await assertEligibleForHouse(input.companyId, input.subjectUserId, input.houseId, 'Subject');
     await assertEligibleForHouse(input.companyId, input.ownerUserId, input.houseId, 'Owner');
+
+    const recurrenceUnit: RecurrenceUnit = input.recurrenceUnit || 'days';
+    const recurrenceInterval = Number(input.recurrenceInterval ?? input.frequencyDays);
+    if (!recurrenceInterval || recurrenceInterval <= 0)
+      throw new Error('Recurrence interval must be a positive number.');
+    // frequency_days stays populated for 'days' schedules (old readers of that column still work
+    // unchanged); for a calendar-based unit it has no fixed day count, so it is left null and every
+    // date computation must go through recurrenceUnit/recurrenceInterval instead.
+    const frequencyDays = recurrenceUnit === 'days' ? recurrenceInterval : null;
+
     const row = (await query(
       `INSERT INTO governance_schedules
          (id, company_id, activity_type, scope_type, house_id, subject_user_id, title,
-          frequency_days, owner_user_id, start_date, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+          frequency_days, recurrence_unit, recurrence_interval, owner_user_id, start_date, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
       [uuidv4(), input.companyId, input.activityType, input.scopeType, input.houseId,
-       input.subjectUserId || null, input.title, input.frequencyDays, input.ownerUserId,
-       input.startDate, input.createdBy]
+       input.subjectUserId || null, input.title, frequencyDays, recurrenceUnit, recurrenceInterval,
+       input.ownerUserId, input.startDate, input.createdBy]
     )).rows[0];
     return row;
   },
@@ -157,7 +187,7 @@ export const governanceRhythmService = {
     return rows.map(r => ({
       ...r,
       next_occurrence_date: r.last_occurrence_period
-        ? new Date(new Date(r.last_occurrence_period).getTime() + r.frequency_days * 86400000).toISOString().slice(0, 10)
+        ? addRecurrenceInterval(new Date(r.last_occurrence_period), r.recurrence_unit, r.recurrence_interval).toISOString().slice(0, 10)
         : r.start_date,
     }));
   },
@@ -213,11 +243,14 @@ export const governanceRhythmService = {
       )).rows[0]?.last;
       // Generate up to a short lead time ahead of the due date (so staff can plan), never a whole
       // extra period ahead -- a bug here previously let a second sweep call generate the period
-      // AFTER the one just created, immediately, defeating "one occurrence per period".
-      const leadDays = Math.min(7, s.frequency_days);
+      // AFTER the one just created, immediately, defeating "one occurrence per period". The
+      // approximate period length only needs to tell "shorter than a week" apart from "a week or
+      // more" -- weeks/months/quarters are always >= 7 days, so only a 'days' unit can be shorter.
+      const approxPeriodDays = s.recurrence_unit === 'days' ? s.recurrence_interval : 7;
+      const leadDays = Math.min(7, approxPeriodDays);
       const horizon = Date.now() + leadDays * 86400000;
       let nextPeriod = lastPeriod
-        ? new Date(new Date(lastPeriod).getTime() + s.frequency_days * 86400000)
+        ? addRecurrenceInterval(new Date(lastPeriod), s.recurrence_unit, s.recurrence_interval)
         : new Date(s.start_date);
 
       while (nextPeriod.getTime() <= horizon) {
@@ -256,7 +289,7 @@ export const governanceRhythmService = {
         if (action && !action.__replayed)
           created.push({ ...action, activity_type: 'recurring_governance', schedule_id: s.id, occurrence_period: period });
 
-        nextPeriod = new Date(nextPeriod.getTime() + s.frequency_days * 86400000);
+        nextPeriod = addRecurrenceInterval(nextPeriod, s.recurrence_unit, s.recurrence_interval);
       }
     }
     return created;

@@ -19,9 +19,22 @@ const ACTIVITY_TYPES = [
   { value: "safety_audit", label: "Safety audit" },
 ];
 
+const RECURRENCE_UNITS = [
+  { value: "days", label: "Days" },
+  { value: "weeks", label: "Weeks" },
+  { value: "months", label: "Months" },
+  { value: "quarters", label: "Quarters" },
+];
+const recurrenceLabel = (unit: string, interval: number) => {
+  const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? "" : "s"}`;
+  if (unit === "quarters") return `every ${plural(interval, "quarter")}`;
+  return `every ${plural(interval, unit === "days" ? "day" : unit.replace(/s$/, ""))}`;
+};
+
 type Schedule = {
   id: string; activity_type: string; scope_type: string; house_id: string; subject_user_id: string | null;
-  title: string; frequency_days: number; owner_user_id: string; start_date: string; active: boolean; paused_reason?: string | null;
+  title: string; frequency_days: number | null; recurrence_unit: string; recurrence_interval: number;
+  owner_user_id: string; start_date: string; active: boolean; paused_reason?: string | null;
   house_name?: string; subject_name?: string; owner_name?: string; next_occurrence_date?: string;
 };
 
@@ -38,7 +51,8 @@ export function GovernanceRhythmSchedules() {
   const [houseId, setHouseId] = useState("");
   const [subjectUserId, setSubjectUserId] = useState("");
   const [title, setTitle] = useState("");
-  const [frequencyDays, setFrequencyDays] = useState(28);
+  const [recurrenceUnit, setRecurrenceUnit] = useState<"days" | "weeks" | "months" | "quarters">("days");
+  const [recurrenceInterval, setRecurrenceInterval] = useState(28);
   const [ownerUserId, setOwnerUserId] = useState("");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [transferTarget, setTransferTarget] = useState<Record<string, string>>({});
@@ -96,14 +110,15 @@ export function GovernanceRhythmSchedules() {
     if (!houseId) return toast.error("Choose a service.");
     if (scopeType === "person" && !subjectUserId) return toast.error("Choose a subject for a person-scoped schedule.");
     if (!ownerUserId) return toast.error("Choose who owns this schedule's occurrences.");
-    if (!frequencyDays || frequencyDays <= 0) return toast.error("Frequency must be a positive number of days.");
+    if (!recurrenceInterval || recurrenceInterval <= 0) return toast.error("Recurrence interval must be a positive number.");
 
     setCreating(true);
     try {
       await apiClient.post("/governance-rhythm/schedules", {
         activity_type: activityType, scope_type: scopeType, house_id: houseId,
         subject_user_id: scopeType === "person" ? subjectUserId : null,
-        title: title.trim(), frequency_days: Number(frequencyDays), owner_user_id: ownerUserId, start_date: startDate,
+        title: title.trim(), recurrence_unit: recurrenceUnit, recurrence_interval: Number(recurrenceInterval),
+        owner_user_id: ownerUserId, start_date: startDate,
       });
       setTitle(""); setSubjectUserId("");
       toast.success("Schedule created. It will generate its first occurrence on the next daily sweep.");
@@ -124,7 +139,8 @@ export function GovernanceRhythmSchedules() {
     try {
       const { data }: any = await apiClient.post("/governance-rhythm/schedules/bulk-person", {
         activity_type: activityType, house_id: houseId, subject_user_ids: bulkSubjects,
-        title: title.trim(), frequency_days: Number(frequencyDays), owner_user_id: ownerUserId, start_date: startDate,
+        title: title.trim(), recurrence_unit: recurrenceUnit, recurrence_interval: Number(recurrenceInterval),
+        owner_user_id: ownerUserId, start_date: startDate,
       });
       if (data.failed?.length) toast.error(`${data.failed.length} could not be created: ${data.failed.map((f: any) => f.message).join("; ")}`);
       if (data.created?.length) toast.success(`Created ${data.created.length} schedule(s), one per person.`);
@@ -225,8 +241,14 @@ export function GovernanceRhythmSchedules() {
               <option value="">Owner…</option>
               {staff.map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
             </select>
-            <input type="number" min={1} value={frequencyDays} onChange={e => setFrequencyDays(Number(e.target.value))}
-              className="p-3 bg-muted border border-input rounded" placeholder="Frequency (days)" />
+            <div className="flex gap-2">
+              <input type="number" min={1} value={recurrenceInterval} onChange={e => setRecurrenceInterval(Number(e.target.value))}
+                className="w-1/2 p-3 bg-muted border border-input rounded" placeholder="Every…" />
+              <select value={recurrenceUnit} onChange={e => setRecurrenceUnit(e.target.value as any)}
+                className="w-1/2 p-3 bg-muted border border-input rounded">
+                {RECURRENCE_UNITS.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
+              </select>
+            </div>
             <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
               className="p-3 bg-muted border border-input rounded" />
           </div>
@@ -337,7 +359,7 @@ export function GovernanceRhythmSchedules() {
                   {s.house_name && <> · {s.house_name}</>}
                   {s.subject_name && s.scope_type === "person" && <> · {s.subject_name}</>}
                   {s.owner_name && <> · Owner: {s.owner_name}</>}
-                  {" "}· every {s.frequency_days} days
+                  {" "}· {recurrenceLabel(s.recurrence_unit || "days", s.recurrence_interval ?? s.frequency_days ?? 0)}
                   {s.next_occurrence_date && <> · next due {new Date(s.next_occurrence_date).toLocaleDateString("en-GB")}</>}
                   {" "}· {s.active ? "Active" : `Paused${s.paused_reason ? `: ${s.paused_reason}` : ""}`}
                 </p>
