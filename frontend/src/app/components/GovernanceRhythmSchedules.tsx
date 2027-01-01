@@ -67,6 +67,32 @@ export function GovernanceRhythmSchedules() {
   const [report, setReport] = useState<any>(null);
   const [reportLoading, setReportLoading] = useState(false);
 
+  // G07: a dedicated read-only history view -- every occurrence (not a period-bound summary),
+  // with its evidence and follow-ups, newest first.
+  const [historyScheduleId, setHistoryScheduleId] = useState("");
+  const [historyHouseId, setHistoryHouseId] = useState("");
+  const [historyActivityType, setHistoryActivityType] = useState("");
+  const [historyOutcome, setHistoryOutcome] = useState("");
+  const [history, setHistory] = useState<any[] | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const runHistory = async () => {
+    setHistoryLoading(true);
+    try {
+      const params: Record<string, string> = {};
+      if (historyScheduleId) params.schedule_id = historyScheduleId;
+      if (historyHouseId) params.house_id = historyHouseId;
+      if (historyActivityType) params.activity_type = historyActivityType;
+      if (historyOutcome) params.outcome = historyOutcome;
+      const res: any = await apiClient.get("/governance-rhythm/occurrences", { params });
+      setHistory((res?.data?.occurrences ?? res?.occurrences) || []);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || "Unable to load occurrence history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   const runReport = async () => {
     if (!periodStart || !periodEnd) return toast.error("Choose a start and end date.");
     setReportLoading(true);
@@ -340,6 +366,76 @@ export function GovernanceRhythmSchedules() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-5 space-y-3">
+          <p className="text-sm font-bold">Occurrence history</p>
+          <p className="text-xs text-muted-foreground">Every completed, missed, postponed or partially-completed occurrence, with its evidence and follow-ups — not bound to a reporting period.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <select value={historyScheduleId} onChange={e => setHistoryScheduleId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All schedules</option>
+              {schedules.map(s => <option key={s.id} value={s.id}>{s.title}{s.house_name ? ` · ${s.house_name}` : ""}</option>)}
+            </select>
+            <select value={historyHouseId} onChange={e => setHistoryHouseId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All services</option>
+              {houses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <select value={historyActivityType} onChange={e => setHistoryActivityType(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All activity types</option>
+              {ACTIVITY_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+            <select value={historyOutcome} onChange={e => setHistoryOutcome(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All outcomes</option>
+              <option value="Completed">Completed</option>
+              <option value="Partially completed">Partially completed</option>
+              <option value="Postponed">Postponed</option>
+              <option value="Not completed">Not completed</option>
+            </select>
+          </div>
+          <Button onClick={runHistory} disabled={historyLoading}>{historyLoading ? "Loading…" : "Load history"}</Button>
+
+          {history && (
+            <div className="border border-input rounded divide-y">
+              {history.length === 0 && <p className="p-3 text-xs text-muted-foreground">No occurrences match this filter.</p>}
+              {history.map((o: any) => (
+                <details key={o.id} className="p-3 text-xs">
+                  <summary className="cursor-pointer flex items-center justify-between gap-2">
+                    <span>{o.title}{o.house_name ? ` · ${o.house_name}` : ""}{o.subject_name ? ` · ${o.subject_name}` : ""} · due {new Date(o.due_date).toLocaleDateString("en-GB")}</span>
+                    <span className={o.status === "Completed" ? "text-green-600" : "text-amber-600"}>
+                      {o.status === "Completed" ? (o.supervision_outcome || "Completed") : (o.supervision_outcome || "Outstanding")}
+                    </span>
+                  </summary>
+                  <div className="mt-2 space-y-1 text-muted-foreground">
+                    {o.status === "Completed" ? (
+                      <>
+                        {o.completed_at && <p>Completed {new Date(o.completed_at).toLocaleDateString("en-GB")}{o.performed_by_name ? ` by ${o.performed_by_name}` : ""}</p>}
+                        {o.evidence_reference && <p>Evidence reference: {o.evidence_reference}</p>}
+                        {o.completion_evidence && <p>Evidence summary: {o.completion_evidence}</p>}
+                      </>
+                    ) : (
+                      <>
+                        {o.incomplete_reason && <p>Reason: {o.incomplete_reason}</p>}
+                        {o.rearranged_date && <p>Rearranged to {new Date(o.rearranged_date).toLocaleDateString("en-GB")}</p>}
+                        {o.recovery_owner_name && <p>Recovery owner: {o.recovery_owner_name}</p>}
+                      </>
+                    )}
+                    {o.follow_ups?.length > 0 && (
+                      <div className="pt-1">
+                        <p className="font-medium text-foreground">Follow-ups:</p>
+                        {o.follow_ups.map((f: any) => (
+                          <p key={f.id}>• {f.theme} — {f.kind === "material_concern" ? "Material concern" : "Local follow-up"} · {f.owner_name}{f.deadline ? ` · due ${new Date(f.deadline).toLocaleDateString("en-GB")}` : ""}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              ))}
             </div>
           )}
         </CardContent>

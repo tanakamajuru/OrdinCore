@@ -42,4 +42,8 @@ router.get('/reporting', requireAuth, requireTenant,
   requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'),
   governanceRhythmController.reporting.bind(governanceRhythmController));
 
+router.get('/occurrences', requireAuth, requireTenant,
+  requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'),
+  governanceRhythmController.occurrenceHistory.bind(governanceRhythmController));
+
 export default router;

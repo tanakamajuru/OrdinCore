@@ -118,6 +118,23 @@ export class GovernanceRhythmController {
       res.status(400).json({ success: false, message: e.message });
     }
   }
+
+  // G07: dedicated read-only occurrence history (not an aggregate summary) -- every occurrence
+  // for a schedule/service with its evidence and follow-ups.
+  async occurrenceHistory(req: Request, res: Response) {
+    const { company_id } = (req as any).user;
+    try {
+      const { house_id, schedule_id, activity_type, outcome, period_start, period_end } = req.query as Record<string, string>;
+      const rows = await governanceRhythmService.occurrenceHistory(company_id, {
+        houseId: house_id || null, scheduleId: schedule_id || null,
+        activityType: activity_type || null, outcome: outcome || null,
+        periodStart: period_start || null, periodEnd: period_end || null,
+      });
+      res.json({ success: true, occurrences: rows });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
 }
 
 export const governanceRhythmController = new GovernanceRhythmController();

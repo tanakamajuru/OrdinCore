@@ -643,4 +643,52 @@ export const governanceRhythmService = {
       occurrences: rows,
     };
   },
+
+  // G07: a complete, dedicated read-only history of occurrences (not just the aggregate
+  // reporting() summary) -- every completed/missed/postponed/partial occurrence for a schedule or
+  // service, its evidence, and its follow-ups, newest first. No date range required (the brief
+  // asks for "a complete historical occurrence view", not a period-bounded report); an optional
+  // range narrows it for a long-lived schedule.
+  async occurrenceHistory(companyId: string, filters: {
+    houseId?: string | null; scheduleId?: string | null; activityType?: string | null;
+    outcome?: string | null; periodStart?: string | null; periodEnd?: string | null;
+  } = {}) {
+    const rows = (await query(
+      `SELECT ra.id, ra.house_id, ra.schedule_id, ra.occurrence_period, ra.due_date::text AS due_date,
+              ra.supervision_outcome, ra.status, ra.completed_at, ra.completed_by, ra.performed_by_name,
+              ra.evidence_reference, ra.completion_evidence, ra.incomplete_reason, ra.rearranged_date,
+              ra.recovery_owner_id,
+              gs.activity_type, gs.title, gs.scope_type,
+              h.name AS house_name,
+              COALESCE(NULLIF(TRIM(su.first_name||' '||su.last_name),''),NULL) AS subject_name,
+              COALESCE(NULLIF(TRIM(ro.first_name||' '||ro.last_name),''),NULL) AS recovery_owner_name,
+              COALESCE(
+                (SELECT json_agg(json_build_object(
+                   'id', f.id, 'kind', f.kind, 'theme', f.theme, 'concern_text', f.concern_text,
+                   'next_step', f.next_step, 'deadline', f.deadline, 'linked_action_id', f.linked_action_id,
+                   'owner_name', COALESCE(NULLIF(TRIM(fu.first_name||' '||fu.last_name),''),'Unassigned')
+                 ) ORDER BY f.created_at)
+                 FROM governance_occurrence_followups f
+                 LEFT JOIN users fu ON fu.id = f.owner_user_id
+                 WHERE f.action_id = ra.id),
+                '[]'
+              ) AS follow_ups
+         FROM risk_actions ra
+         JOIN governance_schedules gs ON gs.id = ra.schedule_id
+         LEFT JOIN houses h ON h.id = ra.house_id
+         LEFT JOIN users su ON su.id = gs.subject_user_id
+         LEFT JOIN users ro ON ro.id = ra.recovery_owner_id
+        WHERE ra.company_id=$1 AND ra.activity_type='recurring_governance'
+          AND ($2::uuid IS NULL OR ra.house_id=$2)
+          AND ($3::uuid IS NULL OR ra.schedule_id=$3)
+          AND ($4::text IS NULL OR gs.activity_type=$4)
+          AND ($5::text IS NULL OR COALESCE(ra.supervision_outcome, CASE WHEN ra.status='Completed' THEN 'Completed' END)=$5)
+          AND ($6::date IS NULL OR ra.due_date >= $6::date)
+          AND ($7::date IS NULL OR ra.due_date <= $7::date)
+        ORDER BY ra.due_date DESC`,
+      [companyId, filters.houseId || null, filters.scheduleId || null, filters.activityType || null,
+       filters.outcome || null, filters.periodStart || null, filters.periodEnd || null]
+    )).rows;
+    return rows;
+  },
 };
