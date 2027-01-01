@@ -76,6 +76,13 @@ export const governanceRhythmService = {
   async createSchedule(input: ScheduleInput) {
     if (input.scopeType === 'person' && !input.subjectUserId)
       throw new Error('A person-scoped schedule requires a subject.');
+    // G17: "service" scope generates ONE shared occurrence per period -- correct for a group
+    // activity (team meeting/audit) but wrong for supervision/appraisal, which is inherently
+    // per-individual. A service-scoped supervision schedule would silently credit a whole house's
+    // supervision from one person's completion. Individual activities must bulk-create one
+    // schedule per eligible staff member instead (see bulkCreatePersonSchedules below).
+    if (input.scopeType === 'service' && ['supervision', 'appraisal'].includes(input.activityType))
+      throw new Error('Supervision and appraisal are per-individual activities -- choose one person, or bulk-create a schedule for each eligible staff member.');
     // P0: validate every referenced house/user genuinely belongs to this tenant before saving --
     // the route-level role check only confirms the caller's own role, not that the house/owner/
     // subject ids in the request body are real records of this company.
@@ -96,6 +103,26 @@ export const governanceRhythmService = {
        input.startDate, input.createdBy]
     )).rows[0];
     return row;
+  },
+
+  // G17: the correct way to cover "everyone" for an inherently per-individual activity --
+  // one real schedule per subject, each producing its own occurrence and its own completion
+  // record, rather than one shared occurrence that one person's completion would wrongly close
+  // out for the whole house.
+  async bulkCreatePersonSchedules(input: Omit<ScheduleInput, 'scopeType' | 'subjectUserId'> & { subjectUserIds: string[] }) {
+    if (!Array.isArray(input.subjectUserIds) || !input.subjectUserIds.length)
+      throw new Error('Choose at least one eligible staff member.');
+    const created: any[] = [];
+    const failed: { subjectUserId: string; message: string }[] = [];
+    for (const subjectUserId of input.subjectUserIds) {
+      try {
+        const row = await this.createSchedule({ ...input, scopeType: 'person', subjectUserId });
+        created.push(row);
+      } catch (e: any) {
+        failed.push({ subjectUserId, message: e.message });
+      }
+    }
+    return { created, failed };
   },
 
   async pauseSchedule(companyId: string, scheduleId: string, actorId: string, reason: string) {

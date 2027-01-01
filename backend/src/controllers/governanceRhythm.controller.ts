@@ -18,6 +18,22 @@ export class GovernanceRhythmController {
     }
   }
 
+  async bulkCreatePersonSchedules(req: Request, res: Response) {
+    const { company_id, user_id } = (req as any).user;
+    try {
+      const result = await governanceRhythmService.bulkCreatePersonSchedules({
+        companyId: company_id, createdBy: user_id,
+        activityType: req.body.activity_type, houseId: req.body.house_id,
+        subjectUserIds: Array.isArray(req.body.subject_user_ids) ? req.body.subject_user_ids : [],
+        title: req.body.title, frequencyDays: Number(req.body.frequency_days),
+        ownerUserId: req.body.owner_user_id, startDate: req.body.start_date,
+      });
+      res.json({ success: true, ...result });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
   async listSchedules(req: Request, res: Response) {
     const { company_id } = (req as any).user;
     try {

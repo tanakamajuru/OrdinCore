@@ -42,6 +42,7 @@ export function GovernanceRhythmSchedules() {
   const [ownerUserId, setOwnerUserId] = useState("");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [transferTarget, setTransferTarget] = useState<Record<string, string>>({});
+  const [bulkSubjects, setBulkSubjects] = useState<string[]>([]);
 
   const monthStart = new Date(); monthStart.setDate(1);
   const [reportHouseId, setReportHouseId] = useState("");
@@ -80,6 +81,9 @@ export function GovernanceRhythmSchedules() {
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (["supervision", "appraisal"].includes(activityType) && scopeType === "service") setScopeType("person");
+  }, [activityType]);
 
   const createSchedule = async () => {
     if (!title.trim()) return toast.error("Give this schedule a title.");
@@ -100,6 +104,28 @@ export function GovernanceRhythmSchedules() {
       await load();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || e?.message || "Unable to create this schedule.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const bulkCreate = async () => {
+    if (!title.trim()) return toast.error("Give these schedules a title.");
+    if (!houseId) return toast.error("Choose a service.");
+    if (!ownerUserId) return toast.error("Choose who owns these schedules' occurrences.");
+    if (!bulkSubjects.length) return toast.error("Select at least one eligible staff member.");
+    setCreating(true);
+    try {
+      const { data }: any = await apiClient.post("/governance-rhythm/schedules/bulk-person", {
+        activity_type: activityType, house_id: houseId, subject_user_ids: bulkSubjects,
+        title: title.trim(), frequency_days: Number(frequencyDays), owner_user_id: ownerUserId, start_date: startDate,
+      });
+      if (data.failed?.length) toast.error(`${data.failed.length} could not be created: ${data.failed.map((f: any) => f.message).join("; ")}`);
+      if (data.created?.length) toast.success(`Created ${data.created.length} schedule(s), one per person.`);
+      setTitle(""); setBulkSubjects([]);
+      await load();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e?.message || "Unable to bulk-create these schedules.");
     } finally {
       setCreating(false);
     }
@@ -153,15 +179,19 @@ export function GovernanceRhythmSchedules() {
             <select value={activityType} onChange={e => setActivityType(e.target.value)} className="p-3 bg-muted border border-input rounded">
               {ACTIVITY_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
+            {/* G17: supervision/appraisal are inherently per-individual -- "Whole service activity"
+                generates ONE shared occurrence per period, which would wrongly credit a whole
+                house's supervision from a single person's completion. Only offered for group
+                activities (meetings/audits); individual activities bulk-create instead below. */}
             <select value={scopeType} onChange={e => setScopeType(e.target.value as any)} className="p-3 bg-muted border border-input rounded">
               <option value="person">One person</option>
-              <option value="service">Everyone in the house</option>
+              {!["supervision", "appraisal"].includes(activityType) && <option value="service">Whole service activity</option>}
             </select>
           </div>
           <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title (e.g. 'Monthly supervision — J. Smith')"
             className="w-full p-3 bg-muted border border-input rounded" />
           <div className="grid grid-cols-2 gap-3">
-            <select value={houseId} onChange={e => setHouseId(e.target.value)} className="p-3 bg-muted border border-input rounded">
+            <select value={houseId} onChange={e => { setHouseId(e.target.value); setBulkSubjects([]); }} className="p-3 bg-muted border border-input rounded">
               <option value="">Which house/service?…</option>
               {houses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
@@ -172,6 +202,18 @@ export function GovernanceRhythmSchedules() {
               </select>
             ) : <div />}
           </div>
+          {["supervision", "appraisal"].includes(activityType) && (
+            <div className="border border-dashed border-input rounded p-3 space-y-2">
+              <p className="text-xs font-medium">Or bulk-create one schedule per eligible staff member</p>
+              <select multiple value={bulkSubjects} onChange={e => setBulkSubjects(Array.from(e.target.selectedOptions).map(o => o.value))}
+                className="w-full p-2 bg-muted border border-input rounded text-sm h-28">
+                {staff.map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+              </select>
+              <Button type="button" variant="outline" size="sm" onClick={bulkCreate} disabled={creating}>
+                Bulk-create for {bulkSubjects.length} selected
+              </Button>
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-3">
             <select value={ownerUserId} onChange={e => setOwnerUserId(e.target.value)} className="p-3 bg-muted border border-input rounded">
               <option value="">Owner…</option>

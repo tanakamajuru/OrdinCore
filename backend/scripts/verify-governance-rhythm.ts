@@ -55,13 +55,33 @@ async function main() {
   await query(`DELETE FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
   await query(`DELETE FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'`);
 
+  // --- G17: supervision/appraisal are per-individual -- "service" scope must be rejected ---
+  let serviceScopedSupervisionBlocked = false;
+  try {
+    await governanceRhythmService.createSchedule({
+      companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'service',
+      houseId: house.id, title: `TEST verify-governance-rhythm service-scoped supervision ${Date.now()}`,
+      frequencyDays: 28, ownerUserId: rm.id, startDate: new Date().toISOString().slice(0, 10),
+    });
+  } catch { serviceScopedSupervisionBlocked = true; }
+  assert(serviceScopedSupervisionBlocked, 'a service-scoped supervision schedule is rejected -- it must be per-individual (G17)');
+
   // --- T01 Navigation / T03 Recurrence (idempotent generation) ---
   const schedule = await governanceRhythmService.createSchedule({
-    companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'service',
+    companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'person', subjectUserId: rm.id,
     houseId: house.id, title: `TEST verify-governance-rhythm ${Date.now()}`,
     frequencyDays: 28, ownerUserId: rm.id, startDate: new Date().toISOString().slice(0, 10),
   });
   assert(schedule?.id, 'schedule created');
+
+  // --- G17: bulk-create makes one real schedule per subject, not one shared occurrence ---
+  const bulkResult = await governanceRhythmService.bulkCreatePersonSchedules({
+    companyId, createdBy: rm.id, activityType: 'supervision', houseId: house.id,
+    subjectUserIds: [rm.id], title: `TEST verify-governance-rhythm bulk ${Date.now()}`,
+    frequencyDays: 28, ownerUserId: rm.id, startDate: new Date().toISOString().slice(0, 10),
+  });
+  assert(bulkResult.created.length === 1 && bulkResult.created[0].scope_type === 'person' && bulkResult.created[0].subject_user_id === rm.id,
+    'bulkCreatePersonSchedules creates one real person-scoped schedule per subject (G17)');
 
   const firstRun = await governanceRhythmService.generateOccurrences(companyId);
   const created1 = firstRun.find(a => a.schedule_id === schedule.id);
@@ -237,11 +257,13 @@ async function main() {
     await query(`DELETE FROM threshold_events WHERE pulse_id=$1`, [materialRow.linked_signal_id]);
     await query(`DELETE FROM governance_pulses WHERE id=$1`, [materialRow.linked_signal_id]);
   }
-  await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
-  await query(`DELETE FROM governance_occurrence_takeovers WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
-  await query(`DELETE FROM governance_schedule_transfers WHERE schedule_id=$1`, [schedule.id]);
-  await query(`DELETE FROM risk_actions WHERE schedule_id=$1`, [schedule.id]);
-  await query(`DELETE FROM governance_schedules WHERE id=$1`, [schedule.id]);
+  await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN
+    (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
+  await query(`DELETE FROM governance_occurrence_takeovers WHERE action_id IN
+    (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
+  await query(`DELETE FROM governance_schedule_transfers WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
+  await query(`DELETE FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
+  await query(`DELETE FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'`);
   console.log('Cleaned up test data.');
   console.log('\nAll checks passed.');
   process.exit(0);
