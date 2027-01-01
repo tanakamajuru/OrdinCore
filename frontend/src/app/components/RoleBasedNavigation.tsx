@@ -66,6 +66,7 @@ export function RoleBasedNavigation() {
           { path: "/super-admin/users", label: "Users", icon: Users },
           { path: "/governance-config", label: "Governance Config", icon: ClipboardList },
           { path: "/super-admin/pilot-feedback", label: "Pilot Feedback", icon: ClipboardList },
+          { path: "/super-admin/pilot-applications", label: "Pilot Applications", icon: ClipboardList },
         ];
       case "ADMIN":
         // Provider administration is the Organisation Admin workspace (/admin). Legacy admin-*

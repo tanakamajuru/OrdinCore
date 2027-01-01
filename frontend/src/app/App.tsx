@@ -54,6 +54,7 @@ import AdminSettings from "./components/AdminSettings";
 import { AdminLayout } from "./components/AdminLayout";
 import SuperAdminDashboard from "./components/SuperAdminDashboard";
 import PilotFeedbackInbox from "./components/PilotFeedbackInbox";
+import PilotApplicationsRegister from "./components/PilotApplicationsRegister";
 import { ComputationalEngines } from "./components/ComputationalEngines";
 import { PulseHistory } from "./components/PulseHistory";
 import { MyActions } from "./components/MyActions";
@@ -219,6 +220,11 @@ export default function App() {
           <Route path="/super-admin/pilot-feedback" element={
             <SuperAdminRoute>
               <PilotFeedbackInbox />
+            </SuperAdminRoute>
+          } />
+          <Route path="/super-admin/pilot-applications" element={
+            <SuperAdminRoute>
+              <PilotApplicationsRegister />
             </SuperAdminRoute>
           } />
           <Route path="/admin" element={

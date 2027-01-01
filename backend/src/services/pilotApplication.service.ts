@@ -121,7 +121,7 @@ export const pilotApplicationService = {
     const rows = (await query(
       `SELECT a.*,
               COALESCE(json_agg(json_build_object(
-                'kind', n.kind, 'to_email', n.to_email, 'status', n.status,
+                'id', n.id, 'kind', n.kind, 'to_email', n.to_email, 'status', n.status,
                 'attempts', n.attempts, 'last_error', n.last_error, 'sent_at', n.sent_at
               ) ORDER BY n.created_at) FILTER (WHERE n.id IS NOT NULL), '[]') AS notifications
          FROM pilot_applications a
