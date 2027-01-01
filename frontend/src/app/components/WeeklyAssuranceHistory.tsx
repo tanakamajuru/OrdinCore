@@ -130,10 +130,25 @@ export function WeeklyAssuranceHistory() {
               </p>
             )}
             {detail.evidence_is_historical ? (
-              <p className="text-xs text-muted-foreground">
-                Frozen evidence: {detail.evidence_totals?.signals ?? 0} signals · {detail.evidence_totals?.open_risks ?? 0} risks ·{" "}
-                {detail.evidence_totals?.open_escalations ?? 0} escalations · {detail.evidence_totals?.overdue_actions ?? 0} overdue actions
-              </p>
+              <>
+                <p className="text-xs text-muted-foreground">
+                  Frozen evidence: {detail.evidence_totals?.signals ?? 0} signals · {detail.evidence_totals?.open_risks ?? 0} risks ·{" "}
+                  {detail.evidence_totals?.open_escalations ?? 0} escalations · {detail.evidence_totals?.overdue_actions ?? 0} overdue actions
+                </p>
+                {/* G15: Governance Rhythm's completion figures for this week, frozen at sign-off
+                    alongside the other evidence above -- not recalculated from today's data. */}
+                {detail.evidence_totals?.governance_rhythm && (
+                  <p className="text-xs text-muted-foreground">
+                    Governance Rhythm: {detail.evidence_totals.governance_rhythm.completed_due_occurrences}/
+                    {detail.evidence_totals.governance_rhythm.eligible_due_occurrences} recurring activities completed
+                    {detail.evidence_totals.governance_rhythm.completion_rate != null
+                      ? ` (${Math.round(detail.evidence_totals.governance_rhythm.completion_rate * 100)}%)`
+                      : ""}
+                    {detail.evidence_totals.governance_rhythm.recurring_themes?.length > 0 &&
+                      ` · ${detail.evidence_totals.governance_rhythm.recurring_themes.length} recurring theme(s) raised`}
+                  </p>
+                )}
+              </>
             ) : (
               <p className="text-xs text-warning-ink">Historical evidence unavailable for this record (signed before snapshots were captured).</p>
             )}

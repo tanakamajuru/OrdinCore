@@ -4,6 +4,7 @@ import { normalizeWeekEnding, normalizeWeekEndingSafe, formatWeekEndingUK } from
 import { assertIndependent } from '../utils/separationOfDuties';
 import { v4 as uuidv4 } from 'uuid';
 import { trajectoryForRisk } from './trajectory.service';
+import { governanceRhythmService } from './governanceRhythm.service';
 import { aiService } from './ai.service';
 import logger from '../utils/logger';
 
@@ -1243,10 +1244,33 @@ export class WeeklyReviewsService {
          (SELECT COUNT(*) FROM canonical_action_state_v a WHERE a.company_id=$1 AND a.effectiveness_outcome='Too Early To Assess')::int AS eff_too_early`,
       [company_id, week_ending]
     )).rows[0] || {};
+    // G15: Governance Rhythm's aggregate completion figures, outstanding work and material
+    // findings for the SAME week (7 days ending week_ending, the same window signals use above)
+    // are folded into live_evidence_totals so they get frozen into evidence_totals_snapshot by the
+    // same sign-off write below -- no separate snapshot mechanism needed.
+    const weekStart = new Date(`${week_ending}T00:00:00Z`);
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    let governance_rhythm: any = null;
+    try {
+      const rhythm = await governanceRhythmService.reporting(
+        company_id, null, weekStart.toISOString().slice(0, 10), week_ending
+      );
+      governance_rhythm = {
+        eligible_due_occurrences: rhythm.eligible_due_occurrences,
+        completed_due_occurrences: rhythm.completed_due_occurrences,
+        completion_rate: rhythm.completion_rate,
+        by_outcome: rhythm.by_outcome,
+        recurring_themes: rhythm.recurring_themes,
+      };
+    } catch (e) {
+      logger.warn('Governance Rhythm evidence unavailable for weekly assurance snapshot', e as Error);
+    }
+
     const live_evidence_totals = {
       signals: ev.signals || 0, patterns: ev.patterns || 0, open_risks: ev.open_risks || 0,
       open_escalations: ev.open_escalations || 0, overdue_actions: ev.overdue_actions || 0,
       effectiveness: { effective: ev.eff_effective || 0, partially_effective: ev.eff_partial || 0, not_effective: ev.eff_not_effective || 0, too_early: ev.eff_too_early || 0 },
+      governance_rhythm,
     };
 
     // Point 3 — retrieval must show what the RI actually saw, not today's recalculation. A signed
