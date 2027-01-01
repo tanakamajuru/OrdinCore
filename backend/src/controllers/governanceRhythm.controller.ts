@@ -61,6 +61,18 @@ export class GovernanceRhythmController {
     }
   }
 
+  async takeoverOccurrence(req: Request, res: Response) {
+    const { company_id, user_id, role, assigned_house_ids } = (req as any).user;
+    try {
+      const row = await governanceRhythmService.takeoverOccurrence(
+        company_id, { id: user_id, role, houseIds: assigned_house_ids || [] }, req.params.actionId, req.body.reason
+      );
+      res.json({ success: true, action: row });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
   async reporting(req: Request, res: Response) {
     const { company_id } = (req as any).user;
     try {

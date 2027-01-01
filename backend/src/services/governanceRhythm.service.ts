@@ -11,7 +11,17 @@ export type ActingUser = { id: string; role: string; houseIds: string[] };
 // compilable avoids that mismatch entirely.
 const normaliseRole = (role?: string) => (role || '').toUpperCase().replace(/-/g, '_');
 
+// Company-wide HOUSE scope (scope.middleware.ts's own authoritative rule: a Registered Manager
+// oversees every house in the company, not one assigned house). This does NOT mean an RM may
+// record another RM's personally assigned occurrence -- that is a separate, narrower check below.
 const COMPANY_WIDE_ROLES = new Set(['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN', 'RESPONSIBLE_INDIVIDUAL']);
+
+// Outstanding corrections (31 Dec 2026), G01: only true oversight/validation roles -- who never
+// personally perform a recurring governance activity -- bypass the assigned-owner check. A
+// Registered Manager previously bypassed it too (via COMPANY_WIDE_ROLES), which let ANY RM record
+// another RM's assigned supervision/audit with no reassignment step at all. An RM must now either
+// be the genuine assigned owner, or perform an explicit, audited takeoverOccurrence() first.
+const OWNERSHIP_BYPASS_ROLES = new Set(['DIRECTOR', 'ADMIN', 'SUPER_ADMIN', 'RESPONSIBLE_INDIVIDUAL']);
 
 // P0 corrective plan (30 Dec 2026): the outcome/schedule endpoints enforced tenant + role only.
 // A Team Leader is house-restricted everywhere else in the app (scope.middleware.ts) and a non-
@@ -20,11 +30,29 @@ const COMPANY_WIDE_ROLES = new Set(['REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', '
 // authenticated Team Leader in the tenant could record an outcome for an occurrence belonging to
 // another house or assigned to someone else.
 function assertCanActOnOccurrence(actingUser: ActingUser, occurrence: { house_id: string; assigned_to: string }) {
-  if (COMPANY_WIDE_ROLES.has(normaliseRole(actingUser.role))) return;
-  if (occurrence.house_id && !actingUser.houseIds.includes(occurrence.house_id))
+  const role = normaliseRole(actingUser.role);
+  if (!COMPANY_WIDE_ROLES.has(role) && occurrence.house_id && !actingUser.houseIds.includes(occurrence.house_id))
     throw new Error('Not authorised for this service.');
-  if (occurrence.assigned_to && occurrence.assigned_to !== actingUser.id)
-    throw new Error('Only the assigned owner can record this outcome.');
+  if (!OWNERSHIP_BYPASS_ROLES.has(role) && occurrence.assigned_to && occurrence.assigned_to !== actingUser.id)
+    throw new Error('Only the assigned owner can record this outcome. Use "Take over" to formally reassign it to yourself first.');
+}
+
+// G02: a schedule's subject/owner must actually be eligible for the named house -- belonging to
+// the same tenant (assertBelongsToCompany, existing) is not enough; an arbitrary company member
+// with no real connection to that house must not be assignable. Same eligibility rule riFindings.ts
+// uses for Director/RM assignment: a direct user_houses link, managing the house, or explicit
+// cross-house authorisation.
+async function assertEligibleForHouse(companyId: string, userId: string | null | undefined, houseId: string, label: string) {
+  if (!userId) return;
+  const row = (await query(
+    `SELECT 1 FROM users u WHERE u.id=$1 AND u.company_id=$2 AND (
+       u.can_view_all_houses
+       OR EXISTS(SELECT 1 FROM user_houses uh WHERE uh.user_id=u.id AND uh.house_id=$3)
+       OR EXISTS(SELECT 1 FROM houses h WHERE h.id=$3 AND h.manager_id=u.id)
+     )`,
+    [userId, companyId, houseId]
+  )).rows[0];
+  if (!row) throw new Error(`${label} is not authorised for this service.`);
 }
 
 async function assertBelongsToCompany(companyId: string, table: 'houses' | 'users', id: string | null | undefined, label: string) {
@@ -54,6 +82,10 @@ export const governanceRhythmService = {
     await assertBelongsToCompany(input.companyId, 'houses', input.houseId, 'Service');
     await assertBelongsToCompany(input.companyId, 'users', input.subjectUserId, 'Subject');
     await assertBelongsToCompany(input.companyId, 'users', input.ownerUserId, 'Owner');
+    // G02: tenant membership alone is too broad a check -- the subject and owner must genuinely
+    // be connected to the house this schedule runs against.
+    await assertEligibleForHouse(input.companyId, input.subjectUserId, input.houseId, 'Subject');
+    await assertEligibleForHouse(input.companyId, input.ownerUserId, input.houseId, 'Owner');
     const row = (await query(
       `INSERT INTO governance_schedules
          (id, company_id, activity_type, scope_type, house_id, subject_user_id, title,
@@ -180,6 +212,99 @@ export const governanceRhythmService = {
     return created;
   },
 
+  // G01: formal reassignment / authorised takeover. Only a company-wide-scoped role (RM+) may take
+  // over an occurrence, and only with a stated reason -- every takeover is audited in
+  // governance_occurrence_takeovers. Locks the row (FOR UPDATE) so a takeover can't race a
+  // concurrent completion of the same occurrence (G03).
+  async takeoverOccurrence(companyId: string, actingUser: ActingUser, actionId: string, reason: string) {
+    if (!String(reason || '').trim()) throw new Error('A reason is required to take over this occurrence.');
+    if (!COMPANY_WIDE_ROLES.has(normaliseRole(actingUser.role)))
+      throw new Error('Not authorised to take over occurrences.');
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+      const action = (await client.query(
+        `SELECT * FROM risk_actions WHERE id=$1 AND company_id=$2 AND activity_type='recurring_governance' FOR UPDATE`,
+        [actionId, companyId]
+      )).rows[0];
+      if (!action) throw new Error('Recurring governance occurrence not found.');
+      if (action.status === 'Completed')
+        throw new Error('This occurrence has already been completed and cannot be reassigned.');
+      const updated = (await client.query(
+        `UPDATE risk_actions SET assigned_to=$1 WHERE id=$2 AND company_id=$3 RETURNING *`,
+        [actingUser.id, actionId, companyId]
+      )).rows[0];
+      await client.query(
+        `INSERT INTO governance_occurrence_takeovers
+           (id, action_id, company_id, previous_owner_id, new_owner_id, reason, actor_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [uuidv4(), actionId, companyId, action.assigned_to || null, actingUser.id, reason.trim(), actingUser.id]
+      );
+      await client.query('COMMIT');
+      return updated;
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw e;
+    } finally {
+      client.release();
+    }
+  },
+
+  // G04: claims a pending/failed material-concern follow-up and (re)attempts creating its signal.
+  // The UPDATE's WHERE clause is the claim -- only one concurrent caller can move a row out of
+  // ('pending','failed') at a time, so a retry sweep and a fresh submission can never both create
+  // the same signal twice. A creation failure is recorded (signal_status='failed') and swallowed
+  // here, not thrown -- the supervision outcome itself must stay saved either way; retryPendingSignals
+  // picks failed rows up again later.
+  async claimAndCreateSignal(companyId: string, userId: string, houseId: string | null, followupId: string) {
+    const claimed = (await query(
+      `UPDATE governance_occurrence_followups
+          SET signal_status='in_progress', signal_attempts=signal_attempts+1
+        WHERE id=$1 AND company_id=$2 AND signal_status IN ('pending','failed')
+        RETURNING *`,
+      [followupId, companyId]
+    )).rows[0];
+    if (!claimed) return null;
+    try {
+      const pulse = await pulseService.createPulse(companyId, userId, {
+        house_id: houseId, description: claimed.concern_text,
+        governance_domain: claimed.signal_domain, signal_label: claimed.signal_label,
+        severity: claimed.signal_severity,
+      } as any);
+      await query(
+        `UPDATE governance_occurrence_followups SET signal_status='created', linked_signal_id=$1 WHERE id=$2`,
+        [pulse?.id || null, followupId]
+      );
+      return pulse;
+    } catch (e: any) {
+      await query(
+        `UPDATE governance_occurrence_followups SET signal_status='failed', signal_last_error=$1 WHERE id=$2`,
+        [String(e?.message || e).slice(0, 500), followupId]
+      );
+      return null;
+    }
+  },
+
+  // G04: sweep for material concerns whose signal never got created (the original attempt failed,
+  // or the process crashed between committing the occurrence and attempting the signal). Intended
+  // to run from the existing daily Governance Rhythm worker sweep.
+  async retryPendingSignals(companyId: string) {
+    const rows = (await query(
+      `SELECT f.id, f.action_id, a.house_id, a.created_by
+         FROM governance_occurrence_followups f
+         JOIN risk_actions a ON a.id = f.action_id
+        WHERE f.company_id=$1 AND f.kind='material_concern' AND f.signal_status IN ('pending','failed')
+        LIMIT 50`,
+      [companyId]
+    )).rows;
+    let created = 0;
+    for (const r of rows) {
+      const pulse = await this.claimAndCreateSignal(companyId, r.created_by, r.house_id, r.id);
+      if (pulse?.id) created += 1;
+    }
+    return { attempted: rows.length, created };
+  },
+
   // Brief §4/§5: records the supervision outcome on an existing recurring-governance occurrence.
   // Deliberately does NOT reuse canonicalGovernanceActionService.complete() — that method sets
   // status='Completed' unconditionally and uses the generic completion_outcome vocabulary; a
@@ -238,6 +363,19 @@ export const governanceRhythmService = {
     try {
       await client.query('BEGIN');
 
+      // G03: the earlier read of `action` (above, before this transaction) is NOT locked, so two
+      // concurrent submissions for the same occurrence could both pass the "already completed"
+      // guard before either commits. Re-fetch and re-check under FOR UPDATE -- the loser of the
+      // race now blocks on the winner's row lock, then sees status='Completed' once it proceeds,
+      // and aborts cleanly instead of creating a duplicate completion/follow-up/signal.
+      const locked = (await client.query(
+        `SELECT status FROM risk_actions WHERE id=$1 AND company_id=$2 FOR UPDATE`,
+        [actionId, companyId]
+      )).rows[0];
+      if (!locked) throw new Error('Recurring governance occurrence not found.');
+      if (locked.status === 'Completed')
+        throw new Error('This occurrence has already been completed and cannot be edited.');
+
       updated = (await client.query(
         `UPDATE risk_actions SET
            supervision_outcome=$1,
@@ -276,15 +414,19 @@ export const governanceRhythmService = {
           } as any, client);
           linkedActionId = linked?.id || null;
         }
+        const isMaterialConcern = f.kind === 'material_concern';
         const row = (await client.query(
           `INSERT INTO governance_occurrence_followups
              (id, action_id, company_id, kind, theme, concern_text, next_step, owner_user_id, deadline,
-              linked_action_id, created_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+              linked_action_id, created_by, signal_status, signal_domain, signal_label, signal_severity)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
           [uuidv4(), actionId, companyId, f.kind, f.theme.trim(), f.concern.trim(), f.nextStep || null,
-           f.ownerUserId || null, f.deadline || null, linkedActionId, userId]
+           f.ownerUserId || null, f.deadline || null, linkedActionId, userId,
+           isMaterialConcern ? 'pending' : 'not_applicable',
+           isMaterialConcern ? f.domain : null, isMaterialConcern ? f.signalLabel : null,
+           isMaterialConcern ? f.severity : null]
         )).rows[0];
-        followUpRows.push({ row, materialConcern: f.kind === 'material_concern' ? f : null });
+        followUpRows.push({ row, materialConcern: isMaterialConcern ? f : null });
       }
 
       await client.query('COMMIT');
@@ -295,23 +437,18 @@ export const governanceRhythmService = {
       client.release();
     }
 
-    // Material concerns go through the existing controlled signal capture/triage path (real
+    // G04: material concerns go through the existing controlled signal capture/triage path (real
     // governance theme + signal + severity, validated against the signal library), kept separate
     // from the DB transaction above since pulseService has its own side effects (queue, event bus)
-    // that must not be rolled back with it. Each runs only once: the transaction above has already
-    // durably committed one governance_occurrence_followups row per follow-up, so this never
-    // repeats for the same submission.
+    // that must not be rolled back with it. The occurrence and its follow-up rows are ALREADY
+    // durably committed at this point (signal_status='pending'), so if createPulse fails here --
+    // or the process dies before this loop runs at all -- the concern is not lost: it stays
+    // 'pending'/'failed' and retryPendingSignals() (run from the daily worker sweep) picks it up
+    // and tries again, claiming it atomically so it is never created twice.
     for (const { row, materialConcern } of followUpRows) {
       if (!materialConcern) continue;
-      const pulse = await pulseService.createPulse(companyId, userId, {
-        house_id: action.house_id, description: materialConcern.concern,
-        governance_domain: materialConcern.domain, signal_label: materialConcern.signalLabel,
-        severity: materialConcern.severity,
-      } as any);
-      if (pulse?.id) {
-        await query(`UPDATE governance_occurrence_followups SET linked_signal_id=$1 WHERE id=$2`, [pulse.id, row.id]);
-        row.linked_signal_id = pulse.id;
-      }
+      const pulse = await this.claimAndCreateSignal(companyId, userId, action.house_id, row.id);
+      if (pulse?.id) row.linked_signal_id = pulse.id;
     }
 
     return { action: updated, followUps: followUpRows.map(f => f.row) };

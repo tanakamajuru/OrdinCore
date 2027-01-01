@@ -25,6 +25,7 @@ export const startGovernanceRhythmWorker = () => {
         `SELECT DISTINCT company_id FROM governance_schedules WHERE active=true`
       )).rows;
       let created = 0;
+      let signalsRetried = 0;
       for (const c of companies) {
         try {
           const rows = await governanceRhythmService.generateOccurrences(c.company_id);
@@ -32,9 +33,18 @@ export const startGovernanceRhythmWorker = () => {
         } catch (err) {
           logger.warn(`Governance Rhythm sweep failed for company ${c.company_id}`, err);
         }
+        // G04: retry any material-concern signal that failed (or never ran) to be created when its
+        // supervision outcome was originally recorded -- the occurrence itself is never lost, but
+        // without this the signal behind it could stay stranded indefinitely.
+        try {
+          const retried = await governanceRhythmService.retryPendingSignals(c.company_id);
+          signalsRetried += retried.created;
+        } catch (err) {
+          logger.warn(`Governance Rhythm signal retry failed for company ${c.company_id}`, err);
+        }
       }
-      logger.info(`Governance Rhythm sweep: ${companies.length} company(ies), ${created} occurrence(s) created`);
-      return { companies: companies.length, created };
+      logger.info(`Governance Rhythm sweep: ${companies.length} company(ies), ${created} occurrence(s) created, ${signalsRetried} pending signal(s) created`);
+      return { companies: companies.length, created, signalsRetried };
     },
     { connection: redisConnection }
   );

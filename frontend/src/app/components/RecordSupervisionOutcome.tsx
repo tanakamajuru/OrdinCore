@@ -49,6 +49,7 @@ export function RecordSupervisionOutcome() {
   const [followUps, setFollowUps] = useState<FollowUp[]>([emptyFollowUp()]);
   const [staff, setStaff] = useState<StaffOption[]>([]);
   const [domains, setDomains] = useState<Domain[]>([]);
+  const [takingOver, setTakingOver] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -137,6 +138,27 @@ export function RecordSupervisionOutcome() {
     }
   };
 
+  // G01: when this occurrence is assigned to someone else, the server rejects the submission with
+  // "Only the assigned owner can record this outcome." -- offer the formal, audited takeover
+  // instead of leaving the user stuck with no path forward.
+  const takeOver = async () => {
+    const reason = window.prompt("Reason for taking over this occurrence?");
+    if (!reason || !reason.trim()) return;
+    setTakingOver(true);
+    try {
+      await apiClient.patch(`/governance-rhythm/occurrences/${actionId}/takeover`, { reason });
+      toast.success("Occurrence taken over. You can now record its outcome.");
+      const res: any = await apiClient.get(`/actions/my`);
+      const rows = res?.data?.data ?? res?.data ?? [];
+      const found = (Array.isArray(rows) ? rows : []).find((a: any) => a.id === actionId);
+      setOccurrence(found || occurrence);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || "Unable to take over this occurrence.");
+    } finally {
+      setTakingOver(false);
+    }
+  };
+
   if (loading) return <div className="p-6">Loading…</div>;
   if (!occurrence) return (
     <div className="p-6">
@@ -150,14 +172,19 @@ export function RecordSupervisionOutcome() {
       <Button variant="ghost" onClick={() => navigate("/my-work")}><ArrowLeft size={16} className="mr-1" /> Back</Button>
 
       <Card className="border-2">
-        <CardContent className="p-5 space-y-1">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold">Context</p>
-          <h1 className="text-xl font-bold">{occurrence.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {occurrence.house_name && <>Service: {occurrence.house_name} · </>}
-            Due {occurrence.due_date ? new Date(occurrence.due_date).toLocaleDateString("en-GB") : "—"}
-            {occurrence.assigned_to_name && <> · Owner: {occurrence.assigned_to_name}</>}
-          </p>
+        <CardContent className="p-5 space-y-1 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold">Context</p>
+            <h1 className="text-xl font-bold">{occurrence.title}</h1>
+            <p className="text-sm text-muted-foreground">
+              {occurrence.house_name && <>Service: {occurrence.house_name} · </>}
+              Due {occurrence.due_date ? new Date(occurrence.due_date).toLocaleDateString("en-GB") : "—"}
+              {occurrence.assigned_to_name && <> · Owner: {occurrence.assigned_to_name}</>}
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" disabled={takingOver} onClick={takeOver}>
+            {takingOver ? "Taking over…" : "Take over"}
+          </Button>
         </CardContent>
       </Card>
 

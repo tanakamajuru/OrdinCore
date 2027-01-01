@@ -26,6 +26,10 @@ router.patch('/occurrences/:actionId/outcome', requireAuth, requireTenant,
   requireRole('REGISTERED_MANAGER', 'TEAM_LEADER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'),
   governanceRhythmController.recordOutcome.bind(governanceRhythmController));
 
+router.patch('/occurrences/:actionId/takeover', requireAuth, requireTenant,
+  requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'),
+  governanceRhythmController.takeoverOccurrence.bind(governanceRhythmController));
+
 router.get('/reporting', requireAuth, requireTenant,
   requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'),
   governanceRhythmController.reporting.bind(governanceRhythmController));
