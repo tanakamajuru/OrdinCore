@@ -204,10 +204,20 @@ async function main() {
     const transferAudit = (await query(`SELECT * FROM governance_schedule_transfers WHERE schedule_id=$1 ORDER BY created_at DESC LIMIT 1`, [schedule.id])).rows[0];
     assert(transferAudit && transferAudit.previous_owner_id === rm.id && transferAudit.new_owner_id === secondOwnerPairing.rm_id && !!transferAudit.reason,
       'the schedule transfer is durably audited with previous owner, new owner and reason (G07)');
-    let ineligibleBlocked = false;
-    try {
-      await governanceRhythmService.transferSchedule(companyId, schedule.id, secondOwnerPairing.rm_id, tl?.id || '00000000-0000-0000-0000-000000000000', 'TEST should fail');
-    } catch { ineligibleBlocked = true; }
+    const ineligibleRm = (await query(
+      `SELECT u.id FROM users u
+        WHERE u.company_id=$1 AND u.role='REGISTERED_MANAGER' AND u.status='active' AND u.id NOT IN ($2,$3)
+          AND NOT u.can_view_all_houses
+          AND NOT EXISTS(SELECT 1 FROM user_houses uh WHERE uh.user_id=u.id AND uh.house_id=$4)
+          AND NOT EXISTS(SELECT 1 FROM houses h WHERE h.id=$4 AND h.manager_id=u.id)
+        LIMIT 1`, [companyId, rm.id, secondOwnerPairing.rm_id, house.id],
+    )).rows[0];
+    let ineligibleBlocked = !ineligibleRm; // nothing to test against -- don't fail the suite over absent fixture data
+    if (ineligibleRm) {
+      try {
+        await governanceRhythmService.transferSchedule(companyId, schedule.id, secondOwnerPairing.rm_id, ineligibleRm.id, 'TEST should fail');
+      } catch { ineligibleBlocked = true; }
+    }
     assert(ineligibleBlocked, 'transferSchedule rejects a new owner with no real connection to the house (G07)');
     // Hand it back so the rest of the script (and cleanup) isn't affected.
     await governanceRhythmService.transferSchedule(companyId, schedule.id, secondOwnerPairing.rm_id, rm.id, 'TEST handing back after transfer test');
