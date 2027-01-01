@@ -49,8 +49,10 @@ async function main() {
     [companyId, house!.id, rmOwner!.id],
   )).rows[0];
 
-  // Clean up any leftovers from a previous failed/partial run.
+  // Clean up any leftovers from a previous failed/partial run. ri_findings.supporting_action_id
+  // and risk_actions.ri_finding_id are a circular FK pair -- null one side before deleting either.
   const WEEK = '2099-01-04';
+  await query(`UPDATE ri_findings SET supporting_action_id=NULL WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2)`, [companyId, WEEK]);
   await query(`DELETE FROM risk_actions WHERE ri_finding_id IN (SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2))`, [companyId, WEEK]);
   await query(`DELETE FROM notifications WHERE data->>'finding_id' IN (SELECT id::text FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2))`, [companyId, WEEK]);
   await query(`DELETE FROM ri_finding_events WHERE finding_id IN (SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2))`, [companyId, WEEK]);
@@ -242,6 +244,7 @@ async function main() {
   assert(row.history.every((e: any) => typeof e.director === 'string' && e.director.trim().length > 0), 'every history entry resolves a real director name instead of a raw ID');
 
   // Cleanup
+  await query(`UPDATE ri_findings SET supporting_action_id=NULL WHERE id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM risk_actions WHERE ri_finding_id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM notifications WHERE data->>'finding_id' IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM ri_finding_events WHERE finding_id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
