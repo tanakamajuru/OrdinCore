@@ -109,7 +109,8 @@ async function main() {
   // --- A03/A04: a progress update is durably visible on the finding, and Acknowledge Update is
   // only offered (and only clears) when one is genuinely pending ---
   let current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
-  let choicesBefore: any = (await listFindings(({ query } as any), ownerUser)).rows.find((r: any) => r.id === finding.id);
+  const ownerViewBefore: any = await listFindings(({ query } as any), ownerUser);
+  let choicesBefore: any = ownerViewBefore.rows.find((r: any) => r.id === finding.id);
   assert(!choicesBefore.choices.includes('Acknowledge Update'), 'Acknowledge Update is NOT offered before any update is recorded (A04)');
 
   await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Record Progress Update', note: 'TEST progress note', version: current.version });
@@ -117,7 +118,7 @@ async function main() {
   assert(afterUpdate.pending_update_by === rmOwner!.id && afterUpdate.pending_update_note === 'TEST progress note', 'the pending update is durably persisted on the finding (A03)');
 
   const directorView: any = await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] });
-  const directorRow = directorView.rows.find((r: any) => r.id === finding.id);
+  const directorRow: any = directorView.rows.find((r: any) => r.id === finding.id);
   assert(directorRow.choices.includes('Acknowledge Update'), 'Acknowledge Update IS offered once an update is genuinely pending (A04)');
 
   await changeFinding(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] }, finding.id, { decision: 'Acknowledge Update', note: '', version: afterUpdate.version });
@@ -129,7 +130,8 @@ async function main() {
 
   // --- A06: Approve/Decline Extension only offered once a real extension has been requested, and
   // approval uses the REQUESTED date, not an arbitrary one ---
-  const beforeExt: any = (await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] })).rows.find((r: any) => r.id === finding.id);
+  const beforeExtView: any = await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] });
+  const beforeExt: any = beforeExtView.rows.find((r: any) => r.id === finding.id);
   assert(!beforeExt.choices.includes('Approve Extension') && !beforeExt.choices.includes('Decline Extension'), 'Approve/Decline Extension are NOT offered before any extension is requested (A06)');
 
   const requestedDue = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
@@ -137,7 +139,8 @@ async function main() {
   const afterExtReq = (await query(`SELECT *, pending_extension_requested_due::text AS pending_extension_requested_due FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
   assert(afterExtReq.pending_extension_requested_due === requestedDue, 'the requested date is durably persisted (A06)');
 
-  const afterExtReqView: any = (await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] })).rows.find((r: any) => r.id === finding.id);
+  const afterExtReqFullView: any = await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] });
+  const afterExtReqView: any = afterExtReqFullView.rows.find((r: any) => r.id === finding.id);
   assert(afterExtReqView.choices.includes('Approve Extension') && afterExtReqView.choices.includes('Decline Extension'), 'Approve/Decline Extension ARE offered once a real extension is pending (A06)');
 
   // Attempt to "approve" with a DIFFERENT date than requested -- the backend must ignore it and use
