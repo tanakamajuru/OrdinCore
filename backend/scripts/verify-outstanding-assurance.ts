@@ -75,7 +75,7 @@ async function main() {
   }
 
   const allFindings = (await query(
-    `SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2) ORDER BY created_at`,
+    `SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2) ORDER BY id`,
     [companyId, WEEK],
   )).rows;
   assert(allFindings.length === 2, `both findings created (found ${allFindings.length})`);
