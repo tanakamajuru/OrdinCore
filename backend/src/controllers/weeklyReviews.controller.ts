@@ -592,12 +592,18 @@ export class WeeklyReviewsController {
       // PDF layout brief: "Allow 1-4 weeks and longer history to flow across pages... add Page X
       // of Y." bufferPages:true (set above) lets us go back and stamp every page now that the
       // total count is known, without guessing it up front.
+      // Writing into the footer zone (below the bottom margin) otherwise trips PDFKit's own
+      // auto-page-break check, which silently adds a spurious blank extra page instead of
+      // stamping the footer on the page we just switched to.
       const pageRange = doc.bufferedPageRange();
+      const savedBottomMargin = doc.page.margins.bottom;
       for (let i = 0; i < pageRange.count; i++) {
         doc.switchToPage(pageRange.start + i);
+        doc.page.margins.bottom = 0;
         doc.font('Helvetica').fontSize(8).fillColor(GOV_COLORS.SUPPORT_TEXT)
-          .text(`Page ${i + 1} of ${pageRange.count}`, doc.page.margins.left, doc.page.height - doc.page.margins.bottom + 20,
+          .text(`Page ${i + 1} of ${pageRange.count}`, doc.page.margins.left, doc.page.height - 32,
             { width: doc.page.width - doc.page.margins.left - doc.page.margins.right, align: 'center' });
+        doc.page.margins.bottom = savedBottomMargin;
       }
       doc.end();
     } catch (err: unknown) {
