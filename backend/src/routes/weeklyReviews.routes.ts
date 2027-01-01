@@ -47,7 +47,12 @@ router.get('/:id/acknowledgements', requireAuth, requireTenant, weeklyReviewsCon
 // Finding M: read status (who has/hasn't read) + a targeted reminder to the unread.
 router.get('/:id/read-status', requireAuth, requireTenant, weeklyReviewsController.getReadStatus.bind(weeklyReviewsController));
 router.post('/:id/remind', requireAuth, requireTenant, requireRole('REGISTERED_MANAGER', 'DIRECTOR', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.remind.bind(weeklyReviewsController));
-router.get('/:id/pdf', requireAuth, requireTenant, weeklyReviewsController.downloadPdf.bind(weeklyReviewsController));
+// H02 (31 Dec 2026 outstanding corrections): '/:id/pdf' used to be registered here, BEFORE
+// '/signoff-history/pdf' further down -- Express matched it first with id literally bound to the
+// string "signoff-history", so a consolidated export request silently hit the single-review
+// downloadPdf handler instead. Moved below the '/signoff-history/*' routes (and every other
+// literal path that could collide with a 2-segment '/:xxx/pdf' pattern) so the specific routes
+// always win.
 router.get('/preview', requireAuth, requireTenant, requireRole('REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.prepareReview.bind(weeklyReviewsController));
 // AI-drafted narrative (grounded in the week's data) — manager edits & signs off.
 router.post('/ai-draft', requireAuth, requireTenant, requireRole('REGISTERED_MANAGER', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.aiDraft.bind(weeklyReviewsController));
@@ -72,6 +77,7 @@ router.get('/signoff-history/pdf', requireAuth, requireTenant, requireRole('DIRE
 router.get('/signoff-history/preview', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.previewConsolidatedSignoffs.bind(weeklyReviewsController));
 router.get('/signoff/:id', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.getSignoff.bind(weeklyReviewsController));
 router.get('/signoff/:id/pdf', requireAuth, requireTenant, requireRole('DIRECTOR', 'RESPONSIBLE_INDIVIDUAL', 'ADMIN', 'SUPER_ADMIN'), weeklyReviewsController.downloadSignoffPdf.bind(weeklyReviewsController));
+router.get('/:id/pdf', requireAuth, requireTenant, weeklyReviewsController.downloadPdf.bind(weeklyReviewsController));
 router.get('/house/:houseId', requireAuth, requireTenant, weeklyReviewsController.findByHouse);
 router.get('/:id', requireAuth, requireTenant, weeklyReviewsController.findById);
 

@@ -65,6 +65,24 @@ export function WeeklyAssuranceHistory() {
       .catch(() => toast.error("Unable to load that signed record."));
   }, [focusId]);
 
+  // H01 (31 Dec 2026 outstanding corrections): a bare <a href> to an authenticated API route sends
+  // no auth header on a plain browser navigation, so the backend's requireAuth 401s and the SPA's
+  // own auth redirect sends the user back to the dashboard instead of downloading anything. Same
+  // authenticated-binary-download pattern as downloadConsolidated() below.
+  async function downloadIndividual(id: string) {
+    try {
+      const { blob, filename } = await apiClient.getBlob(`/weekly-reviews/signoff/${id}/pdf`);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename || `weekly-assurance-${id}.pdf`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (e: any) {
+      toast.error(e?.message || "Unable to download this signed record.");
+    }
+  }
+
   async function downloadConsolidated() {
     if (!exportEnding) return toast.error("Choose an end week.");
     try {
@@ -78,8 +96,8 @@ export function WeeklyAssuranceHistory() {
       a.download = filename || `consolidated-weekly-assurance-${exportEnding}-${exportWeeks}w.pdf`;
       a.click();
       window.URL.revokeObjectURL(url);
-    } catch {
-      toast.error("Unable to download the consolidated export.");
+    } catch (e: any) {
+      toast.error(e?.message || "Unable to download the consolidated export.");
     }
   }
 
@@ -97,7 +115,7 @@ export function WeeklyAssuranceHistory() {
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Week ending {detail.week_ending} — {detail.position}</h2>
               <div className="flex gap-3">
-                <a className="text-primary text-sm hover:underline" href={`/weekly-reviews/signoff/${detail.id}/pdf`} target="_blank" rel="noreferrer">Download Signed Assurance PDF</a>
+                <button className="text-primary text-sm hover:underline" onClick={() => downloadIndividual(detail.id)}>Download Signed Assurance PDF</button>
                 <button className="text-sm underline" onClick={() => { setParams({}); }}>Close</button>
               </div>
             </div>

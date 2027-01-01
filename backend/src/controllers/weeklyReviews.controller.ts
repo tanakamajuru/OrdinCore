@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import { weeklyReviewsService } from '../services/weeklyReviews.service';
 import { query } from '../config/database';
 import { drawReportHeader } from '../utils/pdfHelper';
+import logger from '../utils/logger';
 
 export class WeeklyReviewsController {
   async save(req: Request, res: Response) {
@@ -584,6 +585,9 @@ export class WeeklyReviewsController {
         .text(`Generated ${new Date().toLocaleString('en-GB')} · OrdinCore governance record`);
       doc.end();
     } catch (err: unknown) {
+      // H03: log the real server-side cause (stack, query params) for diagnosis, but only ever
+      // send the user-facing message to the client -- never a stack trace or raw DB error.
+      logger.error('Consolidated assurance PDF export failed', { error: err, query: req.query, company_id: req.user?.company_id });
       if (!res.headersSent) return res.status(400).json({ success: false, message: err instanceof Error ? err.message : 'Failed to render PDF' });
     }
   }

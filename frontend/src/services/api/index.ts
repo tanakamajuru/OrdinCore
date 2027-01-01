@@ -141,7 +141,16 @@ class ApiClient {
         localStorage.removeItem('user');
         window.location.href = '/login';
       }
-      const err: any = new Error(`HTTP error! status: ${res.status}`);
+      // H03 (31 Dec 2026 outstanding corrections): a PDF/export failure (e.g. bad date range) still
+      // sends a normal JSON { success:false, message } body -- but the generic "HTTP error! status:
+      // 400" message here discarded it, so the caller could only ever show a useless one-size-fits-
+      // all toast. Read the real server message when the body is actually JSON.
+      let message = `HTTP error! status: ${res.status}`;
+      try {
+        const body = await res.clone().json();
+        if (body?.message) message = body.message;
+      } catch { /* not JSON (e.g. an HTML error page) -- keep the generic message */ }
+      const err: any = new Error(message);
       err.status = res.status; // preserve status for caller branching
       throw err;
     }
