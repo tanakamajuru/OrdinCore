@@ -100,7 +100,7 @@ async function main() {
   // --- P1 missed-period catch-up: a schedule reactivated after a long pause generates ALL missed
   // periods in one sweep, not just the single next one ---
   const catchUpSchedule = await governanceRhythmService.createSchedule({
-    companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'service',
+    companyId, createdBy: rm.id, activityType: 'supervision', scopeType: 'person', subjectUserId: rm.id,
     houseId: house.id, title: `TEST verify-governance-rhythm catchup ${Date.now()}`,
     frequencyDays: 28, ownerUserId: rm.id, startDate: new Date(Date.now() - 95 * 86400000).toISOString().slice(0, 10),
   });
