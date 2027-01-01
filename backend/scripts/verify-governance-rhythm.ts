@@ -30,10 +30,12 @@ async function main() {
        )
        LIMIT 1`, [companyId]
   )).rows[0];
-  const house = pairing ? { id: pairing.house_id, sector: pairing.sector } : null;
-  const rm = pairing ? { id: pairing.rm_id } : null;
+  const houseOrNull: { id: string; sector: string } | null = pairing ? { id: pairing.house_id, sector: pairing.sector } : null;
+  const rmOrNull: { id: string } | null = pairing ? { id: pairing.rm_id } : null;
   const tl = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='TEAM_LEADER' AND status='active' LIMIT 1`, [companyId])).rows[0];
-  assert(house && rm, 'found an eligible (house, RM) pairing to test against');
+  assert(houseOrNull && rmOrNull, 'found an eligible (house, RM) pairing to test against');
+  const house = houseOrNull!;
+  const rm = rmOrNull!;
   const rmUser = { id: rm.id, role: 'REGISTERED_MANAGER', houseIds: [house.id] };
 
   const signal = (await query(
