@@ -178,6 +178,10 @@ export function MyActions() {
   };
 
   const handleCompleteClick = (action: AssignedAction) => {
+    if ((action as any).activity_type === 'recurring_governance') {
+      navigate(`/supervision-outcome?focus=${action.id}`);
+      return;
+    }
     setRationale("");setNote("");setOutcome("");
     setSelectedAction(action);
     setShowModal(true);
@@ -345,7 +349,7 @@ export function MyActions() {
                           className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-6 text-lg tracking-tighter"
                         >
                           <CheckCircle2 className="w-5 h-5 mr-2" />
-                          COMPLETE ACTION
+                          {(action as any).activity_type === 'recurring_governance' ? 'RECORD OUTCOME' : 'COMPLETE ACTION'}
                         </Button>
                       )}
                       {(() => {

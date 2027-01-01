@@ -57,6 +57,10 @@ export class ActionsController {
         return res.status(400).json({ success: false, message: 'Action is already completed.' });
       }
 
+      if (action.rows[0].activity_type === 'recurring_governance') {
+        return res.status(400).json({ success: false, message: 'Recurring governance activities are recorded via Record Outcome, not generic action completion.' });
+      }
+
       // 3. One canonical completion contract for every risk_actions origin.
       const riskId = action.rows[0].risk_id || null;
       let completedAction = await canonicalGovernanceActionService.complete({
