@@ -30,9 +30,9 @@ export class GovernanceRhythmController {
   }
 
   async pauseSchedule(req: Request, res: Response) {
-    const { company_id } = (req as any).user;
+    const { company_id, user_id } = (req as any).user;
     try {
-      const row = await governanceRhythmService.pauseSchedule(company_id, req.params.id, req.body.reason);
+      const row = await governanceRhythmService.pauseSchedule(company_id, req.params.id, user_id, req.body.reason);
       res.json({ success: true, schedule: row });
     } catch (e: any) {
       res.status(400).json({ success: false, message: e.message });
@@ -40,9 +40,19 @@ export class GovernanceRhythmController {
   }
 
   async resumeSchedule(req: Request, res: Response) {
-    const { company_id } = (req as any).user;
+    const { company_id, user_id } = (req as any).user;
     try {
-      const row = await governanceRhythmService.resumeSchedule(company_id, req.params.id);
+      const row = await governanceRhythmService.resumeSchedule(company_id, req.params.id, user_id);
+      res.json({ success: true, schedule: row });
+    } catch (e: any) {
+      res.status(400).json({ success: false, message: e.message });
+    }
+  }
+
+  async transferSchedule(req: Request, res: Response) {
+    const { company_id, user_id } = (req as any).user;
+    try {
+      const row = await governanceRhythmService.transferSchedule(company_id, req.params.id, user_id, req.body.new_owner_id, req.body.reason);
       res.json({ success: true, schedule: row });
     } catch (e: any) {
       res.status(400).json({ success: false, message: e.message });

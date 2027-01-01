@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { ArrowLeft, Pause, Play, Plus } from "lucide-react";
+import { ArrowLeft, Pause, Play, Plus, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/services/api";
 import { Button } from "./ui/button";
@@ -41,6 +41,7 @@ export function GovernanceRhythmSchedules() {
   const [frequencyDays, setFrequencyDays] = useState(28);
   const [ownerUserId, setOwnerUserId] = useState("");
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [transferTarget, setTransferTarget] = useState<Record<string, string>>({});
 
   const monthStart = new Date(); monthStart.setDate(1);
   const [reportHouseId, setReportHouseId] = useState("");
@@ -116,6 +117,22 @@ export function GovernanceRhythmSchedules() {
       await load();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || "Unable to update this schedule.");
+    }
+  };
+
+  // G07: reassigns a schedule's owner going forward -- distinct from a per-occurrence takeover,
+  // which only fixes the single occurrence already sitting in someone's My Work.
+  const transferOwner = async (s: Schedule) => {
+    const newOwnerId = transferTarget[s.id];
+    if (!newOwnerId) return toast.error("Choose a new owner first.");
+    const reason = window.prompt("Reason for transferring this schedule's ownership?");
+    if (!reason) return;
+    try {
+      await apiClient.patch(`/governance-rhythm/schedules/${s.id}/transfer`, { new_owner_id: newOwnerId, reason });
+      setTransferTarget(prev => ({ ...prev, [s.id]: "" }));
+      await load();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || "Unable to transfer this schedule.");
     }
   };
 
@@ -241,9 +258,19 @@ export function GovernanceRhythmSchedules() {
                   {" "}· {s.active ? "Active" : `Paused${s.paused_reason ? `: ${s.paused_reason}` : ""}`}
                 </p>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => togglePause(s)}>
-                {s.active ? <><Pause size={14} className="mr-1" /> Pause</> : <><Play size={14} className="mr-1" /> Resume</>}
-              </Button>
+              <div className="flex items-center gap-2">
+                <select value={transferTarget[s.id] || ""} onChange={e => setTransferTarget(prev => ({ ...prev, [s.id]: e.target.value }))}
+                  className="p-2 text-xs bg-muted border border-input rounded">
+                  <option value="">Transfer to…</option>
+                  {staff.filter((u: any) => u.id !== s.owner_user_id).map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+                </select>
+                <Button variant="ghost" size="sm" onClick={() => transferOwner(s)} disabled={!transferTarget[s.id]}>
+                  <UserCog size={14} className="mr-1" /> Transfer
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => togglePause(s)}>
+                  {s.active ? <><Pause size={14} className="mr-1" /> Pause</> : <><Play size={14} className="mr-1" /> Resume</>}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}

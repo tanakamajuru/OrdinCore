@@ -98,12 +98,13 @@ export const governanceRhythmService = {
     return row;
   },
 
-  async pauseSchedule(companyId: string, scheduleId: string, reason: string) {
+  async pauseSchedule(companyId: string, scheduleId: string, actorId: string, reason: string) {
     if (!String(reason || '').trim()) throw new Error('A reason is required to pause a schedule.');
     const row = (await query(
-      `UPDATE governance_schedules SET active=false, paused_reason=$1, paused_at=NOW()
+      `UPDATE governance_schedules SET active=false, paused_reason=$1, paused_at=NOW(), paused_by=$4,
+         resumed_at=NULL, resumed_by=NULL
        WHERE id=$2 AND company_id=$3 RETURNING *`,
-      [reason.trim(), scheduleId, companyId]
+      [reason.trim(), scheduleId, companyId, actorId]
     )).rows[0];
     if (!row) throw new Error('Schedule not found.');
     return row;
@@ -134,13 +135,35 @@ export const governanceRhythmService = {
     }));
   },
 
-  async resumeSchedule(companyId: string, scheduleId: string) {
+  async resumeSchedule(companyId: string, scheduleId: string, actorId: string) {
     const row = (await query(
-      `UPDATE governance_schedules SET active=true, paused_reason=NULL, paused_at=NULL
+      `UPDATE governance_schedules SET active=true, paused_reason=NULL, paused_at=NULL, paused_by=NULL,
+         resumed_at=NOW(), resumed_by=$3
        WHERE id=$1 AND company_id=$2 RETURNING *`,
-      [scheduleId, companyId]
+      [scheduleId, companyId, actorId]
     )).rows[0];
     if (!row) throw new Error('Schedule not found.');
+    return row;
+  },
+
+  // G07: reassigns a schedule's owner going forward (every future occurrence), distinct from
+  // takeoverOccurrence (G01) which only reassigns one already-generated occurrence. Durably
+  // audited -- an RM leaving or changing role otherwise left every future occurrence permanently
+  // pointing at them with no way to fix it except one-by-one takeovers after the fact.
+  async transferSchedule(companyId: string, scheduleId: string, actorId: string, newOwnerUserId: string, reason: string) {
+    if (!String(reason || '').trim()) throw new Error('A reason is required to transfer a schedule.');
+    const schedule = (await query(`SELECT * FROM governance_schedules WHERE id=$1 AND company_id=$2`, [scheduleId, companyId])).rows[0];
+    if (!schedule) throw new Error('Schedule not found.');
+    await assertEligibleForHouse(companyId, newOwnerUserId, schedule.house_id, 'Owner');
+    const row = (await query(
+      `UPDATE governance_schedules SET owner_user_id=$1 WHERE id=$2 AND company_id=$3 RETURNING *`,
+      [newOwnerUserId, scheduleId, companyId]
+    )).rows[0];
+    await query(
+      `INSERT INTO governance_schedule_transfers (id, schedule_id, company_id, previous_owner_id, new_owner_id, reason, actor_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [uuidv4(), scheduleId, companyId, schedule.owner_user_id, newOwnerUserId, reason.trim(), actorId]
+    );
     return row;
   },
 

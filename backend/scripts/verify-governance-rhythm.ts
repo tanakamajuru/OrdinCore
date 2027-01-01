@@ -51,6 +51,7 @@ async function main() {
     (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
   await query(`DELETE FROM governance_occurrence_takeovers WHERE action_id IN
     (SELECT id FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'))`);
+  await query(`DELETE FROM governance_schedule_transfers WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
   await query(`DELETE FROM risk_actions WHERE schedule_id IN (SELECT id FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%')`);
   await query(`DELETE FROM governance_schedules WHERE title LIKE 'TEST verify-governance-rhythm%'`);
 
@@ -184,6 +185,34 @@ async function main() {
   if (anyRisk) after = await effectivenessOutcomesForRisk(anyRisk.id);
   assert(JSON.stringify(before) === JSON.stringify(after), "an unrelated risk's trajectory evidence is unchanged by recurring-governance activity (T04)");
 
+  // --- G05/G06/G07 (31 Dec 2026): pause/resume audit completeness, and transferring a
+  // schedule's owner going forward (distinct from takeoverOccurrence's single-occurrence fix) ---
+  const paused = await governanceRhythmService.pauseSchedule(companyId, schedule.id, rm.id, 'TEST pause reason');
+  assert(paused.active === false && paused.paused_by === rm.id && !!paused.paused_at, 'pauseSchedule records who paused it, not just when (G05)');
+  const resumed = await governanceRhythmService.resumeSchedule(companyId, schedule.id, rm.id);
+  assert(resumed.active === true && resumed.resumed_by === rm.id && !!resumed.resumed_at && !resumed.paused_by, 'resumeSchedule records who resumed it and clears the pause (G06)');
+
+  const secondOwnerPairing = (await query(
+    `SELECT u.id AS rm_id FROM users u
+      WHERE u.company_id=$1 AND u.role='REGISTERED_MANAGER' AND u.status='active' AND u.id<>$2
+        AND (u.can_view_all_houses OR EXISTS(SELECT 1 FROM user_houses uh WHERE uh.user_id=u.id AND uh.house_id=$3) OR EXISTS(SELECT 1 FROM houses h WHERE h.id=$3 AND h.manager_id=u.id))
+      LIMIT 1`, [companyId, rm.id, house.id],
+  )).rows[0];
+  if (secondOwnerPairing) {
+    const transferred = await governanceRhythmService.transferSchedule(companyId, schedule.id, rm.id, secondOwnerPairing.rm_id, 'TEST RM left the service');
+    assert(transferred.owner_user_id === secondOwnerPairing.rm_id, "transferSchedule reassigns the schedule's owner (G07)");
+    const transferAudit = (await query(`SELECT * FROM governance_schedule_transfers WHERE schedule_id=$1 ORDER BY created_at DESC LIMIT 1`, [schedule.id])).rows[0];
+    assert(transferAudit && transferAudit.previous_owner_id === rm.id && transferAudit.new_owner_id === secondOwnerPairing.rm_id && !!transferAudit.reason,
+      'the schedule transfer is durably audited with previous owner, new owner and reason (G07)');
+    let ineligibleBlocked = false;
+    try {
+      await governanceRhythmService.transferSchedule(companyId, schedule.id, secondOwnerPairing.rm_id, tl?.id || '00000000-0000-0000-0000-000000000000', 'TEST should fail');
+    } catch { ineligibleBlocked = true; }
+    assert(ineligibleBlocked, 'transferSchedule rejects a new owner with no real connection to the house (G07)');
+    // Hand it back so the rest of the script (and cleanup) isn't affected.
+    await governanceRhythmService.transferSchedule(companyId, schedule.id, secondOwnerPairing.rm_id, rm.id, 'TEST handing back after transfer test');
+  }
+
   // --- T06 (partial, programmatic slice): tenant isolation — a second company cannot see this schedule ---
   const otherCompany = (await query(`SELECT id FROM companies WHERE id<>$1 LIMIT 1`, [companyId])).rows[0];
   if (otherCompany) {
@@ -200,6 +229,7 @@ async function main() {
   }
   await query(`DELETE FROM governance_occurrence_followups WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
   await query(`DELETE FROM governance_occurrence_takeovers WHERE action_id IN (SELECT id FROM risk_actions WHERE schedule_id=$1)`, [schedule.id]);
+  await query(`DELETE FROM governance_schedule_transfers WHERE schedule_id=$1`, [schedule.id]);
   await query(`DELETE FROM risk_actions WHERE schedule_id=$1`, [schedule.id]);
   await query(`DELETE FROM governance_schedules WHERE id=$1`, [schedule.id]);
   console.log('Cleaned up test data.');
