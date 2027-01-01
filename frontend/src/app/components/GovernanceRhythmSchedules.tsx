@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, Pause, Play, Plus, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/services/api";
@@ -38,8 +38,14 @@ type Schedule = {
   house_name?: string; subject_name?: string; owner_name?: string; next_occurrence_date?: string;
 };
 
+type Mode = "dashboard" | "create" | "detail" | "reporting";
+
 export function GovernanceRhythmSchedules() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [mode, setMode] = useState<Mode>(searchParams.get("create") ? "create" : "dashboard");
+  const [selectedSchedule, setSelectedSchedule] = useState<Schedule | null>(null);
+  const [allOccurrences, setAllOccurrences] = useState<any[] | null>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [houses, setHouses] = useState<any[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
@@ -112,21 +118,49 @@ export function GovernanceRhythmSchedules() {
     }
   };
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   const load = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
-      const [hRes, sRes, gRes]: any[] = await Promise.all([
+      const [hRes, sRes, gRes, oRes]: any[] = await Promise.all([
         apiClient.get("/houses?limit=200"),
         apiClient.get("/users/directory"),
         apiClient.get("/governance-rhythm/schedules"),
+        apiClient.get("/governance-rhythm/occurrences"),
       ]);
       setHouses(hRes?.data?.data ?? hRes?.data ?? []);
       setStaff(sRes?.data?.data ?? sRes?.data ?? []);
       setSchedules(gRes?.data?.schedules ?? gRes?.schedules ?? []);
-    } catch { /* non-fatal — pickers/list just stay empty */ }
+      setAllOccurrences((oRes?.data?.occurrences ?? oRes?.occurrences) || []);
+    } catch {
+      setLoadFailed(true);
+    }
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
+
+  // 02/MANAGE: tiles computed from real schedules/occurrences, not illustrative figures.
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const weekAhead = new Date(today); weekAhead.setDate(weekAhead.getDate() + 7);
+  const activeScheduleCount = schedules.filter(s => s.active).length;
+  const outstandingOccurrences = (allOccurrences || []).filter(o => o.status !== "Completed");
+  const dueThisWeekCount = outstandingOccurrences.filter(o => {
+    const d = new Date(o.due_date);
+    return d >= today && d < weekAhead;
+  }).length;
+  const overdueCount = outstandingOccurrences.filter(o => new Date(o.due_date) < today).length;
+
+  const openSchedule = (s: Schedule) => {
+    setSelectedSchedule(s);
+    setHistoryScheduleId(s.id);
+    setMode("detail");
+  };
+  useEffect(() => {
+    if (mode === "detail" && historyScheduleId) runHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, historyScheduleId]);
   useEffect(() => {
     if (["supervision", "appraisal"].includes(activityType) && scopeType === "service") setScopeType("person");
   }, [activityType]);
@@ -149,6 +183,7 @@ export function GovernanceRhythmSchedules() {
       setTitle(""); setSubjectUserId("");
       toast.success("Schedule created. It will generate its first occurrence on the next daily sweep.");
       await load();
+      backToDashboard();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || e?.message || "Unable to create this schedule.");
     } finally {
@@ -172,6 +207,7 @@ export function GovernanceRhythmSchedules() {
       if (data.created?.length) toast.success(`Created ${data.created.length} schedule(s), one per person.`);
       setTitle(""); setBulkSubjects([]);
       await load();
+      if (data.created?.length && !data.failed?.length) backToDashboard();
     } catch (e: any) {
       toast.error(e?.response?.data?.message || e?.message || "Unable to bulk-create these schedules.");
     } finally {
@@ -210,16 +246,159 @@ export function GovernanceRhythmSchedules() {
     }
   };
 
+  const backToDashboard = () => {
+    setMode("dashboard");
+    setSelectedSchedule(null);
+    if (searchParams.get("create")) setSearchParams({}, { replace: true });
+  };
+
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <Button variant="ghost" onClick={() => navigate("/my-work")}><ArrowLeft size={16} className="mr-1" /> Back</Button>
-      <h1 className="text-2xl font-bold">Recurring governance activities</h1>
+      <Button variant="ghost" onClick={() => mode === "dashboard" ? navigate("/my-work") : backToDashboard()}>
+        <ArrowLeft size={16} className="mr-1" /> {mode === "dashboard" ? "Back" : "Back to schedules"}
+      </Button>
+      <h1 className="text-2xl font-bold">Recurring Governance Activities</h1>
       <p className="text-sm text-muted-foreground">
-        Set up routine supervision, team meetings, appraisals and audits as recurring schedules.
-        Each due occurrence appears in My Work with its own Record Outcome form — never a risk
-        trajectory input, just assurance that the rhythm is being kept.
+        Schedule and manage routine governance checks. Each due occurrence appears in My Work
+        with its own Record Outcome form — never a risk trajectory input, just assurance that
+        the rhythm is being kept.
       </p>
 
+      {mode === "dashboard" && (
+        <>
+          {loadFailed && (
+            <div className="rounded-lg border border-danger-border bg-danger-soft p-4 flex items-center justify-between gap-3">
+              <p className="text-sm text-danger">Unable to load schedules or occurrences.</p>
+              <Button variant="outline" size="sm" onClick={load}>Retry</Button>
+            </div>
+          )}
+          <Card>
+            <CardContent className="p-5 space-y-4">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <p className="text-sm font-bold">Existing schedules</p>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setMode("reporting")}>Reporting</Button>
+                  <Button size="sm" onClick={() => setMode("create")}><Plus size={14} className="mr-1" /> Create Activity</Button>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="p-3 bg-muted rounded">
+                  <p className="text-2xl font-bold">{activeScheduleCount}</p>
+                  <p className="text-xs text-muted-foreground">Active schedules</p>
+                </div>
+                <div className="p-3 bg-warning-soft rounded">
+                  <p className="text-2xl font-bold">{dueThisWeekCount}</p>
+                  <p className="text-xs text-muted-foreground">Due this week</p>
+                </div>
+                <div className="p-3 bg-danger-soft rounded">
+                  <p className="text-2xl font-bold">{overdueCount}</p>
+                  <p className="text-xs text-muted-foreground">Overdue</p>
+                </div>
+              </div>
+
+              {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : schedules.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-sm text-muted-foreground">No schedules created yet.</p>
+                  <Button size="sm" className="mt-3" onClick={() => setMode("create")}><Plus size={14} className="mr-1" /> Create Activity</Button>
+                </div>
+              ) : (
+                <div className="divide-y border border-input rounded">
+                  {schedules.map(s => (
+                    <div key={s.id} className="p-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{s.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {recurrenceLabel(s.recurrence_unit || "days", s.recurrence_interval ?? s.frequency_days ?? 0)}
+                          {s.next_occurrence_date && <> · Next due {new Date(s.next_occurrence_date).toLocaleDateString("en-GB")}</>}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`text-xs font-semibold ${s.active ? "text-success-ink" : "text-muted-foreground"}`}>{s.active ? "Active" : "Paused"}</span>
+                        <Button variant="outline" size="sm" onClick={() => openSchedule(s)}>Open</Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {mode === "detail" && selectedSchedule && (
+        <Card>
+          <CardContent className="p-5 space-y-3">
+            <div>
+              <p className="font-bold text-lg">{selectedSchedule.title}</p>
+              <p className="text-xs text-muted-foreground">
+                {ACTIVITY_TYPES.find(a => a.value === selectedSchedule.activity_type)?.label || selectedSchedule.activity_type}
+                {selectedSchedule.house_name && <> · {selectedSchedule.house_name}</>}
+                {selectedSchedule.subject_name && selectedSchedule.scope_type === "person" && <> · {selectedSchedule.subject_name}</>}
+                {selectedSchedule.owner_name && <> · Owner: {selectedSchedule.owner_name}</>}
+                {" "}· {recurrenceLabel(selectedSchedule.recurrence_unit || "days", selectedSchedule.recurrence_interval ?? selectedSchedule.frequency_days ?? 0)}
+                {" "}· {selectedSchedule.active ? "Active" : `Paused${selectedSchedule.paused_reason ? `: ${selectedSchedule.paused_reason}` : ""}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <select value={transferTarget[selectedSchedule.id] || ""} onChange={e => setTransferTarget(prev => ({ ...prev, [selectedSchedule.id]: e.target.value }))}
+                className="p-2 text-xs bg-muted border border-input rounded">
+                <option value="">Transfer to…</option>
+                {staff.filter((u: any) => u.id !== selectedSchedule.owner_user_id).map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+              </select>
+              <Button variant="ghost" size="sm" onClick={() => transferOwner(selectedSchedule)} disabled={!transferTarget[selectedSchedule.id]}>
+                <UserCog size={14} className="mr-1" /> Transfer
+              </Button>
+              <Button variant="ghost" size="sm" onClick={async () => { await togglePause(selectedSchedule); await load(); }}>
+                {selectedSchedule.active ? <><Pause size={14} className="mr-1" /> Pause</> : <><Play size={14} className="mr-1" /> Resume</>}
+              </Button>
+            </div>
+
+            <div className="pt-2 border-t border-border">
+              <p className="text-sm font-bold mb-2">Due and completed occurrences</p>
+              {historyLoading ? <p className="text-xs text-muted-foreground">Loading…</p> : history && (
+                <div className="border border-input rounded divide-y">
+                  {history.length === 0 && <p className="p-3 text-xs text-muted-foreground">No occurrences yet.</p>}
+                  {history.map((o: any) => (
+                    <details key={o.id} className="p-3 text-xs">
+                      <summary className="cursor-pointer flex items-center justify-between gap-2">
+                        <span>due {new Date(o.due_date).toLocaleDateString("en-GB")}</span>
+                        <span className={o.status === "Completed" ? "text-green-600" : "text-amber-600"}>
+                          {o.status === "Completed" ? (o.supervision_outcome || "Completed") : (o.supervision_outcome || "Outstanding")}
+                        </span>
+                      </summary>
+                      <div className="mt-2 space-y-1 text-muted-foreground">
+                        {o.status === "Completed" ? (
+                          <>
+                            {o.completed_at && <p>Completed {new Date(o.completed_at).toLocaleDateString("en-GB")}{o.performed_by_name ? ` by ${o.performed_by_name}` : ""}</p>}
+                            {o.evidence_reference && <p>Evidence reference: {o.evidence_reference}</p>}
+                            {o.completion_evidence && <p>Evidence summary: {o.completion_evidence}</p>}
+                          </>
+                        ) : (
+                          <>
+                            {o.incomplete_reason && <p>Reason: {o.incomplete_reason}</p>}
+                            {o.rearranged_date && <p>Rearranged to {new Date(o.rearranged_date).toLocaleDateString("en-GB")}</p>}
+                            {o.recovery_owner_name && <p>Recovery owner: {o.recovery_owner_name}</p>}
+                          </>
+                        )}
+                        {o.follow_ups?.length > 0 && (
+                          <div className="pt-1">
+                            <p className="font-medium text-foreground">Follow-ups:</p>
+                            {o.follow_ups.map((f: any) => (
+                              <p key={f.id}>• {f.theme} — {f.kind === "material_concern" ? "Material concern" : "Local follow-up"} · {f.owner_name}{f.deadline ? ` · due ${new Date(f.deadline).toLocaleDateString("en-GB")}` : ""}</p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {mode === "create" && (
       <Card>
         <CardContent className="p-5 space-y-3">
           <p className="text-sm font-bold">New schedule</p>
@@ -281,7 +460,10 @@ export function GovernanceRhythmSchedules() {
           <Button onClick={createSchedule} disabled={creating}>{creating ? "Creating…" : <><Plus size={16} className="mr-1" /> Create schedule</>}</Button>
         </CardContent>
       </Card>
+      )}
 
+      {mode === "reporting" && (
+      <>
       <Card>
         <CardContent className="p-5 space-y-3">
           <p className="text-sm font-bold">Completion-rate reporting</p>
@@ -440,43 +622,8 @@ export function GovernanceRhythmSchedules() {
           )}
         </CardContent>
       </Card>
-
-      <div className="space-y-2">
-        <p className="text-sm font-bold">All schedules</p>
-        {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : schedules.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No schedules created yet.</p>
-        ) : schedules.map(s => (
-          <Card key={s.id}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="font-medium">{s.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {ACTIVITY_TYPES.find(a => a.value === s.activity_type)?.label || s.activity_type}
-                  {s.house_name && <> · {s.house_name}</>}
-                  {s.subject_name && s.scope_type === "person" && <> · {s.subject_name}</>}
-                  {s.owner_name && <> · Owner: {s.owner_name}</>}
-                  {" "}· {recurrenceLabel(s.recurrence_unit || "days", s.recurrence_interval ?? s.frequency_days ?? 0)}
-                  {s.next_occurrence_date && <> · next due {new Date(s.next_occurrence_date).toLocaleDateString("en-GB")}</>}
-                  {" "}· {s.active ? "Active" : `Paused${s.paused_reason ? `: ${s.paused_reason}` : ""}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <select value={transferTarget[s.id] || ""} onChange={e => setTransferTarget(prev => ({ ...prev, [s.id]: e.target.value }))}
-                  className="p-2 text-xs bg-muted border border-input rounded">
-                  <option value="">Transfer to…</option>
-                  {staff.filter((u: any) => u.id !== s.owner_user_id).map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
-                </select>
-                <Button variant="ghost" size="sm" onClick={() => transferOwner(s)} disabled={!transferTarget[s.id]}>
-                  <UserCog size={14} className="mr-1" /> Transfer
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => togglePause(s)}>
-                  {s.active ? <><Pause size={14} className="mr-1" /> Pause</> : <><Play size={14} className="mr-1" /> Resume</>}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      </>
+      )}
     </div>
   );
 }

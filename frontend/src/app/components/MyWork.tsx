@@ -132,9 +132,20 @@ export function MyWork(){
         <div className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center"><ShieldCheck size={20}/></div><div className="flex-1"><div className="font-semibold">Do Daily Governance</div><div className="text-xs text-muted-foreground">Existing RM Daily Oversight functions remain unchanged.</div></div><ChevronRight size={18} className="text-primary"/>
       </button>}
 
-      {['REGISTERED_MANAGER','DIRECTOR','ADMIN','SUPER_ADMIN'].includes(role) && !loading && <button onClick={()=>navigate('/governance-rhythm')} className="mt-3 w-full text-left bg-card border border-border rounded-lg p-4 flex items-center gap-4 hover:border-primary/40">
-        <div className="w-11 h-11 rounded-full bg-muted text-foreground flex items-center justify-center"><RefreshCw size={20}/></div><div className="flex-1"><div className="font-bold text-primary">Recurring governance activities</div><div className="text-xs text-muted-foreground">Set up and manage supervision, meeting and audit schedules.</div></div><ChevronRight size={18} className="text-muted-foreground"/>
-      </button>}
+      {['REGISTERED_MANAGER','DIRECTOR','ADMIN','SUPER_ADMIN'].includes(role) && !loading && <div className="mt-3 w-full bg-card border border-border rounded-lg p-4">
+        <div className="flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-muted text-foreground flex items-center justify-center shrink-0"><RefreshCw size={20}/></div>
+          <div className="flex-1 min-w-0">
+            <div className="font-bold text-primary">Recurring Governance Activities</div>
+            <div className="text-xs text-muted-foreground">Schedule and manage routine governance checks.</div>
+            <div className="text-xs text-muted-foreground mt-0.5">Staff supervisions • Appraisals • Team meetings • Audits</div>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={()=>navigate('/governance-rhythm?create=1')} className="min-h-10 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">+ Create Recurring Activity</button>
+          <button onClick={()=>navigate('/governance-rhythm')} className="min-h-10 px-3 rounded-lg border border-border text-sm font-medium">Manage Schedules</button>
+        </div>
+      </div>}
 
       <div className="mt-6 grid grid-cols-3 gap-3">
         <button onClick={()=>goTab('NEEDS_YOU')} className={`rounded-lg border p-4 text-left ${tab==='NEEDS_YOU'?'border-primary bg-primary/5':'border-border bg-card'}`}><div className="text-xs font-semibold text-muted-foreground">NEEDS YOU</div><div className="text-3xl font-bold mt-1">{data.counts.needsYou}</div></button>
