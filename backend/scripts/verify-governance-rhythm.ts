@@ -6,6 +6,9 @@ import '../src/config/env';
 import { query } from '../src/config/database';
 import { governanceRhythmService } from '../src/services/governanceRhythm.service';
 import { effectivenessOutcomesForRisk } from '../src/services/trajectory.service';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getCrossServiceRiskTrajectory } from '../src/services/crossServiceRiskTrajectory.service';
 
 function assert(cond: any, msg: string) {
   if (!cond) throw new Error(`FAIL: ${msg}`);
@@ -117,6 +120,7 @@ async function main() {
 
   // --- T04 Risk isolation: before/after trajectory check on an unrelated risk ---
   const anyRisk = (await query(`SELECT id FROM risks WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
+  const crossBefore = await getCrossServiceRiskTrajectory(companyId, 30);
   let before: string[] = [];
   if (anyRisk) before = await effectivenessOutcomesForRisk(anyRisk.id);
 
@@ -228,6 +232,26 @@ async function main() {
   let after: string[] = [];
   if (anyRisk) after = await effectivenessOutcomesForRisk(anyRisk.id);
   assert(JSON.stringify(before) === JSON.stringify(after), "an unrelated risk's trajectory evidence is unchanged by recurring-governance activity (T04)");
+
+  // --- T04 (fuller): cross-service risk trend and recovery (Improving-direction) counts.
+  // crossServiceRiskTrajectory.service.ts's capture/read path is keyed ENTIRELY off
+  // canonical_risk_state_v -- it has no column, join or filter that could ever see a risk_actions
+  // row, so a recurring-governance occurrence cannot reach it by construction, not merely by an
+  // incidental filter. Assert that source fact directly, then prove it empirically: the live
+  // per-day trend for this company is identical immediately before and after completing/postponing
+  // recurring-governance occurrences above. ---
+  const crossServiceSource = fs.readFileSync(
+    path.join(__dirname, '..', 'src', 'services', 'crossServiceRiskTrajectory.service.ts'), 'utf8'
+  );
+  assert(!/risk_actions|recurring_governance/.test(crossServiceSource),
+    "cross-service risk trajectory's source has no reference to risk_actions/recurring_governance at all (T04 structural isolation)");
+
+  // created1 went through a full Postponed-then-Completed-with-follow-ups cycle between crossBefore
+  // (captured above, before any of that activity) and this read -- a genuine before/after bracket,
+  // not two calls back to back with nothing in between.
+  const crossAfter = await getCrossServiceRiskTrajectory(companyId, 30);
+  assert(JSON.stringify(crossBefore.observations) === JSON.stringify(crossAfter.observations),
+    "the company's cross-service risk trend (all services, all risk directions including recovery/Improving) is byte-identical before and after recurring-governance activity (T04)");
 
   // --- G05/G06/G07 (31 Dec 2026): pause/resume audit completeness, and transferring a
   // schedule's owner going forward (distinct from takeoverOccurrence's single-occurrence fix) ---
