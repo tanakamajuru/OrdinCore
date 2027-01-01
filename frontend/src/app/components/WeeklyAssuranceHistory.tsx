@@ -121,6 +121,14 @@ export function WeeklyAssuranceHistory() {
             </div>
             <p className="text-sm text-muted-foreground">Signed {new Date(detail.acknowledged_at).toLocaleString("en-GB")} by {detail.acknowledged_by_name}</p>
             <p className="text-sm">{detail.rationale || detail.statement}</p>
+            {/* H04: the signoff's evidence is frozen, but the provider's service roster can change
+                after the fact (a service added or closed) -- show exactly which services were in
+                scope AT SIGN-OFF, not today's roster, so a reader isn't misled either way. */}
+            {!!(detail.included_services || []).length && (
+              <p className="text-xs text-muted-foreground">
+                Services in scope at sign-off ({detail.included_services.length}): {detail.included_services.map((s: any) => s.name).join(", ")}
+              </p>
+            )}
             {detail.evidence_is_historical ? (
               <p className="text-xs text-muted-foreground">
                 Frozen evidence: {detail.evidence_totals?.signals ?? 0} signals · {detail.evidence_totals?.open_risks ?? 0} risks ·{" "}
@@ -131,7 +139,9 @@ export function WeeklyAssuranceHistory() {
             )}
             {!!(detail.related_matters || []).length && (
               <div className="text-sm">
-                <p className="font-medium">Related assurance matters</p>
+                {/* H06: these matters' stage is read live, not frozen at sign-off -- label that
+                    explicitly so it's never mistaken for part of the signed evidence above. */}
+                <p className="font-medium">Related assurance matters (current status, not frozen at sign-off)</p>
                 {detail.related_matters.map((m: any) => (
                   <p key={m.id} className="text-muted-foreground">• {m.house || "Provider-wide"} · {m.kind} · {m.stage}{m.due ? ` · due ${m.due}` : ""}</p>
                 ))}

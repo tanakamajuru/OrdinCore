@@ -1434,6 +1434,11 @@ export class WeeklyReviewsService {
     const n = Number(weeks);
     if (!Number.isInteger(n) || n < 1 || n > 4) throw new Error('Select 1 to 4 consecutive reporting weeks.');
     const end = normalizeWeekEnding(end_week_ending);
+    // H09: every real week_ending in this system falls on a Sunday -- an arbitrary weekday picked
+    // in the date control would silently look up a date that can never have a signed record,
+    // surfacing as a confusing "no signed record" rather than a clear validation message.
+    if (new Date(`${end}T12:00:00Z`).getUTCDay() !== 0)
+      throw new Error('Week ending must be a Sunday, the governance week-ending convention used throughout this provider.');
     const weekDates: string[] = [];
     for (let i = n - 1; i >= 0; i--) {
       weekDates.push((await query(`SELECT ($1::date - ($2 * 7))::text AS d`, [end, i])).rows[0].d);
@@ -1442,7 +1447,8 @@ export class WeeklyReviewsService {
     for (const wk of weekDates) {
       const signoff = (await query(
         `SELECT id, week_ending::text AS week_ending, position, acknowledged_by_name, acknowledged_at,
-                statement, rationale, included_service_ids, evidence_totals_snapshot, snapshot_taken_at
+                statement, rationale, included_service_ids, validated_weekly_review_ids,
+                evidence_totals_snapshot, snapshot_taken_at
            FROM provider_review_signoffs WHERE company_id = $1 AND week_ending = $2`,
         [company_id, wk]
       )).rows[0];

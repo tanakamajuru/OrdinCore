@@ -600,6 +600,15 @@ export class WeeklyReviewsController {
     doc.font('Helvetica').fontSize(10).fillColor('#4A5876')
       .text(`${companyName || ''} · Signed ${new Date(signoff.acknowledged_at).toLocaleString('en-GB')} by ${signoff.acknowledged_by_name}`);
     doc.fillColor('#001038').moveDown(0.3).fontSize(11).text(signoff.rationale || '');
+    // H05: the single-signoff PDF (governancePdf.service.ts) already states how many Director-
+    // validated weekly reviews backed this sign-off; the consolidated export never carried that
+    // reference across, leaving a reader unable to tell how thoroughly a given week was validated.
+    const reviewCount = Array.isArray(signoff.validated_weekly_review_ids) ? signoff.validated_weekly_review_ids.length : 0;
+    if (reviewCount) {
+      doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#4A5876')
+        .text(`${reviewCount} Director-validated weekly review${reviewCount === 1 ? '' : 's'} were examined for this sign-off.`);
+      doc.fillColor('#001038');
+    }
     if (signoff.evidence_is_historical) {
       const ev = signoff.evidence_totals || {};
       doc.moveDown(0.2).font('Helvetica').fontSize(10).fillColor('#4A5876')
@@ -610,7 +619,8 @@ export class WeeklyReviewsController {
     }
     doc.fillColor('#001038');
     if ((signoff.related_matters || []).length) {
-      doc.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Associated assurance matters:');
+      // H06: stage here is read live at export time, not frozen at sign-off -- say so explicitly.
+      doc.moveDown(0.3).font('Helvetica-Bold').fontSize(10).text('Associated assurance matters (current status, not frozen at sign-off):');
       doc.font('Helvetica').fontSize(10);
       signoff.related_matters.forEach((m: any) => doc.text(`  • ${m.house || 'Provider-wide'} · ${m.kind} · ${m.stage}${m.due ? ` · due ${m.due}` : ''}`));
     }
