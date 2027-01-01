@@ -102,10 +102,11 @@ export class GovernanceRhythmController {
   async reporting(req: Request, res: Response) {
     const { company_id } = (req as any).user;
     try {
-      const { house_id, period_start, period_end } = req.query as Record<string, string>;
+      const { house_id, period_start, period_end, activity_type, outcome } = req.query as Record<string, string>;
       if (!period_start || !period_end)
         return res.status(400).json({ success: false, message: 'period_start and period_end are required.' });
-      const result = await governanceRhythmService.reporting(company_id, house_id || null, period_start, period_end);
+      const result = await governanceRhythmService.reporting(company_id, house_id || null, period_start, period_end,
+        { activityType: activity_type || null, outcome: outcome || null });
       res.json({ success: true, ...result });
     } catch (e: any) {
       res.status(400).json({ success: false, message: e.message });

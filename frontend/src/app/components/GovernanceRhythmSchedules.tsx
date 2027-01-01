@@ -46,6 +46,8 @@ export function GovernanceRhythmSchedules() {
 
   const monthStart = new Date(); monthStart.setDate(1);
   const [reportHouseId, setReportHouseId] = useState("");
+  const [reportActivityType, setReportActivityType] = useState("");
+  const [reportOutcome, setReportOutcome] = useState("");
   const [periodStart, setPeriodStart] = useState(monthStart.toISOString().slice(0, 10));
   const [periodEnd, setPeriodEnd] = useState(new Date().toISOString().slice(0, 10));
   const [report, setReport] = useState<any>(null);
@@ -55,8 +57,12 @@ export function GovernanceRhythmSchedules() {
     if (!periodStart || !periodEnd) return toast.error("Choose a start and end date.");
     setReportLoading(true);
     try {
+      // G16: activity-type and outcome filters, alongside period/service, with a clear as-of date
+      // shown once the report returns (never a silent live recalculation).
       const params: Record<string, string> = { period_start: periodStart, period_end: periodEnd };
       if (reportHouseId) params.house_id = reportHouseId;
+      if (reportActivityType) params.activity_type = reportActivityType;
+      if (reportOutcome) params.outcome = reportOutcome;
       const res: any = await apiClient.get("/governance-rhythm/reporting", { params });
       setReport(res?.data ?? res);
     } catch (e: any) {
@@ -239,14 +245,28 @@ export function GovernanceRhythmSchedules() {
             <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className="p-3 bg-muted border border-input rounded" />
             <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className="p-3 bg-muted border border-input rounded" />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <select value={reportActivityType} onChange={e => setReportActivityType(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All activity types</option>
+              {ACTIVITY_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+            <select value={reportOutcome} onChange={e => setReportOutcome(e.target.value)} className="p-3 bg-muted border border-input rounded">
+              <option value="">All outcomes</option>
+              <option value="Completed">Completed</option>
+              <option value="Partially completed">Partially completed</option>
+              <option value="Postponed">Postponed</option>
+              <option value="Not completed">Not completed</option>
+            </select>
+          </div>
           <Button onClick={runReport} disabled={reportLoading}>{reportLoading ? "Loading…" : "Run report"}</Button>
 
           {report && (
             <div className="space-y-3 pt-2">
-              <div className="grid grid-cols-4 gap-3 text-center">
+              <p className="text-xs text-muted-foreground">As of {new Date(report.as_of).toLocaleString("en-GB")}</p>
+              <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="p-3 bg-muted rounded">
                   <p className="text-2xl font-bold">{report.eligible_due_occurrences}</p>
-                  <p className="text-xs text-muted-foreground">Due</p>
+                  <p className="text-xs text-muted-foreground">Eligible due</p>
                 </div>
                 <div className="p-3 bg-muted rounded">
                   <p className="text-2xl font-bold">{report.completed_due_occurrences}</p>
@@ -256,14 +276,36 @@ export function GovernanceRhythmSchedules() {
                   <p className="text-2xl font-bold">{report.completion_rate == null ? "—" : `${Math.round(report.completion_rate * 100)}%`}</p>
                   <p className="text-xs text-muted-foreground">Completion rate</p>
                 </div>
-                <div className="p-3 bg-muted rounded">
-                  <p className="text-2xl font-bold">{report.outstanding}</p>
-                  <p className="text-xs text-muted-foreground">Outstanding</p>
-                </div>
+              </div>
+              {/* G12: each outcome presented separately, never lumped into one "outstanding" bucket */}
+              <div className="grid grid-cols-5 gap-2 text-center text-xs">
+                <div className="p-2 bg-muted rounded"><p className="font-bold">{report.by_outcome?.partially_completed ?? 0}</p><p>Partially completed</p></div>
+                <div className="p-2 bg-muted rounded"><p className="font-bold">{report.by_outcome?.postponed ?? 0}</p><p>Postponed</p></div>
+                <div className="p-2 bg-muted rounded"><p className="font-bold">{report.by_outcome?.not_completed ?? 0}</p><p>Not completed</p></div>
+                <div className="p-2 bg-warning-soft rounded"><p className="font-bold">{report.by_outcome?.missed ?? 0}</p><p>Missed (no outcome, overdue)</p></div>
+                <div className="p-2 bg-muted rounded"><p className="font-bold">{report.by_outcome?.not_yet_due ?? 0}</p><p>Not yet due</p></div>
               </div>
               <p className="text-xs text-muted-foreground">
                 {report.completed_on_time} completed on time · {report.completed_late} completed late
               </p>
+              {report.approved_exclusions?.length > 0 && (
+                <div className="text-xs">
+                  <p className="font-medium mb-1">Approved exclusions (paused schedules) — not counted in the denominator above:</p>
+                  {report.approved_exclusions.map((x: any) => (
+                    <p key={x.schedule_id} className="text-muted-foreground">
+                      • {x.title} ({x.house_name || "Provider-wide"}) — paused by {x.paused_by_name} on {new Date(x.paused_at).toLocaleDateString("en-GB")}: "{x.paused_reason}"
+                    </p>
+                  ))}
+                </div>
+              )}
+              {report.recurring_themes?.length > 0 && (
+                <div className="text-xs">
+                  <p className="font-medium mb-1">Recurring organisational themes:</p>
+                  {report.recurring_themes.map((t: any, i: number) => (
+                    <p key={i} className="text-muted-foreground">• {t.theme} — {t.house_name || "Provider-wide"} ({t.occurrences})</p>
+                  ))}
+                </div>
+              )}
               {report.occurrences?.length > 0 && (
                 <div className="border border-input rounded divide-y">
                   {report.occurrences.map((o: any) => (

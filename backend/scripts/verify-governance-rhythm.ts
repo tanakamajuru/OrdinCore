@@ -201,6 +201,19 @@ async function main() {
   const g11Row = g11Report.occurrences.find((r: any) => r.id === created1.id);
   assert(!!g11Row && g11Row.status === 'Completed', 'reporting() surfaces the completed occurrence for its own due period');
   assert(g11Report.completed_late === 0, `a same-day completion is not counted as late (G11; completed_late=${g11Report.completed_late})`);
+  assert(g11Report.by_outcome.completed === 1, 'by_outcome breaks Completed out as its own bucket, not lumped with other outcomes (G12)');
+  assert(Array.isArray(g11Report.recurring_themes), 'reporting() returns a recurring_themes aggregation, even if empty for this narrow period (G13)');
+  assert(!!g11Report.as_of, 'reporting() states a clear as-of generation date (G16)');
+
+  // --- G16: activity-type and outcome filters narrow the result set ---
+  const filteredByActivity = await governanceRhythmService.reporting(companyId, house.id, outcome.action.due_date, outcome.action.due_date, { activityType: 'supervision' });
+  assert(filteredByActivity.occurrences.some((r: any) => r.id === created1.id), 'filtering by the occurrence\'s own activity_type still returns it (G16)');
+  const filteredByOtherActivity = await governanceRhythmService.reporting(companyId, house.id, outcome.action.due_date, outcome.action.due_date, { activityType: 'team_meeting' });
+  assert(!filteredByOtherActivity.occurrences.some((r: any) => r.id === created1.id), 'filtering by a different activity_type excludes it (G16)');
+  const filteredByOutcome = await governanceRhythmService.reporting(companyId, house.id, outcome.action.due_date, outcome.action.due_date, { outcome: 'Completed' });
+  assert(filteredByOutcome.occurrences.some((r: any) => r.id === created1.id), 'filtering by outcome=Completed still returns the completed occurrence (G16)');
+  const filteredByWrongOutcome = await governanceRhythmService.reporting(companyId, house.id, outcome.action.due_date, outcome.action.due_date, { outcome: 'Postponed' });
+  assert(!filteredByWrongOutcome.occurrences.some((r: any) => r.id === created1.id), 'filtering by a different outcome excludes it (G16)');
 
   // --- R03 replay guard: resubmitting against the now-Completed occurrence is rejected ---
   let replayBlocked = false;
@@ -218,8 +231,18 @@ async function main() {
 
   // --- G05/G06/G07 (31 Dec 2026): pause/resume audit completeness, and transferring a
   // schedule's owner going forward (distinct from takeoverOccurrence's single-occurrence fix) ---
+  const periodStartStr = new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10);
+  const periodEndStr = new Date(Date.now() + 100 * 86400000).toISOString().slice(0, 10);
   const paused = await governanceRhythmService.pauseSchedule(companyId, schedule.id, rm.id, 'TEST pause reason');
   assert(paused.active === false && paused.paused_by === rm.id && !!paused.paused_at, 'pauseSchedule records who paused it, not just when (G05)');
+
+  // --- G12: a paused schedule is an approved exclusion, identified by name/reason, never just a
+  // silently shrunk denominator ---
+  const exclusionReport = await governanceRhythmService.reporting(companyId, house.id, periodStartStr, periodEndStr);
+  const exclusionRow = exclusionReport.approved_exclusions.find((x: any) => x.schedule_id === schedule.id);
+  assert(!!exclusionRow && exclusionRow.paused_reason === 'TEST pause reason' && exclusionRow.paused_by_name,
+    'a paused schedule appears as a named, reasoned approved exclusion (G12)');
+
   const resumed = await governanceRhythmService.resumeSchedule(companyId, schedule.id, rm.id);
   assert(resumed.active === true && resumed.resumed_by === rm.id && !!resumed.resumed_at && !resumed.paused_by, 'resumeSchedule records who resumed it and clears the pause (G06)');
 

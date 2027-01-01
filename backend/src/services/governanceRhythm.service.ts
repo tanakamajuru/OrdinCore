@@ -517,36 +517,96 @@ export const governanceRhythmService = {
     return { action: updated, followUps: followUpsWithNames };
   },
 
-  // Brief §8: role-based completion-rate reporting for a period.
-  async reporting(companyId: string, houseId: string | null, periodStart: string, periodEnd: string) {
+  // Brief §8/G12/G13/G16: role-based completion-rate reporting for a period, with each outcome
+  // presented separately (not lumped into one "outstanding" bucket), approved exclusions (paused
+  // schedules) identified rather than silently shrinking the denominator, organisational themes
+  // aggregated across linked follow-ups, and explicit period/service/activity-type/outcome filters
+  // with a clear as-of date (none of this is a live recalculation of anything already signed off).
+  async reporting(companyId: string, houseId: string | null, periodStart: string, periodEnd: string,
+    filters: { activityType?: string | null; outcome?: string | null } = {}) {
     const rows = (await query(
-      `SELECT ra.id, ra.house_id, ra.schedule_id, ra.occurrence_period, ra.due_date, ra.supervision_outcome,
-              ra.status, ra.completed_at, gs.activity_type, gs.title
+      `SELECT ra.id, ra.house_id, ra.schedule_id, ra.occurrence_period, ra.due_date::text AS due_date,
+              ra.supervision_outcome, ra.status, ra.completed_at, gs.activity_type, gs.title,
+              h.name AS house_name
          FROM risk_actions ra
          JOIN governance_schedules gs ON gs.id = ra.schedule_id
+         LEFT JOIN houses h ON h.id = ra.house_id
         WHERE ra.company_id=$1 AND ra.activity_type='recurring_governance'
           AND ra.due_date BETWEEN $2 AND $3
           AND ($4::uuid IS NULL OR ra.house_id=$4)
+          AND ($5::text IS NULL OR gs.activity_type=$5)
+          AND ($6::text IS NULL OR COALESCE(ra.supervision_outcome, CASE WHEN ra.status='Completed' THEN 'Completed' END)=$6)
         ORDER BY ra.due_date ASC`,
-      [companyId, periodStart, periodEnd, houseId]
+      [companyId, periodStart, periodEnd, houseId, filters.activityType || null, filters.outcome || null]
     )).rows;
     const eligible = rows.length;
-    const completed = rows.filter(r => r.status === 'Completed').length;
+    const completed = rows.filter(r => r.status === 'Completed');
     // G11: completed_at is a timestamp, due_date is a date -- comparing them directly counted
     // anything completed on the due date itself (necessarily after midnight) as late. Compare
     // calendar dates only, on the provider's local (UK) day, never an instant-vs-instant check.
-    const onTime = rows.filter(r => r.status === 'Completed' && r.completed_at && r.due_date &&
+    const onTime = completed.filter(r => r.completed_at && r.due_date &&
       new Date(r.completed_at).toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) <=
-      new Date(r.due_date).toLocaleDateString('en-CA', { timeZone: 'Europe/London' })).length;
-    const outstanding = rows.filter(r => r.status !== 'Completed').length;
+      new Date(r.due_date).toLocaleDateString('en-CA', { timeZone: 'Europe/London' }));
+    // G12: every non-completed occurrence carries its own supervision_outcome once acted on
+    // (Partially completed/Postponed/Not completed); one with none recorded AND already overdue
+    // is genuinely "missed", never silently folded into the same bucket as a postponement someone
+    // actually recorded, nor into one not yet due.
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    const byOutcome = {
+      completed: completed.length,
+      partially_completed: rows.filter(r => r.supervision_outcome === 'Partially completed').length,
+      postponed: rows.filter(r => r.supervision_outcome === 'Postponed').length,
+      not_completed: rows.filter(r => r.supervision_outcome === 'Not completed').length,
+      missed: rows.filter(r => r.status !== 'Completed' && !r.supervision_outcome &&
+        r.due_date && r.due_date < today).length,
+      not_yet_due: rows.filter(r => r.status !== 'Completed' && !r.supervision_outcome &&
+        r.due_date && r.due_date >= today).length,
+    };
+
+    // G12: approved exclusions -- schedules paused for (part of) this period, with who/why, so a
+    // low completion rate is never confused with an unexplained gap in the denominator.
+    const exclusions = (await query(
+      `SELECT gs.id AS schedule_id, gs.title, gs.activity_type, gs.house_id, h.name AS house_name,
+              gs.paused_reason, gs.paused_at, gs.paused_by,
+              COALESCE(NULLIF(TRIM(u.first_name||' '||u.last_name),''),'Unknown') AS paused_by_name
+         FROM governance_schedules gs
+         LEFT JOIN houses h ON h.id = gs.house_id
+         LEFT JOIN users u ON u.id = gs.paused_by
+        WHERE gs.company_id=$1 AND gs.active=false AND gs.paused_at IS NOT NULL
+          AND gs.paused_at::date <= $3::date
+          AND ($4::uuid IS NULL OR gs.house_id=$4)
+          AND ($5::text IS NULL OR gs.activity_type=$5)`,
+      [companyId, periodStart, periodEnd, houseId, filters.activityType || null]
+    )).rows;
+
+    // G13: organisational challenges -- linked findings grouped by theme and service, so a
+    // recurring concern shows up as one aggregated pattern rather than scattered individual rows.
+    // Confidential concern/next-step text is deliberately excluded here (theme only).
+    const themes = (await query(
+      `SELECT f.theme, ra.house_id, h.name AS house_name, COUNT(*)::int AS occurrences
+         FROM governance_occurrence_followups f
+         JOIN risk_actions ra ON ra.id = f.action_id
+         LEFT JOIN houses h ON h.id = ra.house_id
+        WHERE f.company_id=$1 AND ra.due_date BETWEEN $2 AND $3
+          AND ($4::uuid IS NULL OR ra.house_id=$4)
+        GROUP BY f.theme, ra.house_id, h.name
+        HAVING COUNT(*) > 1
+        ORDER BY COUNT(*) DESC`,
+      [companyId, periodStart, periodEnd, houseId]
+    )).rows;
+
     return {
       period: { start: periodStart, end: periodEnd },
+      as_of: new Date().toISOString(),
+      filters: { house_id: houseId || null, activity_type: filters.activityType || null, outcome: filters.outcome || null },
       eligible_due_occurrences: eligible,
-      completed_due_occurrences: completed,
-      completion_rate: eligible ? completed / eligible : null,
-      completed_on_time: onTime,
-      completed_late: completed - onTime,
-      outstanding,
+      completed_due_occurrences: completed.length,
+      completion_rate: eligible ? completed.length / eligible : null,
+      completed_on_time: onTime.length,
+      completed_late: completed.length - onTime.length,
+      by_outcome: byOutcome,
+      approved_exclusions: exclusions,
+      recurring_themes: themes,
       occurrences: rows,
     };
   },
