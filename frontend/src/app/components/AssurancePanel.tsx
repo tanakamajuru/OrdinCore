@@ -272,7 +272,17 @@ function Item({ f, data, reload, focused }: any) {
             {f.house || "Provider"} · {f.kind}
           </b>
           <span className="text-muted-foreground text-xs">{f.week}{f.due && " · Due " + f.due}</span>
-          <span className={`rounded-full border px-3 py-1 text-sm font-bold ml-auto ${meta.badge} ${f.overdue ? "text-blue-700" : ""}`}>{f.overdue ? "Open Overdue" : meta.label}</span>
+          <span className="ml-auto flex items-center gap-2">
+            {/* A03/A17: a new, unacknowledged update is its own distinct blue indicator -- shown
+                ALONGSIDE overdue (still plain red), never recolouring the overdue pill itself,
+                which is exactly what blurred the two together before. */}
+            {f.pending_update_at && (
+              <span className="rounded-full border border-info-border bg-info-soft px-3 py-1 text-sm font-bold text-info">
+                New Update · Review Required
+              </span>
+            )}
+            <span className={`rounded-full border px-3 py-1 text-sm font-bold ${meta.badge}`}>{f.overdue ? "Open Overdue" : meta.label}</span>
+          </span>
         </span>
         <br />
         {f.director} {f.owner && " / " + f.owner}
@@ -381,15 +391,12 @@ function Item({ f, data, reload, focused }: any) {
             </label>
           )}
           {decision === "Approve Extension" && (
-            <label>
-              Approved deadline
-              <input
-                type="date"
-                className={field}
-                value={due}
-                onChange={(e) => setDue(e.target.value)}
-              />
-            </label>
+            // A06: the date actually approved is whatever was requested (f.pending_extension_*),
+            // never a fresh date picked here -- the backend now enforces this too.
+            <p className="text-sm text-muted-foreground">
+              Approving the requested deadline of <b>{f.pending_extension_requested_due}</b>
+              {f.pending_extension_note && <> — "{f.pending_extension_note}"</>}.
+            </p>
           )}
           {decision === "Link learning" && (
             <>

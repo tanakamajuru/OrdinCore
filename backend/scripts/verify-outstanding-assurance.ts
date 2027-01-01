@@ -52,12 +52,17 @@ async function main() {
       [companyId, WEEK, director.id],
     )).rows[0];
 
-    // Create one Request finding owned by rmOwner, with a far-future due date (not overdue).
+    // A11 (31 Dec 2026 outstanding corrections): create TWO Request findings in the SAME sign-off,
+    // same director AND same owner for both -- notifications must be sent per matter, not
+    // deduplicated per recipient across the whole sign-off.
     const dueDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
     await createFindings(
       client, companyId, director.id, sign,
       [{ house_id: house!.id, house: house!.name, review_id: null }],
-      { items: [{ kind: 'Request', house_id: house!.id, director_id: director.id, owner_id: rmOwner!.id, question: 'TEST verify-outstanding-assurance concern', expected: 'TEST evidence', due: dueDate }] },
+      { items: [
+        { kind: 'Request', house_id: house!.id, director_id: director.id, owner_id: rmOwner!.id, question: 'TEST verify-outstanding-assurance concern A', expected: 'TEST evidence A', due: dueDate },
+        { kind: 'Request', house_id: house!.id, director_id: director.id, owner_id: rmOwner!.id, question: 'TEST verify-outstanding-assurance concern B', expected: 'TEST evidence B', due: dueDate },
+      ] },
       'Assured',
       'DIRECTOR',
     );
@@ -69,11 +74,18 @@ async function main() {
     client.release();
   }
 
-  const finding = (await query(
-    `SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2) LIMIT 1`,
+  const allFindings = (await query(
+    `SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2) ORDER BY created_at`,
     [companyId, WEEK],
-  )).rows[0];
-  assert(finding?.id, 'finding created');
+  )).rows;
+  assert(allFindings.length === 2, `both findings created (found ${allFindings.length})`);
+  const finding = allFindings[0];
+
+  const directorNotifCount = (await query(
+    `SELECT COUNT(*)::int AS n FROM notifications WHERE user_id=$1 AND data->>'finding_id' IN ($2,$3)`,
+    [director.id, allFindings[0].id, allFindings[1].id],
+  )).rows[0].n;
+  assert(directorNotifCount === 2, `the director gets one notification PER MATTER, not deduplicated across the sign-off (found ${directorNotifCount}, A11)`);
 
   // --- Robert's RM visibility: owner sees it in their own list; a different RM in the same
   // service sees it only in the read-only oversight list, never in their own actionable rows ---
@@ -94,8 +106,50 @@ async function main() {
   assert(notif?.link === `/my-work?assuranceFocus=${finding.id}`, 'the notification links to the exact record, not a generic inbox');
   assert(notif.type === 'ri_assurance_update', 'a non-overdue creation notifies as a routine update, not an overdue alert');
 
+  // --- A03/A04: a progress update is durably visible on the finding, and Acknowledge Update is
+  // only offered (and only clears) when one is genuinely pending ---
+  let current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  let choicesBefore: any = (await listFindings(({ query } as any), ownerUser)).rows.find((r: any) => r.id === finding.id);
+  assert(!choicesBefore.choices.includes('Acknowledge Update'), 'Acknowledge Update is NOT offered before any update is recorded (A04)');
+
+  await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Record Progress Update', note: 'TEST progress note', version: current.version });
+  const afterUpdate = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(afterUpdate.pending_update_by === rmOwner!.id && afterUpdate.pending_update_note === 'TEST progress note', 'the pending update is durably persisted on the finding (A03)');
+
+  const directorView: any = await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] });
+  const directorRow = directorView.rows.find((r: any) => r.id === finding.id);
+  assert(directorRow.choices.includes('Acknowledge Update'), 'Acknowledge Update IS offered once an update is genuinely pending (A04)');
+
+  await changeFinding(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] }, finding.id, { decision: 'Acknowledge Update', note: '', version: afterUpdate.version });
+  const afterAck = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(afterAck.pending_update_at === null, 'acknowledging clears the pending flag');
+  assert(afterAck.acknowledged_update_by === rmOwner!.id && afterAck.acknowledged_update_note === 'TEST progress note' && afterAck.acknowledged_update_recipient === director.id,
+    'the acknowledgement persists exactly which update (who raised it, its note) and who acknowledged it (A04)');
+  assert(afterAck.stage === 'Response', 'acknowledging receipt does not advance the stage');
+
+  // --- A06: Approve/Decline Extension only offered once a real extension has been requested, and
+  // approval uses the REQUESTED date, not an arbitrary one ---
+  const beforeExt: any = (await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] })).rows.find((r: any) => r.id === finding.id);
+  assert(!beforeExt.choices.includes('Approve Extension') && !beforeExt.choices.includes('Decline Extension'), 'Approve/Decline Extension are NOT offered before any extension is requested (A06)');
+
+  const requestedDue = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
+  await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Request Deadline Extension', note: 'TEST need more time', due: requestedDue, version: afterAck.version });
+  const afterExtReq = (await query(`SELECT *, pending_extension_requested_due::text AS pending_extension_requested_due FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(afterExtReq.pending_extension_requested_due === requestedDue, 'the requested date is durably persisted (A06)');
+
+  const afterExtReqView: any = (await listFindings(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] })).rows.find((r: any) => r.id === finding.id);
+  assert(afterExtReqView.choices.includes('Approve Extension') && afterExtReqView.choices.includes('Decline Extension'), 'Approve/Decline Extension ARE offered once a real extension is pending (A06)');
+
+  // Attempt to "approve" with a DIFFERENT date than requested -- the backend must ignore it and use
+  // the genuinely requested date, never whatever the client happens to send.
+  const bogusDue = new Date(Date.now() + 999 * 86400000).toISOString().slice(0, 10);
+  await changeFinding(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] }, finding.id, { decision: 'Approve Extension', note: 'TEST approved', due: bogusDue, version: afterExtReq.version });
+  const afterApprove = (await query(`SELECT *, due::text AS due FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(afterApprove.due === requestedDue, `approval used the genuinely requested date, not the client-sent one (A06; got ${afterApprove.due})`);
+  assert(afterApprove.pending_extension_by === null, 'the pending extension is cleared after approval');
+
   // --- Submit transition, then verify history has no raw IDs and resolves names ---
-  const current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
   await changeFinding(({ query } as any), ownerUser, finding.id, { decision: 'Submit', note: 'TEST response evidence', version: current.version });
 
   const after: any = await listFindings(({ query } as any), ownerUser);
@@ -107,9 +161,9 @@ async function main() {
   assert(row.history.every((e: any) => typeof e.director === 'string' && e.director.trim().length > 0), 'every history entry resolves a real director name instead of a raw ID');
 
   // Cleanup
-  await query(`DELETE FROM notifications WHERE data->>'finding_id'=$1`, [finding.id]);
-  await query(`DELETE FROM ri_finding_events WHERE finding_id=$1`, [finding.id]);
-  await query(`DELETE FROM ri_findings WHERE id=$1`, [finding.id]);
+  await query(`DELETE FROM notifications WHERE data->>'finding_id' IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
+  await query(`DELETE FROM ri_finding_events WHERE finding_id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
+  await query(`DELETE FROM ri_findings WHERE id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2`, [companyId, WEEK]);
   console.log('Cleaned up test data.\n\nAll checks passed.');
 }

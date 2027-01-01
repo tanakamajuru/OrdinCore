@@ -154,11 +154,11 @@ export async function createFindings(
     "Link an open formal escalation.",
   );
   const people = (await db.query(peopleSQL, [co])).rows;
-  const recipients = new Set<string>();
   if (!items.length) {
+    const directorsOnce = new Set<string>();
     for (const p of people.filter((p) => p.capacity === D)) {
-      if (recipients.has(p.id)) continue;
-      recipients.add(p.id);
+      if (directorsOnce.has(p.id)) continue;
+      directorsOnce.add(p.id);
       await notify(db, co, p.id, null, "Weekly assurance: signed off", `${sign.position} recorded with no response items.`);
     }
   }
@@ -211,8 +211,12 @@ export async function createFindings(
     await event(db, f, actor, capacity, "Created", "");
     const title = x.kind === "Request" ? "Weekly assurance: new request" : "Weekly assurance: new item";
     const body = `${x.kind} recorded for ${site?.house || "the provider"}.`;
-    if (!recipients.has(director)) { recipients.add(director); await notify(db, co, director, f, title, body); }
-    if (owner && !recipients.has(owner)) { recipients.add(owner); await notify(db, co, owner, f, title, body); }
+    // A11 (31 Dec 2026 outstanding corrections): notifications must be sent per MATTER, not
+    // deduplicated per recipient across the whole sign-off -- a Director responsible for several
+    // houses previously got only the first item's notification and silently missed every other
+    // matter raised against them in the same sign-off.
+    await notify(db, co, director, f, title, body);
+    if (owner) await notify(db, co, owner, f, title, body);
   }
 }
 // Assurance workflow corrective plan V2 (29 Dec 2026): interim communication (progress updates,
@@ -238,16 +242,15 @@ function choices(u: Actor, f: any) {
     a.push("Record Progress Update", "Request Deadline Extension");
   }
   if (f.stage === "Response" && director && f.owner_id) {
-    // Director has delegated to an RM: Director can chase, acknowledge the RM's updates, approve
-    // or decline the RM's extension request, or formally take the response back over.
-    a.push(
-      "Request Progress Update",
-      "Remind RM",
-      "Acknowledge Update",
-      "Approve Extension",
-      "Decline Extension",
-      "Take Ownership",
-    );
+    // Director has delegated to an RM: Director can chase, acknowledge the RM's updates, or
+    // formally take the response back over.
+    a.push("Request Progress Update", "Remind RM", "Take Ownership");
+    // A04: only offer Acknowledge Update when there is actually a pending one to acknowledge --
+    // otherwise it acknowledges nothing and the action is meaningless.
+    if (f.pending_update_at) a.push("Acknowledge Update");
+    // A06: only offer Approve/Decline Extension when an RM has actually requested one -- previously
+    // both were always available, letting a Director "approve" an extension nobody asked for.
+    if (f.pending_extension_by) a.push("Approve Extension", "Decline Extension");
   }
   if (f.stage === "Director review" && director) a.push("Validate", "Return");
   if (f.stage === "RI review" && ri)
@@ -255,12 +258,8 @@ function choices(u: Actor, f: any) {
   if (["Response", "Director review", "Brief review"].includes(f.stage) && ri) {
     // RI oversight before its own formal review stage: request/chase the Director, record
     // commentary, or escalate a live concern -- but never accept/close before a validated response.
-    a.push(
-      "Request Progress Update",
-      "Remind Director",
-      "Acknowledge Update",
-      "Escalate",
-    );
+    a.push("Request Progress Update", "Remind Director", "Escalate");
+    if (f.pending_update_at) a.push("Acknowledge Update"); // A04: only when one is actually pending
   }
   if ((director || ri) && f.stage !== "Accepted") a.push("Record Leadership Commentary");
   if (["Response", "Brief review"].includes(f.stage) && director && f.house_id)
@@ -288,7 +287,7 @@ export async function listFindings(db: DB, u: Actor) {
   const admin = leadership(u);
   const rows = (
     await db.query(
-      `SELECT f.*,f.due::text AS due,h.name AS house,s.week_ending::text AS week,s.acknowledged_by AS signer,
+      `SELECT f.*,f.due::text AS due,f.pending_extension_requested_due::text AS pending_extension_requested_due,h.name AS house,s.week_ending::text AS week,s.acknowledged_by AS signer,
  CASE WHEN $2 THEN s.position END AS conclusion,CASE WHEN $2 THEN s.rationale END AS rationale,
  concat_ws(' ',d.first_name,d.last_name) AS director,concat_ws(' ',m.first_name,m.last_name) AS owner,
  (f.stage='Response' AND f.due<(now() AT TIME ZONE 'Europe/London')::date) AS overdue,
@@ -364,7 +363,7 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
   check(co);
   const f = (
     await db.query(
-      `SELECT f.*,f.due::text AS due,s.acknowledged_by AS signer FROM ri_findings f JOIN provider_review_signoffs s ON f.signoff_id=s.id AND s.company_id=f.company_id WHERE f.company_id=$1 AND f.id=$2 FOR UPDATE OF f`,
+      `SELECT f.*,f.due::text AS due,f.pending_extension_requested_due::text AS pending_extension_requested_due,s.acknowledged_by AS signer FROM ri_findings f JOIN provider_review_signoffs s ON f.signoff_id=s.id AND s.company_id=f.company_id WHERE f.company_id=$1 AND f.id=$2 FOR UPDATE OF f`,
       [co, uuid(id)],
     )
   ).rows[0];
@@ -425,6 +424,12 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
     // not advance a stage").
     case "Record Progress Update":
       who = u.role === RM ? f.director_id : f.owner_id || f.signer;
+      // A03/A04: make the update durably visible on the finding itself (a blue "review required"
+      // indicator, independent of any overdue warning -- A17), not just a notification that
+      // disappears once read, and give "Acknowledge Update" something specific to point at.
+      f.pending_update_by = u.user_id;
+      f.pending_update_at = new Date().toISOString();
+      f.pending_update_note = note;
       break;
     case "Request Progress Update":
     case "Remind RM":
@@ -434,18 +439,45 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
       who = f.director_id;
       break;
     case "Acknowledge Update":
+      // A04: persist exactly which update this acknowledges (who raised it, when, and its note),
+      // and who acknowledged it and when -- then clear the pending flag so it stops showing as
+      // outstanding. Receipt only; does not advance the stage (no f.stage change here).
+      check(f.pending_update_at, "There is no pending update to acknowledge.");
+      f.acknowledged_update_by = f.pending_update_by;
+      f.acknowledged_update_at = f.pending_update_at;
+      f.acknowledged_update_note = f.pending_update_note;
+      f.acknowledged_update_recipient = u.user_id;
+      f.acknowledged_update_recorded_at = new Date().toISOString();
+      f.pending_update_by = null;
+      f.pending_update_at = null;
+      f.pending_update_note = null;
+      who = null as any;
+      break;
     case "Record Leadership Commentary":
       who = null as any;
       break;
     case "Request Deadline Extension":
+      // A06: previously recorded no requested date at all -- Approve Extension then accepted
+      // whatever date the client happened to send, unconnected to any actual request.
+      f.pending_extension_by = u.user_id;
+      f.pending_extension_requested_due = await date(db, b.due);
+      f.pending_extension_note = note;
       who = f.director_id;
       break;
     case "Approve Extension":
-      f.due = await date(db, b.due);
-      who = f.owner_id || f.director_id;
+      check(f.pending_extension_by, "There is no pending extension request to approve.");
+      f.due = await date(db, f.pending_extension_requested_due);
+      who = f.pending_extension_by;
+      f.pending_extension_by = null;
+      f.pending_extension_requested_due = null;
+      f.pending_extension_note = null;
       break;
     case "Decline Extension":
-      who = f.owner_id || f.director_id;
+      check(f.pending_extension_by, "There is no pending extension request to decline.");
+      who = f.pending_extension_by;
+      f.pending_extension_by = null;
+      f.pending_extension_requested_due = null;
+      f.pending_extension_note = null;
       break;
     case "Take Ownership":
       f.owner_id = u.user_id;
@@ -468,7 +500,12 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
   }
   const updated = (
     await db.query(
-      `UPDATE ri_findings SET version=version+1,stage=$3,due=$4,director_id=$5,owner_id=$6,escalation_id=$7,learning_id=$8,published_text=$9 WHERE company_id=$1 AND id=$2 RETURNING *,due::text AS due`,
+      `UPDATE ri_findings SET version=version+1,stage=$3,due=$4,director_id=$5,owner_id=$6,escalation_id=$7,learning_id=$8,published_text=$9,
+         pending_update_by=$10,pending_update_at=$11,pending_update_note=$12,
+         acknowledged_update_by=$13,acknowledged_update_at=$14,acknowledged_update_note=$15,
+         acknowledged_update_recipient=$16,acknowledged_update_recorded_at=$17,
+         pending_extension_by=$18,pending_extension_requested_due=$19,pending_extension_note=$20
+       WHERE company_id=$1 AND id=$2 RETURNING *,due::text AS due`,
       [
         co,
         id,
@@ -479,6 +516,17 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
         f.escalation_id,
         f.learning_id,
         f.published_text,
+        f.pending_update_by || null,
+        f.pending_update_at || null,
+        f.pending_update_note || null,
+        f.acknowledged_update_by || null,
+        f.acknowledged_update_at || null,
+        f.acknowledged_update_note || null,
+        f.acknowledged_update_recipient || null,
+        f.acknowledged_update_recorded_at || null,
+        f.pending_extension_by || null,
+        f.pending_extension_requested_due || null,
+        f.pending_extension_note || null,
       ],
     )
   ).rows[0];
