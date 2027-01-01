@@ -233,7 +233,7 @@ export function GovernanceRhythmSchedules() {
                 activities (meetings/audits); individual activities bulk-create instead below. */}
             <select value={scopeType} onChange={e => setScopeType(e.target.value as any)} className="p-3 bg-muted border border-input rounded">
               <option value="person">One person</option>
-              {!["supervision", "appraisal"].includes(activityType) && <option value="service">Whole service activity</option>}
+              {!["supervision", "appraisal"].includes(activityType) && <option value="service">Service</option>}
             </select>
           </div>
           <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title (e.g. 'Monthly supervision — J. Smith')"
