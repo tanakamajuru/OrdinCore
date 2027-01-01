@@ -8,6 +8,7 @@
 import '../src/config/env';
 import { query, getClient } from '../src/config/database';
 import { createFindings, listFindings, changeFinding } from '../src/services/riFindings';
+import { canonicalGovernanceActionService } from '../src/services/canonicalGovernanceAction.service';
 
 function assert(cond: any, msg: string) {
   if (!cond) throw new Error(`FAIL: ${msg}`);
@@ -36,8 +37,21 @@ async function main() {
   const ownerUser = { company_id: companyId, user_id: rmOwner!.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house!.id] };
   const otherUser = { company_id: companyId, user_id: rmOther.id, role: 'REGISTERED_MANAGER', assigned_house_ids: [house!.id] };
 
+  // A14/A15: an RM who is actually eligible() for the SAME house, distinct from rmOwner -- the
+  // "different RM" used elsewhere isn't necessarily house-eligible, but Delegate Supporting
+  // Action's target must pass the same eligible() house check as any other delegate/owner.
+  const delegatePair = (await query(
+    `SELECT u.id AS rm_id
+       FROM houses h JOIN users u ON u.company_id=h.company_id AND u.role='REGISTERED_MANAGER' AND u.status='active'
+      WHERE h.company_id=$1 AND h.id=$2 AND u.id<>$3
+        AND (EXISTS(SELECT 1 FROM user_houses uh WHERE uh.user_id=u.id AND uh.house_id=h.id) OR h.manager_id=u.id OR u.can_view_all_houses)
+      LIMIT 1`,
+    [companyId, house!.id, rmOwner!.id],
+  )).rows[0];
+
   // Clean up any leftovers from a previous failed/partial run.
   const WEEK = '2099-01-04';
+  await query(`DELETE FROM risk_actions WHERE ri_finding_id IN (SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2))`, [companyId, WEEK]);
   await query(`DELETE FROM notifications WHERE data->>'finding_id' IN (SELECT id::text FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2))`, [companyId, WEEK]);
   await query(`DELETE FROM ri_finding_events WHERE finding_id IN (SELECT id FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2))`, [companyId, WEEK]);
   await query(`DELETE FROM ri_findings WHERE signoff_id IN (SELECT id FROM provider_review_signoffs WHERE company_id=$1 AND week_ending=$2)`, [companyId, WEEK]);
@@ -164,6 +178,43 @@ async function main() {
   assert(!afterReceiptRow.choices.includes('Acknowledge Receipt'), 'Acknowledge Receipt is no longer offered once already acknowledged (A12)');
   assert(afterReceipt.stage === 'Response', 'acknowledging receipt does not advance the stage');
 
+  // --- A14/A15: Delegate Supporting Action spins off a linked task without transferring the
+  // finding's own ownership, and completing that task reports back onto the finding ---
+  assert(!!delegatePair, 'found a second RM actually eligible for the same house, to test delegation against');
+  const beforeDelegateView: any = await listFindings(({ query } as any), ownerUser);
+  const beforeDelegate: any = beforeDelegateView.rows.find((r: any) => r.id === finding.id);
+  assert(beforeDelegate.choices.includes('Delegate Supporting Action'), 'Delegate Supporting Action is offered (A14)');
+  const supportingDue = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  await changeFinding(({ query } as any), ownerUser, finding.id, {
+    decision: 'Delegate Supporting Action', note: 'TEST gather the missing evidence',
+    person: delegatePair.rm_id, due: supportingDue, version: current.version,
+  });
+  const afterDelegate = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(!!afterDelegate.supporting_action_id && afterDelegate.supporting_action_delegated_to === delegatePair.rm_id,
+    'the supporting task and its delegate are durably persisted (A14)');
+  assert(afterDelegate.owner_id === rmOwner!.id && afterDelegate.stage === 'Response',
+    'delegating a supporting action does not transfer the finding itself (A14/A15, unlike Delegate)');
+  const delegatedTask = (await query(`SELECT * FROM risk_actions WHERE id=$1`, [afterDelegate.supporting_action_id])).rows[0];
+  assert(delegatedTask.assigned_to === delegatePair.rm_id && delegatedTask.ri_finding_id === finding.id,
+    'the supporting task is a real risk_actions row linked back to the finding (A14)');
+  const duringDelegateView: any = await listFindings(({ query } as any), ownerUser);
+  const duringDelegate: any = duringDelegateView.rows.find((r: any) => r.id === finding.id);
+  assert(!duringDelegate.choices.includes('Delegate Supporting Action'), 'Delegate Supporting Action is not offered again while one is still outstanding (A14)');
+
+  // Completing the supporting task (the normal Action Tracker/My Work completion path) should
+  // report back onto the finding -- the return flow, A15.
+  await canonicalGovernanceActionService.complete({
+    companyId, actionId: delegatedTask.id, completedBy: delegatePair.rm_id,
+    completionNote: 'TEST evidence gathered', completionOutcome: 'No change',
+    completionRationale: 'TEST evidence gathered',
+  });
+  const afterReturn = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
+  assert(!!afterReturn.supporting_action_returned_at, 'completing the supporting task stamps the return onto the finding (A15)');
+  const afterReturnView: any = await listFindings(({ query } as any), ownerUser);
+  const afterReturnRow: any = afterReturnView.rows.find((r: any) => r.id === finding.id);
+  assert(afterReturnRow.choices.includes('Delegate Supporting Action'), 'Delegate Supporting Action is offered again once the previous one has returned (A14)');
+
   // --- A05: Submit requires a factual outcome, evidence reference and explicit confirmation ---
   current = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
   let submitRejected = false;
@@ -191,6 +242,7 @@ async function main() {
   assert(row.history.every((e: any) => typeof e.director === 'string' && e.director.trim().length > 0), 'every history entry resolves a real director name instead of a raw ID');
 
   // Cleanup
+  await query(`DELETE FROM risk_actions WHERE ri_finding_id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM notifications WHERE data->>'finding_id' IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM ri_finding_events WHERE finding_id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);
   await query(`DELETE FROM ri_findings WHERE id IN ($1,$2)`, [allFindings[0].id, allFindings[1].id]);

@@ -301,6 +301,11 @@ function Item({ f, data, reload, focused }: any) {
                 New Update · Review Required
               </span>
             )}
+            {f.supporting_action_returned_at && (
+              <span className="rounded-full border border-info-border bg-info-soft px-3 py-1 text-sm font-bold text-info">
+                Supporting Action Returned
+              </span>
+            )}
             <span className={`rounded-full border px-3 py-1 text-sm font-bold ${meta.badge}`}>{f.overdue ? "Open Overdue" : meta.label}</span>
           </span>
         </span>
@@ -370,7 +375,7 @@ function Item({ f, data, reload, focused }: any) {
         )}
       {decision && (
         <fieldset disabled={busy}>
-          {decision === "Delegate" &&
+          {(decision === "Delegate" || decision === "Delegate Supporting Action") &&
             pick(
               "Service manager",
               managers(data, f.house_id),
@@ -391,9 +396,10 @@ function Item({ f, data, reload, focused }: any) {
             "Return",
             "Request evidence",
             "Return for action",
+            "Delegate Supporting Action",
           ].includes(decision) && (
             <label>
-              New deadline
+              {decision === "Delegate Supporting Action" ? "Due date" : "New deadline"}
               <input
                 type="date"
                 className={field}

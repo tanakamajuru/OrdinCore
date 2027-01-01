@@ -101,6 +101,23 @@ export class ActionsController {
         });
       }
 
+      // A14/A15 return flow: notify the finding's current owner that the supporting work they
+      // delegated is back, so it isn't only visible as a silent timestamp on the finding.
+      if (action.rows[0].ri_finding_id) {
+        const finding = (await query('SELECT id, owner_id, house_id FROM ri_findings WHERE id = $1 AND company_id = $2', [action.rows[0].ri_finding_id, company_id])).rows[0];
+        if (finding?.owner_id && finding.owner_id !== user_id) {
+          await notificationsService.create({
+            company_id,
+            user_id: finding.owner_id,
+            type: 'ri_assurance_update',
+            title: 'Weekly assurance: supporting action returned',
+            body: `The delegated task "${action.rows[0].title}" is complete. Review it on the assurance matter.`,
+            link: `/my-work?assuranceFocus=${finding.id}`,
+            metadata: { finding_id: finding.id },
+          });
+        }
+      }
+
       res.json({ success: true, data: completedAction });
     } catch (err: any) {
       logger.error('Error completing action', err);

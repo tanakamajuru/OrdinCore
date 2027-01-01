@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { canonicalGovernanceActionService } from "./canonicalGovernanceAction.service";
 type DB = Pick<PoolClient, "query">;
 export type Actor = {
   company_id: string;
@@ -243,6 +244,11 @@ function choices(u: Actor, f: any) {
     // A12: receipt is a one-time, explicit confirmation of the assignment itself -- distinct from
     // Acknowledge Update (interim progress), and only ever offered until someone actually does it.
     if (!f.receipt_acknowledged_at) a.push("Acknowledge Receipt");
+    // A14/A15: spin off operational legwork to another service manager without handing over the
+    // matter itself (distinct from "Delegate", which reassigns ownership) -- offered again once
+    // any previous one has come back, not while one is still outstanding.
+    if (f.house_id && (!f.supporting_action_id || f.supporting_action_returned_at))
+      a.push("Delegate Supporting Action");
   }
   if (f.stage === "Response" && director && f.owner_id) {
     // Director has delegated to an RM: Director can chase, acknowledge the RM's updates, or
@@ -504,6 +510,35 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
       f.owner_id = u.user_id;
       who = f.signer;
       break;
+    case "Delegate Supporting Action": {
+      // A14/A15: creates a real, separately-tracked task (completed via the normal Action
+      // Tracker/My Work flow, never by this endpoint), linked back to this finding so its
+      // completion can report back -- the finding's own owner_id and stage are untouched.
+      const delegateTo = eligible(
+        (await db.query(peopleSQL, [co])).rows,
+        b.person,
+        RM,
+        f.house_id,
+      );
+      const task = await canonicalGovernanceActionService.create({
+        companyId: co,
+        createdBy: u.user_id,
+        title: note.slice(0, 255),
+        description: note,
+        assignedTo: delegateTo,
+        houseId: f.house_id,
+        dueDate: b.due ? await date(db, b.due) : null,
+        reviewRequirement: "COMPLETION_ONLY",
+        riFindingId: f.id,
+      });
+      f.supporting_action_id = task.id;
+      f.supporting_action_delegated_to = delegateTo;
+      f.supporting_action_delegated_at = new Date().toISOString();
+      f.supporting_action_returned_at = null;
+      f.supporting_action_return_note = null;
+      who = delegateTo;
+      break;
+    }
     case "Link learning":
       check(
         (
@@ -527,7 +562,9 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
          acknowledged_update_recipient=$16,acknowledged_update_recorded_at=$17,
          pending_extension_by=$18,pending_extension_requested_due=$19,pending_extension_note=$20,
          submission_outcome=$21,submission_evidence_reference=$22,submission_confirmed_by=$23,submission_confirmed_at=$24,
-         receipt_acknowledged_by=$25,receipt_acknowledged_at=$26
+         receipt_acknowledged_by=$25,receipt_acknowledged_at=$26,
+         supporting_action_id=$27,supporting_action_delegated_to=$28,supporting_action_delegated_at=$29,
+         supporting_action_returned_at=$30,supporting_action_return_note=$31
        WHERE company_id=$1 AND id=$2 RETURNING *,due::text AS due`,
       [
         co,
@@ -556,6 +593,11 @@ export async function changeFinding(db: DB, u: Actor, id: string, b: any) {
         f.submission_confirmed_at || null,
         f.receipt_acknowledged_by || null,
         f.receipt_acknowledged_at || null,
+        f.supporting_action_id || null,
+        f.supporting_action_delegated_to || null,
+        f.supporting_action_delegated_at || null,
+        f.supporting_action_returned_at || null,
+        f.supporting_action_return_note || null,
       ],
     )
   ).rows[0];

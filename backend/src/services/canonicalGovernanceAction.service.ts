@@ -10,6 +10,9 @@ export type GovernanceActionInput={
   assignedTo?:string|null; dueDate?:Date|string|null; houseId?:string|null; riskId?:string|null;
   governanceReviewId?:string|null; sourcePulseId?:string|null; sourceClusterId?:string|null;
   escalationId?:string|null; incidentId?:string|null; governanceDomain?:string|null;
+  // A14/A15: links this task back to the RI finding it was delegated from as a supporting
+  // action, so completing it can stamp a "returned" marker on the finding.
+  riFindingId?:string|null;
   reviewRequirement:ActionReviewRequirement; intendedOutcome?:string|null;
   // When will effectiveness be reviewed? — distinct from dueDate (the action's own deadline).
   // Optional: if not set at creation, the existing completion-time scheduling flow
@@ -57,8 +60,8 @@ const validate=(i:GovernanceActionInput)=>{
 const insertSql=`INSERT INTO risk_actions
  (id,risk_id,company_id,house_id,title,description,assigned_to,due_date,created_by,status,
   governance_review_id,source_pulse_id,source_cluster_id,intended_outcome,escalation_id,
-  governance_domain,review_requirement,incident_id,evidence_contract_version,effectiveness_due_at,idempotency_key)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Open',$10,$11,$12,$13,$14,$15,$16,$17,'action-evidence-v1',$18,$19)
+  governance_domain,review_requirement,incident_id,evidence_contract_version,effectiveness_due_at,idempotency_key,ri_finding_id)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Open',$10,$11,$12,$13,$14,$15,$16,$17,'action-evidence-v1',$18,$19,$20)
  ON CONFLICT (company_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
  RETURNING *`;
 
@@ -109,7 +112,7 @@ export const canonicalGovernanceActionService={
       input.description||null,input.assignedTo||null,input.dueDate||null,input.createdBy,input.governanceReviewId||null,
       input.sourcePulseId||null,input.sourceClusterId||null,input.reviewRequirement==='EFFECTIVENESS_REQUIRED'?String(input.intendedOutcome).trim():null,
       input.escalationId||null,input.governanceDomain||null,input.reviewRequirement,input.incidentId||null,
-      input.reviewRequirement==='EFFECTIVENESS_REQUIRED'?(input.effectivenessDueAt||null):null,idemKey];
+      input.reviewRequirement==='EFFECTIVENESS_REQUIRED'?(input.effectivenessDueAt||null):null,idemKey,input.riFindingId||null];
     const inserted=(await runner(insertSql,params)).rows[0];
     if(!inserted && idemKey){
       // Lost the race to a concurrent request with the same key — fetch what it created.
@@ -140,6 +143,13 @@ export const canonicalGovernanceActionService={
         ownerRole:'REGISTERED_MANAGER',reason:'Effectiveness-bearing action completed and requires an effectiveness decision.'});
     } else {
       await reviewObligationsService.complete(input.companyId,'ACTION_EFFECTIVENESS',input.actionId,input.completedBy,'Completion-only action: no effectiveness review required.');
+    }
+    // A14/A15 return flow: a delegated supporting action reports back onto the finding it was
+    // spun off from -- stamped here rather than re-assumed on the finding itself, so it reflects
+    // the real work completion, not a client-sent claim.
+    if(updated.ri_finding_id){
+      await query(`UPDATE ri_findings SET supporting_action_returned_at=NOW(),supporting_action_return_note=$1 WHERE id=$2 AND company_id=$3`,
+        [evidence,updated.ri_finding_id,input.companyId]);
     }
     return updated;
   },
