@@ -16,11 +16,24 @@ async function main() {
   const company = (await query(`SELECT id FROM companies WHERE name ILIKE '%gella%' LIMIT 1`)).rows[0]
     || (await query(`SELECT id FROM companies LIMIT 1`)).rows[0];
   const companyId = company.id;
-  const house = (await query(`SELECT id, sector FROM houses WHERE company_id=$1 LIMIT 1`, [companyId])).rows[0];
-  const rm = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' LIMIT 1`, [companyId])).rows[0]
-    || (await query(`SELECT id FROM users WHERE company_id=$1 AND status='active' LIMIT 1`, [companyId])).rows[0];
+  // G02 (31 Dec 2026): createSchedule now requires the subject/owner to be genuinely eligible for
+  // the house (user_houses, houses.manager_id or can_view_all_houses), not just the same tenant --
+  // pick a real eligible (house, RM) pairing rather than an arbitrary first-of-each.
+  const pairing = (await query(
+    `SELECT h.id AS house_id, h.sector, u.id AS rm_id
+       FROM houses h
+       JOIN users u ON u.company_id = h.company_id AND u.status='active'
+       WHERE h.company_id=$1 AND (
+         u.can_view_all_houses
+         OR EXISTS(SELECT 1 FROM user_houses uh WHERE uh.user_id=u.id AND uh.house_id=h.id)
+         OR h.manager_id = u.id
+       )
+       LIMIT 1`, [companyId]
+  )).rows[0];
+  const house = pairing ? { id: pairing.house_id, sector: pairing.sector } : null;
+  const rm = pairing ? { id: pairing.rm_id } : null;
   const tl = (await query(`SELECT id FROM users WHERE company_id=$1 AND role='TEAM_LEADER' AND status='active' LIMIT 1`, [companyId])).rows[0];
-  assert(house && rm, 'found a house and a user to test against');
+  assert(house && rm, 'found an eligible (house, RM) pairing to test against');
   const rmUser = { id: rm.id, role: 'REGISTERED_MANAGER', houseIds: [house.id] };
 
   const signal = (await query(
@@ -92,6 +105,36 @@ async function main() {
       });
     } catch { blocked = true; }
     assert(blocked, 'a Team Leader with no access to this service is rejected (P0 owner/service scope)');
+  }
+
+  // --- G01 (31 Dec 2026): a DIFFERENT RM, in scope for the house but NOT the assigned owner,
+  // must be rejected -- and only a formal, audited takeover lets them proceed.
+  const otherRm = (await query(
+    `SELECT id FROM users WHERE company_id=$1 AND role='REGISTERED_MANAGER' AND status='active' AND id<>$2 LIMIT 1`,
+    [companyId, rm.id]
+  )).rows[0];
+  if (otherRm) {
+    const otherRmUser = { id: otherRm.id, role: 'REGISTERED_MANAGER', houseIds: [house.id] };
+    let ownershipBlocked = false;
+    try {
+      await governanceRhythmService.recordSupervisionOutcome(companyId, otherRmUser, created1.id, {
+        outcome: 'Postponed', incompleteReason: 'x', outstandingWork: 'x', recoveryOwnerId: rm.id,
+        rearrangedDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      });
+    } catch { ownershipBlocked = true; }
+    assert(ownershipBlocked, 'a different RM (not the assigned owner) is rejected without a takeover (G01)');
+
+    const takenOver = await governanceRhythmService.takeoverOccurrence(companyId, otherRmUser, created1.id, 'Test: cover during assigned RM leave');
+    assert(takenOver.assigned_to === otherRm.id, 'takeoverOccurrence reassigns the occurrence to the new owner (G01)');
+    const takeoverAudit = (await query(
+      `SELECT * FROM governance_occurrence_takeovers WHERE action_id=$1 ORDER BY created_at DESC LIMIT 1`, [created1.id]
+    )).rows[0];
+    assert(takeoverAudit && takeoverAudit.previous_owner_id === rm.id && takeoverAudit.new_owner_id === otherRm.id && !!takeoverAudit.reason,
+      'the takeover is durably audited with previous owner, new owner and reason (G01)');
+
+    // Hand it back to the original RM so the rest of the script's flow (which assumes rmUser owns
+    // created1) is unaffected.
+    await governanceRhythmService.takeoverOccurrence(companyId, rmUser, created1.id, 'Test: handing back after cover');
   }
 
   // --- T02 Evidence: Postponed leaves the occurrence outstanding ---
