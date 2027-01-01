@@ -121,7 +121,7 @@ async function main() {
   const directorRow: any = directorView.rows.find((r: any) => r.id === finding.id);
   assert(directorRow.choices.includes('Acknowledge Update'), 'Acknowledge Update IS offered once an update is genuinely pending (A04)');
 
-  await changeFinding(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] }, finding.id, { decision: 'Acknowledge Update', note: '', version: afterUpdate.version });
+  await changeFinding(({ query } as any), { company_id: companyId, user_id: director.id, role: 'DIRECTOR', assigned_house_ids: [] }, finding.id, { decision: 'Acknowledge Update', note: 'Noted', version: afterUpdate.version });
   const afterAck = (await query(`SELECT * FROM ri_findings WHERE id=$1`, [finding.id])).rows[0];
   assert(afterAck.pending_update_at === null, 'acknowledging clears the pending flag');
   assert(afterAck.acknowledged_update_by === rmOwner!.id && afterAck.acknowledged_update_note === 'TEST progress note' && afterAck.acknowledged_update_recipient === director.id,
