@@ -25,6 +25,7 @@ import { startActionPatternWorker } from './workers/actionPattern.worker';
 import { startTrajectoryRefreshWorker } from './workers/trajectoryRefresh.worker';
 import { startSignalReconciliationWorker } from './workers/signalReconciliation.worker';
 import { startGovernanceRhythmWorker } from './workers/governanceRhythm.worker';
+import { startPilotNotificationRetryWorker, schedulePilotNotificationRetry } from './workers/pilotNotificationRetry.worker';
 import { Queue } from 'bullmq';
 import { redisConnection } from './config/redis';
 import { eventBus, EVENTS } from './events/eventBus';
@@ -72,6 +73,8 @@ const actionPatternWorker = startSafeWorker('ActionPattern', startActionPatternW
 const governanceRhythmWorker = startSafeWorker('GovernanceRhythm', startGovernanceRhythmWorker);
 const trajectoryRefreshWorker = startSafeWorker('TrajectoryRefresh', startTrajectoryRefreshWorker);
 const signalReconciliationWorker = startSafeWorker('SignalReconciliation', startSignalReconciliationWorker);
+const pilotNotificationRetryWorker = startSafeWorker('PilotNotificationRetry', startPilotNotificationRetryWorker);
+schedulePilotNotificationRetry();
 
 
 // Simple schedule triggers for daily jobs

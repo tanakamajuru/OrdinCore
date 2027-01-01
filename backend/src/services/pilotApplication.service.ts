@@ -93,7 +93,89 @@ async function attemptNotification(notificationId: string, to: string, subject: 
   }
 }
 
+export interface PilotApplicationRegisterFilters {
+  search?: string;
+  status?: string;
+  deliveryStatus?: 'delivered' | 'pending' | 'failed';
+}
+
 export const pilotApplicationService = {
+  /**
+   * P1 (Register): restricted platform-admin view — search, ownership/status, follow-up date
+   * proxy (submitted_at), delivery status derived from the notification rows, resend + audit
+   * history. Not tenant-scoped (pilot applications predate any company/tenant).
+   */
+  async list(filters: PilotApplicationRegisterFilters = {}) {
+    const clauses: string[] = [];
+    const params: unknown[] = [];
+    if (filters.search?.trim()) {
+      params.push(`%${filters.search.trim().toLowerCase()}%`);
+      clauses.push(`(LOWER(a.name) LIKE $${params.length} OR LOWER(a.email) LIKE $${params.length} OR LOWER(a.reference) LIKE $${params.length} OR LOWER(COALESCE(a.organisation,'')) LIKE $${params.length})`);
+    }
+    if (filters.status?.trim()) {
+      params.push(filters.status.trim());
+      clauses.push(`a.status = $${params.length}`);
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    const rows = (await query(
+      `SELECT a.*,
+              COALESCE(json_agg(json_build_object(
+                'kind', n.kind, 'to_email', n.to_email, 'status', n.status,
+                'attempts', n.attempts, 'last_error', n.last_error, 'sent_at', n.sent_at
+              ) ORDER BY n.created_at) FILTER (WHERE n.id IS NOT NULL), '[]') AS notifications
+         FROM pilot_applications a
+         LEFT JOIN pilot_application_notifications n ON n.application_id = a.id
+         ${where}
+        GROUP BY a.id
+        ORDER BY a.submitted_at DESC`,
+      params
+    )).rows;
+
+    const withDelivery = rows.map((r: any) => {
+      const notifs = r.notifications as Array<{ status: string }>;
+      const deliveryStatus = notifs.length === 0 ? 'pending'
+        : notifs.every((n) => n.status === 'sent') ? 'delivered'
+        : notifs.some((n) => n.status === 'failed') ? 'failed'
+        : 'pending';
+      return { ...r, delivery_status: deliveryStatus };
+    });
+
+    return filters.deliveryStatus
+      ? withDelivery.filter((r) => r.delivery_status === filters.deliveryStatus)
+      : withDelivery;
+  },
+
+  /** Resend one failed/queued notification, re-rendering its content from the stored application. */
+  async resendNotification(notificationId: string) {
+    const notif = (await query(
+      `SELECT n.*, a.reference, a.name, a.email, a.phone, a.organisation, a.role,
+              a.number_of_services_sites, a.type_of_service, a.preferred_contact_method, a.message,
+              a.current_governance_challenge, a.what_ordin_core_can_help_with, a.consent_to_be_contacted
+         FROM pilot_application_notifications n
+         JOIN pilot_applications a ON a.id = n.application_id
+        WHERE n.id = $1`,
+      [notificationId]
+    )).rows[0];
+    if (!notif) throw new Error('Notification not found.');
+
+    const body = notif.kind === 'internal'
+      ? internalEmailBody({
+          reference: notif.reference, name: notif.name, email: notif.email, phone: notif.phone,
+          organisation: notif.organisation, role: notif.role,
+          numberOfServicesSites: notif.number_of_services_sites, typeOfService: notif.type_of_service,
+          preferredContactMethod: notif.preferred_contact_method, message: notif.message,
+          currentGovernanceChallenge: notif.current_governance_challenge,
+          whatOrdinCoreCanHelpWith: notif.what_ordin_core_can_help_with,
+          consentToBeContacted: notif.consent_to_be_contacted,
+        })
+      : applicantAckBody({ reference: notif.reference, name: notif.name });
+
+    const sent = await attemptNotification(notificationId, notif.to_email, notif.subject, body);
+    logger.info(`[pilotApplication] resend of ${notif.kind} notification ${notificationId} (${notif.reference}) sent=${sent}`);
+    return { sent };
+  },
+
   /**
    * Durable-first: saves the application and two queued notification rows in one place, then
    * attempts both sends. The caller always gets the application back with a reference, whether or
@@ -102,6 +184,29 @@ export const pilotApplicationService = {
   async submit(input: PilotApplicationInput) {
     if (!input.name?.trim() || !input.email?.trim()) {
       throw new Error('Name and a valid email are required.');
+    }
+
+    // Idempotency (P1, "duplicate click / retry"): a double-submit of the same form within a
+    // short window must not create a second application or a second pair of notifications --
+    // it returns the existing one's reference instead.
+    const existing = (await query(
+      `SELECT id, reference FROM pilot_applications
+        WHERE LOWER(email) = LOWER($1) AND LOWER(name) = LOWER($2) AND COALESCE(message,'') = COALESCE($3,'')
+          AND submitted_at > NOW() - INTERVAL '5 minutes'
+        ORDER BY submitted_at DESC LIMIT 1`,
+      [input.email.trim(), input.name.trim(), input.message || null]
+    )).rows[0];
+    if (existing) {
+      const notifs = (await query(
+        `SELECT kind, status FROM pilot_application_notifications WHERE application_id = $1`,
+        [existing.id]
+      )).rows;
+      return {
+        reference: existing.reference,
+        applicationId: existing.id,
+        internalSent: notifs.find((n) => n.kind === 'internal')?.status === 'sent',
+        ackSent: notifs.find((n) => n.kind === 'applicant_ack')?.status === 'sent',
+      };
     }
 
     let reference = generateReference();

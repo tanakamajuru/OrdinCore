@@ -12,6 +12,7 @@ import logger from './utils/logger';
 // Routes
 import authRoutes from './routes/auth.routes';
 import contactRoutes from './routes/contact.routes';
+import pilotApplicationsRoutes from './routes/pilotApplications.routes';
 import feedbackRoutes from './routes/feedback.routes';
 import pilotFeedbackRoutes from './routes/pilotFeedback.routes';
 import companiesRoutes from './routes/companies.routes';
@@ -174,6 +175,7 @@ app.use(`${API}/uploads`, uploadsRoutes);
 
 app.use(`${API}/auth`, authRoutes);
 app.use(`${API}/contact`, contactRoutes);
+app.use(`${API}/pilot-applications`, pilotApplicationsRoutes);
 app.use(`${API}/feedback`, feedbackRoutes);
 app.use(`${API}/pilot-feedback`, pilotFeedbackRoutes);
 app.use(`${API}/actions`, actionsRoutes);
