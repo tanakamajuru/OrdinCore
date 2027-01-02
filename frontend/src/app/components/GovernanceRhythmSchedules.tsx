@@ -10,6 +10,8 @@ import { Card, CardContent } from "./ui/card";
 // recurring governance schedules (routine supervision, team meetings, appraisals, file/
 // medication/safety audits). Without this, a schedule could only be created via the raw API.
 
+const ORG_WIDE = "__ORG_WIDE__";
+
 const ACTIVITY_TYPES = [
   { value: "supervision", label: "Staff supervision" },
   { value: "team_meeting", label: "Team meeting" },
@@ -175,7 +177,7 @@ export function GovernanceRhythmSchedules() {
     setCreating(true);
     try {
       await apiClient.post("/governance-rhythm/schedules", {
-        activity_type: activityType, scope_type: scopeType, house_id: houseId,
+        activity_type: activityType, scope_type: scopeType, house_id: houseId === ORG_WIDE ? null : houseId,
         subject_user_id: scopeType === "person" ? subjectUserId : null,
         title: title.trim(), recurrence_unit: recurrenceUnit, recurrence_interval: Number(recurrenceInterval),
         owner_user_id: ownerUserId, start_date: startDate,
@@ -332,7 +334,7 @@ export function GovernanceRhythmSchedules() {
               <p className="font-bold text-lg">{selectedSchedule.title}</p>
               <p className="text-xs text-muted-foreground">
                 {ACTIVITY_TYPES.find(a => a.value === selectedSchedule.activity_type)?.label || selectedSchedule.activity_type}
-                {selectedSchedule.house_name && <> · {selectedSchedule.house_name}</>}
+                {" "}· {selectedSchedule.house_name || "Organisation-wide (all services)"}
                 {selectedSchedule.subject_name && selectedSchedule.scope_type === "person" && <> · {selectedSchedule.subject_name}</>}
                 {selectedSchedule.owner_name && <> · Owner: {selectedSchedule.owner_name}</>}
                 {" "}· {recurrenceLabel(selectedSchedule.recurrence_unit || "days", selectedSchedule.recurrence_interval ?? selectedSchedule.frequency_days ?? 0)}
@@ -420,6 +422,10 @@ export function GovernanceRhythmSchedules() {
           <div className="grid grid-cols-2 gap-3">
             <select value={houseId} onChange={e => { setHouseId(e.target.value); setBulkSubjects([]); }} className="p-3 bg-muted border border-input rounded">
               <option value="">Which house/service?…</option>
+              {/* Organisation-wide (brief, 2 Jan 2027): only offered for "service" scope, matching
+                  the same group-activity-only carve-out as G17's "Service" option -- a person always
+                  belongs to one real house, so person-scoped schedules stay house-specific. */}
+              {scopeType === "service" && <option value={ORG_WIDE}>Organisation-wide (all services)</option>}
               {houses.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
             {scopeType === "person" ? (

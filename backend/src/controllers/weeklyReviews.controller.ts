@@ -577,6 +577,7 @@ export class WeeklyReviewsController {
         for (const m of wk.related_matters || []) unresolvedByMatter.set(m.id, { ...m, week_ending: wk.week_ending });
       }
 
+      doc.x = doc.page.margins.left;
       doc.moveDown(0.8).font('Helvetica-Bold').fontSize(12).fillColor('#005CF8').text('CONTINUITY — UNIQUE CARRIED-FORWARD MATTERS');
       doc.font('Helvetica').fontSize(10).fillColor('#001038');
       if (unresolvedByMatter.size) {
@@ -631,6 +632,11 @@ export class WeeklyReviewsController {
       .text(`Week ending ${signoff.week_ending}`, leftMargin + 8, headerTop + 5, { width: contentWidth * 0.6, continued: false });
     doc.fillColor(status.fg).font('Helvetica-Bold').fontSize(10)
       .text(signoff.position || '', leftMargin, headerTop + 7, { width: contentWidth - 8, align: 'right' });
+    // Both calls above pass an explicit x/y, which leaves PDFKit's cursor sitting at that last
+    // absolute position rather than the left margin -- every following plain .text() call (no
+    // explicit x) then starts from there, rendering as a narrow clipped column instead of the
+    // full content width. Reset both axes before continuing.
+    doc.x = leftMargin;
     doc.y = headerTop + headerHeight + 6;
     doc.fillColor(GOV_COLORS.INK);
 
@@ -667,6 +673,9 @@ export class WeeklyReviewsController {
         doc.fillColor(GOV_COLORS.INK).font('Helvetica-Bold').fontSize(14).text(String(m.value), x + 6, boxTop + 4, { width: boxW - 12 });
         doc.fillColor(GOV_COLORS.SUPPORT_TEXT).font('Helvetica').fontSize(8).text(m.label, x + 6, boxTop + 21, { width: boxW - 12 });
       });
+      // Same cursor-reset issue as the header band: each box above was drawn at an explicit x,
+      // so the last one leaves doc.x parked at the rightmost box instead of the left margin.
+      doc.x = leftMargin;
       doc.y = boxTop + 34 + 8;
       doc.fillColor(GOV_COLORS.INK);
     } else {

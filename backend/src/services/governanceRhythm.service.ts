@@ -103,6 +103,13 @@ export const governanceRhythmService = {
     // schedule per eligible staff member instead (see bulkCreatePersonSchedules below).
     if (input.scopeType === 'service' && ['supervision', 'appraisal'].includes(input.activityType))
       throw new Error('Supervision and appraisal are per-individual activities -- choose one person, or bulk-create a schedule for each eligible staff member.');
+    // Organisation-wide schedule (brief, 2 Jan 2027): a "service" scope schedule with no house_id
+    // covers the whole provider in one shared occurrence per period (e.g. an org-wide safety
+    // audit), the same pattern already used for organisation-wide signals. Person-scoped activities
+    // (supervision/appraisal) stay tied to a real house -- a person always belongs to a service.
+    const isOrgWide = input.scopeType === 'service' && !input.houseId;
+    if (input.scopeType === 'person' && !input.houseId)
+      throw new Error('Choose a service for this person-scoped schedule.');
     // P0: validate every referenced house/user genuinely belongs to this tenant before saving --
     // the route-level role check only confirms the caller's own role, not that the house/owner/
     // subject ids in the request body are real records of this company.
@@ -110,9 +117,12 @@ export const governanceRhythmService = {
     await assertBelongsToCompany(input.companyId, 'users', input.subjectUserId, 'Subject');
     await assertBelongsToCompany(input.companyId, 'users', input.ownerUserId, 'Owner');
     // G02: tenant membership alone is too broad a check -- the subject and owner must genuinely
-    // be connected to the house this schedule runs against.
-    await assertEligibleForHouse(input.companyId, input.subjectUserId, input.houseId, 'Subject');
-    await assertEligibleForHouse(input.companyId, input.ownerUserId, input.houseId, 'Owner');
+    // be connected to the house this schedule runs against. Skipped for an organisation-wide
+    // schedule, which has no single house to be eligible for.
+    if (!isOrgWide) {
+      await assertEligibleForHouse(input.companyId, input.subjectUserId, input.houseId, 'Subject');
+      await assertEligibleForHouse(input.companyId, input.ownerUserId, input.houseId, 'Owner');
+    }
 
     const recurrenceUnit: RecurrenceUnit = input.recurrenceUnit || 'days';
     const recurrenceInterval = Number(input.recurrenceInterval ?? input.frequencyDays);
